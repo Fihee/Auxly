@@ -120,6 +120,8 @@ import com.metrolist.shared.discord.resolveDiscordPlaylistName
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.playback_unable_to_play_queued_track
 import com.metrolist.shared.generated.resources.search_no_results
+import com.metrolist.shared.karaoke.SavedVocalMasks
+import com.metrolist.shared.karaoke.VocalModelThreads
 import com.metrolist.shared.karaoke.startKaraokeSeparation
 import com.metrolist.shared.model.RadioQueueChip
 import com.metrolist.shared.model.SongItem
@@ -3938,15 +3940,18 @@ class MusicService :
         }
     }
 
-    private fun startKaraoke() =
+    private fun startKaraoke() {
+        VocalModelThreads.relax = ::relaxThreads
         startKaraokeSeparation(
             serviceScope,
             player.queueState,
+            SavedVocalMasks(cacheDir),
             positionMs = { withContext(Dispatchers.Main) { player.getRealtimePositionMs() } },
         ) { song ->
             val playing = player.currentPlaybackResource.value?.takeIf { it.videoId == song.id && !it.hasVideo }
             audioCacheManager.automixSourceFile(song, playing, urgent = true)
         }
+    }
 
     /** A complete local copy of [song] with its loudness gain, for the transition editor's live preview. */
     suspend fun mixPreviewSource(song: SongItem): MixPreviewSource? {

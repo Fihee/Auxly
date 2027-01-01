@@ -13,6 +13,7 @@ import com.metrolist.shared.playback.automix.decodeAutomixTrack
 import com.metrolist.shared.utils.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -52,16 +53,24 @@ private const val SOURCE_RETRY_MS = 5_000L
 /** Turning karaoke off and on again within this time continues at once. */
 private const val KEEP_MS = 60_000L
 
+// Shorter pieces of a song, such as the start of a skipped one, are not worth a file.
+private const val MIN_SAVED_PIECES = 10
+
+// A relaxed piece has time until the music ahead runs out, but it must not fall behind.
+private const val MAX_RELAXED_SHARE = 0.7
+
 // A device that needs longer than the music lasts can never catch up.
 private const val MAX_SLOW_PIECES = 4
 
 /**
  * While karaoke is on, separates the playing song piece by piece ahead of the player, then the start of the next one.
  * [positionMs] is where playback is, and [source] returns a complete local copy of a song or null when there is none yet.
+ * A song in [saved] needs neither the model nor its file.
  */
 fun startKaraokeSeparation(
     scope: CoroutineScope,
     queue: StateFlow<MusicQueueState>,
+    saved: VocalMaskStorage,
     positionMs: suspend () -> Long,
     source: suspend (SongItem) -> MixFile?,
 ): Job =
@@ -77,7 +86,7 @@ fun startKaraokeSeparation(
                     worker = null
                     return@collectLatest
                 }
-                val active = worker ?: SeparationWorker(this@launch, positionMs, source).also { worker = it }
+                val active = worker ?: SeparationWorker(this@launch, saved, positionMs, source).also { worker = it }
                 queue
                     .map { state ->
                         // The previous song stays ready for going back.
@@ -92,21 +101,39 @@ fun startKaraokeSeparation(
     }
 
 private class SeparationWorker(
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
+    private val saved: VocalMaskStorage,
     private val positionMs: suspend () -> Long,
     private val source: suspend (SongItem) -> MixFile?,
 ) {
-    private val model = scope.async { openVocalModel() }
+    private val model = scope.async(start = CoroutineStart.LAZY) { openVocalModel() }
     private var separator: VocalSeparator? = null
+    private var canRelax = true
+    private var slowPieces = 0
 
     // A first guess. It tells which piece can still be ready before the player gets there.
     private var pieceSeconds = 1.0
 
-    private suspend fun separator(): VocalSeparator =
-        separator ?: VocalSeparator(checkNotNull(model.await()) { "No vocal model" }).also { separator = it }
+    private suspend fun separate(
+        samples: FloatArray,
+        relaxed: Boolean,
+    ): ByteArray {
+        val separator = separator ?: VocalSeparator(checkNotNull(model.await()) { "No vocal model" }).also { separator = it }
+        val started = TimeSource.Monotonic.markNow()
+        return separator.separate(samples, relaxed && canRelax).also {
+            val seconds = started.elapsedNow().inWholeMilliseconds / 1000.0
+            if (relaxed && seconds > MAX_RELAXED_SHARE * VocalMask.PIECE_FRAMES / 48_000) canRelax = false
+        }
+    }
+
+    private fun separation(song: SongItem) = SongSeparation(song, saved, model::start, ::separate, source)
 
     suspend fun close() =
         withContext(NonCancellable) {
+            if (!model.isActive && !model.isCompleted) {
+                model.cancel()
+                return@withContext
+            }
             try {
                 model.await()?.close()
             } catch (_: CancellationException) {
@@ -120,10 +147,25 @@ private class SeparationWorker(
         nextSong: SongItem?,
     ) {
         VocalMasks.retain(listOfNotNull(previousSong?.id, currentSong?.id, nextSong?.id))
-        val current = currentSong?.let { SongSeparation(it, ::separator, source) }
-        val next = nextSong?.takeIf { it.id != currentSong?.id }?.let { SongSeparation(it, ::separator, source) }
-        var slowPieces = 0
-        while (true) {
+        val current = currentSong?.let(::separation)
+        val next = nextSong?.takeIf { it.id != currentSong?.id }?.let(::separation)
+        try {
+            keepAhead(current, next)
+        } finally {
+            // Writing must not hold up the next song.
+            scope.launch {
+                current?.save()
+                next?.save()
+            }
+        }
+    }
+
+    private suspend fun keepAhead(
+        current: SongSeparation?,
+        next: SongSeparation?,
+    ) {
+        // A song that was saved earlier plays clean even on a device that is too slow.
+        while (slowPieces < MAX_SLOW_PIECES) {
             currentCoroutineContext().ensureActive()
             Automix.waitWhileHot()
             val position = positionMs() / 1000.0
@@ -131,34 +173,38 @@ private class SeparationWorker(
             // Aim where the player will be when the piece is done.
             val from = position + pieceSeconds
             val started = TimeSource.Monotonic.markNow()
-            if (current?.advance(from, from + SOON_SECONDS) == true) {
+            if (current?.advance(from, from + SOON_SECONDS, relaxed = false) == true) {
                 pieceSeconds = started.elapsedNow().inWholeMilliseconds / 1000.0
                 slowPieces = if (pieceSeconds > current.pieceSeconds) slowPieces + 1 else 0
                 if (slowPieces >= MAX_SLOW_PIECES) {
                     Logger.w(TAG, "This device is too slow to separate the voice: $pieceSeconds s for a piece")
                     Karaoke.isPreparing = false
-                    return
                 }
                 continue
             }
-            if (next?.advance(0.0, NEXT_SONG_SOON_SECONDS) == true) continue
-            if (current?.advance(from, from + AHEAD_SECONDS) == true) continue
-            if (next?.advance(0.0, NEXT_SONG_SECONDS) != true) delay(IDLE_MS)
+            if (next?.advance(0.0, NEXT_SONG_SOON_SECONDS, relaxed = true) == true) continue
+            if (current?.advance(from, from + AHEAD_SECONDS, relaxed = true) == true) continue
+            current?.saveWhenComplete()
+            if (next?.advance(0.0, NEXT_SONG_SECONDS, relaxed = true) != true) delay(IDLE_MS)
         }
     }
 }
 
 /** One song's separation. It keeps only the part of the song around the next piece decoded. */
 private class SongSeparation(
-    val song: SongItem,
-    private val separator: suspend () -> VocalSeparator,
+    private val song: SongItem,
+    private val saved: VocalMaskStorage,
+    private val prepareModel: () -> Unit,
+    private val separate: suspend (samples: FloatArray, relaxed: Boolean) -> ByteArray,
     private val source: suspend (SongItem) -> MixFile?,
 ) {
     private var file: MixFile? = null
     private var sourceTriedAt: TimeSource.Monotonic.ValueTimeMark? = null
-    private var mask = VocalMasks.find(song.id)
+    private var mask =
+        VocalMasks.find(song.id) ?: saved.read(song.id)?.let(VocalMask::decode)?.also { VocalMasks.put(song.id, it) }
+    private var savedPieces = mask?.pieceCount ?: 0
     private var pcm: SongPcm? = null
-    private var endFrame = Long.MAX_VALUE
+    private var endFrame = mask?.endFrame ?: Long.MAX_VALUE
     var failed = song.isPodcast || (song.duration ?: 1L) !in 1L..MAX_ANALYZED_SECONDS
         private set
 
@@ -174,11 +220,12 @@ private class SongSeparation(
     suspend fun advance(
         from: Double,
         to: Double,
+        relaxed: Boolean,
     ): Boolean {
-        if (failed) return false
+        if (failed || mask?.let { missingPiece(it, from, to) == null } == true) return false
         return try {
             val file = file ?: findSource() ?: return false
-            separateMissing(file, from, to)
+            separateMissing(file, from, to, relaxed)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -201,24 +248,50 @@ private class SongSeparation(
         file: MixFile,
         from: Double,
         to: Double,
+        relaxed: Boolean,
     ): Boolean {
+        prepareModel()
         val mask =
             mask ?: VocalMask(decode(file, from - MAX_PIECE_SECONDS, FIRST_WINDOW_SECONDS).sampleRate).also {
                 mask = it
                 VocalMasks.put(song.id, it)
             }
-        val first = (from * mask.sampleRate / VocalMask.PIECE_FRAMES).toInt()
-        val last = (to * mask.sampleRate / VocalMask.PIECE_FRAMES).toInt()
-        val piece = (first..last).firstOrNull { !mask.has(it) } ?: return false
+        val piece = missingPiece(mask, from, to) ?: return false
         val start = piece.toLong() * VocalMask.PIECE_FRAMES - VocalSeparator.CONTEXT_FRAMES
-        if (start + VocalSeparator.CONTEXT_FRAMES >= endFrame) return false
         val end = start + VocalSeparator.INPUT_FRAMES
         val ready = pcm?.takeIf { start.coerceAtLeast(0L) >= it.startFrame && minOf(end, endFrame) <= it.endFrame }
-        val song = ready ?: decode(file, start.toDouble() / mask.sampleRate, if (piece == first) FIRST_WINDOW_SECONDS else WINDOW_SECONDS)
+        val song = ready ?: decode(file, start.toDouble() / mask.sampleRate, if (relaxed) WINDOW_SECONDS else FIRST_WINDOW_SECONDS)
+        mask.endFrame = endFrame
         if (start + VocalSeparator.CONTEXT_FRAMES >= endFrame) return false
         check(song.sampleRate == mask.sampleRate)
-        mask.put(piece, separator().separate(song.read(start, VocalSeparator.INPUT_FRAMES)))
+        mask.put(piece, separate(song.read(start, VocalSeparator.INPUT_FRAMES), relaxed))
         return true
+    }
+
+    private fun missingPiece(
+        mask: VocalMask,
+        from: Double,
+        to: Double,
+    ): Int? {
+        val first = (from * mask.sampleRate / VocalMask.PIECE_FRAMES).toInt()
+        val last = (minOf((to * mask.sampleRate).toLong(), endFrame - 1) / VocalMask.PIECE_FRAMES).toInt()
+        return (first..last).firstOrNull { !mask.has(it) }
+    }
+
+    fun saveWhenComplete() {
+        if (mask?.isComplete == true) save()
+    }
+
+    fun save() {
+        val mask = mask ?: return
+        val pieces = mask.pieceCount
+        if (pieces <= savedPieces || (pieces < MIN_SAVED_PIECES && !mask.isComplete)) return
+        try {
+            saved.write(song.id, mask.encode())
+            savedPieces = pieces
+        } catch (error: Exception) {
+            Logger.w(TAG, "Saving the mask of ${song.id} failed", error)
+        }
     }
 
     private suspend fun decode(
