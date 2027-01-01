@@ -13,8 +13,9 @@ import kotlin.math.sin
 
 /**
  * Lowers the lead vocal of interleaved stereo audio. It splits the song into short overlapping spectra and removes the
- * voice's share of every note, as the song's [VocalMask] tells. Where that is not ready yet, it removes what both
- * channels share, because the singer is almost always mixed equally into them.
+ * voice's share of every note, as the song's [VocalMask] tells. Where that is not ready yet, the song plays unchanged
+ * for a few seconds. After that it removes what both channels share, because the singer is almost always mixed equally
+ * into them.
  *
  * Every written frame can be read exactly once and in order, after a delay of about 100 ms. Use one instance per audio
  * pipeline; it is not thread-safe and does not allocate once its buffers have grown to the pipeline's chunk size.
@@ -60,7 +61,8 @@ class VocalReducer(
     private var mask: VocalMask? = null
     private var originSeconds = 0.0
     private var maskTrust = 0f
-    private var maskSettled = false
+    private var waitingWindows = 0
+    private var fading = false
 
     /**
      * 0 leaves the song unchanged and 1 lowers the voice as far as possible. Above about 0.8 the music starts to sound
@@ -80,7 +82,7 @@ class VocalReducer(
         reset()
     }
 
-    /** Drops held audio, as after a seek. The next audio starts at the current [reduction] without a fade. */
+    /** Drops held audio, as after a seek. The next audio starts at the current [reduction] without a fade if its mask is ready. */
     fun reset() {
         input.clear()
         output.clear()
@@ -93,7 +95,8 @@ class VocalReducer(
         applied = reduction
         monoShare = INITIAL_MONO_SHARE
         maskTrust = 0f
-        maskSettled = false
+        waitingWindows = WAIT_SECONDS * sampleRate / hop
+        fading = false
         // The first window ends one hop into the song.
         input.add(silence, size - hop)
     }
@@ -101,6 +104,7 @@ class VocalReducer(
     /** Starts from the unchanged song, so that turning karaoke on mid-song fades in. */
     fun fadeIn() {
         applied = 0f
+        fading = true
     }
 
     /** Says which song the next written frame belongs to and where in the song it is. */
@@ -181,7 +185,15 @@ class VocalReducer(
     private fun synthesize(slot: Int) {
         val re = spectraReal[slot]
         val im = spectraImaginary[slot]
-        applied += (reduction - applied).coerceIn(-FADE_STEP, FADE_STEP)
+        followMask()
+        if (waitingWindows > 0) {
+            applied = 0f
+            fading = true
+        } else {
+            val step = if (fading) SLOW_FADE_STEP else FADE_STEP
+            applied += (reduction - applied).coerceIn(-step, step)
+            if (applied == reduction) fading = false
+        }
         var totalShared = 0f
         var totalPower = 0f
         for (bin in 0 until bins) {
@@ -190,7 +202,6 @@ class VocalReducer(
         }
         if (totalPower > 0f) monoShare += MONO_FOLLOW * (totalShared / totalPower - monoShare)
         // Everything is shared in a mono recording, so a full cut would muffle the whole song.
-        followMask()
         val strength = applied * (1f - maskTrust) * (1f - 0.5f * smoothStep(0.985f, 0.998f, monoShare))
         val maskStrength = applied * maskTrust
         for (bin in 0 until bins) {
@@ -225,7 +236,7 @@ class VocalReducer(
     /** Reads the mask at the middle of the window being written and fades between both methods. */
     private fun followMask() {
         val current = mask
-        val middle = (windows - 1 - LOOKAHEAD) * hop + hop - size / 2
+        val middle = ((windows - 1 - LOOKAHEAD) * hop + hop - size / 2).coerceAtLeast(0L)
         val found = current != null && current.read(originSeconds + middle.toDouble() / sampleRate, maskShares)
         if (found) {
             // The song's own decoder can run at another rate than the player.
@@ -242,8 +253,13 @@ class VocalReducer(
             }
         }
         val target = if (found) 1f else 0f
-        maskTrust = if (maskSettled) maskTrust + (target - maskTrust).coerceIn(-MASK_FADE_STEP, MASK_FADE_STEP) else target
-        maskSettled = true
+        if (waitingWindows > 0) {
+            // Nothing is removed yet, so the method can change without a fade.
+            maskTrust = target
+            if (found) waitingWindows = 0 else waitingWindows--
+        } else {
+            maskTrust += (target - maskTrust).coerceIn(-MASK_FADE_STEP, MASK_FADE_STEP)
+        }
     }
 
     private companion object {
@@ -253,6 +269,12 @@ class VocalReducer(
         const val FOLLOW = 0.22f
         const val LOOKAHEAD = 1
         const val FADE_STEP = 0.35f
+
+        // The voice leaves within about 300 ms, which sounds intended rather than like a fault.
+        const val SLOW_FADE_STEP = 0.08f
+
+        /** The song sounds better unchanged than with the simpler method, as long as the mask comes soon. */
+        const val WAIT_SECONDS = 4
         const val MASK_FADE_STEP = 0.1f
         const val MONO_FOLLOW = 0.02f
         const val INITIAL_MONO_SHARE = 0.8f

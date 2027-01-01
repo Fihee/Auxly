@@ -9,7 +9,7 @@ import com.metrolist.shared.settings.Settings
 object Karaoke {
     var enabled by mutableStateOf(false)
 
-    /** True while the voice at the playing position is not separated yet, so only the simpler filter lowers it. */
+    /** True while the voice at the playing position is not separated yet, so it still plays. */
     var isPreparing by mutableStateOf(false)
         internal set
 
