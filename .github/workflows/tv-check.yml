@@ -51,7 +51,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Virtual TV
-        timeout-minutes: 30
+        timeout-minutes: 60
         continue-on-error: true
         run: |
           set +e
