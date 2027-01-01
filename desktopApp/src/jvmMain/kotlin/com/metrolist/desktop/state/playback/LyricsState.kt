@@ -13,6 +13,7 @@ import com.metrolist.desktop.state.app.UiState
 import com.metrolist.shared.api.lyrics.LyricsTranslationFailure
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.api.lyrics.MusicVideoLyricsRetimer
+import com.metrolist.shared.api.lyrics.lyricsRomanizationTurnedOn
 import com.metrolist.shared.api.lyrics.lyricsTranslationSettingsChanges
 import com.metrolist.shared.api.musicvideo.CounterpartPositionMap
 import com.metrolist.shared.model.AgentInfo
@@ -582,7 +583,7 @@ open class DesktopLyricsState internal constructor(
             }
     }
 
-    /** Setup and settings can turn translation on or change its language while a song is open. */
+    /** Setup and settings can turn translation or romanization on, or change the language, while a song is open. */
     protected fun followTranslationSettings() {
         lyricsTranslationSettingsChanges()
             .onEach { change ->
@@ -594,6 +595,9 @@ open class DesktopLyricsState internal constructor(
                     setManualLyricsTranslation(false)
                 }
             }.launchIn(scope)
+        lyricsRomanizationTurnedOn()
+            .onEach { setManualLyricsTranslation(manualAiTranslationEnabled) }
+            .launchIn(scope)
     }
 
     fun setManualLyricsTranslation(

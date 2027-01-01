@@ -20,6 +20,7 @@ import com.metrolist.shared.api.lyrics.LyricsTranslationFailure
 import com.metrolist.shared.api.lyrics.LyricsTranslationSettingsChange
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.api.lyrics.MusicVideoLyricsRetimer
+import com.metrolist.shared.api.lyrics.lyricsRomanizationTurnedOn
 import com.metrolist.shared.api.lyrics.lyricsTimingKind
 import com.metrolist.shared.api.lyrics.lyricsTranslationSettingsChanges
 import com.metrolist.shared.api.musicvideo.CounterpartPositionMap
@@ -652,6 +653,10 @@ class PlayerViewModel(
 
         lyricsTranslationSettingsChanges()
             .onEach { translateLyricsAfterSettingsChange(it) }
+            .launchIn(viewModelScope)
+
+        lyricsRomanizationTurnedOn()
+            .onEach { setManualLyricsTranslation(_uiState.value.manualAiTranslationEnabled) }
             .launchIn(viewModelScope)
 
         snapshotFlow { Settings.shared.youtubeCanvasQuality }
