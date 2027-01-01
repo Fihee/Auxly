@@ -121,7 +121,8 @@ class AndroidPlayerPlatform(
     override fun isDeviceConnectActive(): Boolean {
         val state by AndroidDeviceConnect.manager.remote.state
             .collectAsState()
-        return state.sessionId != null
+        // The device that makes the sound has a session too.
+        return state.sessionId != null && AndroidDeviceConnect.manager.remote.isFollowing
     }
 
     @Composable
