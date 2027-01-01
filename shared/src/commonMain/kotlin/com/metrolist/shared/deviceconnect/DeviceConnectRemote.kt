@@ -38,6 +38,7 @@ class DeviceConnectRemote(
         },
     private val defaultDeviceId: () -> String? = { null },
     private val useLegacyShuffle: () -> Boolean = { false },
+    private val onJamLeft: () -> Unit = {},
 ) {
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
     private val events = Channel<suspend () -> Unit>(128)
@@ -50,10 +51,13 @@ class DeviceConnectRemote(
 
     private fun availableDefaultDevice(): String? =
         defaultDeviceId()?.takeIf {
-            !transferBlocked() && port?.canStartDefaultPlayback == true && it in peers && it != localDeviceId()
+            !transferBlocked() && port?.canStartDefaultPlayback == true && it in peers && it !in jamRoles && it != localDeviceId()
         }
 
     val isFollowing: Boolean get() = isActive && state.value.targetId != localDeviceId()
+
+    /** Whether this device controls someone else's playback as a jam guest. */
+    val isJamGuest: Boolean get() = isFollowing && state.value.targetId?.let { jamRoles[it] } == JamRole.HOST
     val sessionPlaying: Boolean? get() = canonical?.takeIf { it.sessionId == state.value.sessionId }?.playback?.playing
     val queueRevision: Long? get() = canonical?.queueRevision
     val trackRevision: Long? get() = canonical?.trackRevision
@@ -65,6 +69,9 @@ class DeviceConnectRemote(
     @Volatile var transferBlocked: () -> Boolean = { false }
 
     @Volatile private var peers = emptySet<String>()
+
+    // The role each jam peer has here. Peers outside this map are the user's own paired devices.
+    @Volatile private var jamRoles = emptyMap<String, JamRole>()
     private val wireQueueCache = DcWireQueueCache()
     private var lastClockBroadcastMs = 0L
     private val controllers = mutableSetOf<String>()
@@ -241,12 +248,19 @@ class DeviceConnectRemote(
                 val commandRevision = if (expectedSession == null) canonical?.queueRevision ?: 0L else revision
                 if (isFollowing) {
                     val target = state.value.targetId ?: return@enqueue
+                    val permitted =
+                        if (isJamGuest) {
+                            if (command.action == DcPlaybackAction.VOLUME) return@enqueue
+                            jamGuestCommand(checkedCommand) ?: return@enqueue fail(DcSyncError.NOT_ALLOWED)
+                        } else {
+                            checkedCommand
+                        }
                     sendChecked(
                         target,
                         DcSyncMessage(
                             DcSyncMessageType.COMMAND,
                             sessionId = state.value.sessionId,
-                            command = checkedCommand,
+                            command = permitted,
                             queueRevision = commandRevision,
                         ),
                     )
@@ -260,6 +274,9 @@ class DeviceConnectRemote(
 
     fun transferTo(deviceId: String) {
         enqueue {
+            // A guest cannot take the music away from the jam, so moving playback leaves the jam instead.
+            if (isJamGuest) return@enqueue onJamLeft()
+            if (jamRoles.containsKey(deviceId)) return@enqueue fail(DcSyncError.NOT_ALLOWED)
             if (deviceId == localDeviceId()) pullBack() else startTransfer(deviceId)
         }
     }
@@ -268,6 +285,7 @@ class DeviceConnectRemote(
     fun stopTarget() {
         enqueue {
             if (!isFollowing) return@enqueue
+            if (isJamGuest) return@enqueue onJamLeft()
             val session = state.value.sessionId
             state.value.targetId?.let {
                 // RELEASE alone pauses the player, but a track that is still loading for another controller would start again.
@@ -279,11 +297,32 @@ class DeviceConnectRemote(
         }
     }
 
+    /** Controls [deviceId] without sending it this device's queue. */
+    fun follow(deviceId: String) {
+        enqueue {
+            if (isFollowing && state.value.targetId == deviceId) return@enqueue
+            if (deviceId !in peers) return@enqueue fail(DcSyncError.UNAVAILABLE)
+            if (transferBlocked()) return@enqueue fail(DcSyncError.NOT_ALLOWED)
+            if (isFollowing) notifyPeersOfStop()
+            beginControlling(deviceId, newId(), null)
+            if (!send(deviceId, DcSyncMessage(DcSyncMessageType.ATTACH))) abortControlling(DcSyncError.UNAVAILABLE)
+        }
+    }
+
+    /** Stops controlling [deviceId] without pausing it. */
+    fun unfollow(deviceId: String) {
+        enqueue {
+            if (!isFollowing || state.value.targetId != deviceId) return@enqueue
+            notifyPeersOfStop()
+            endSession(pause = true)
+        }
+    }
+
     fun discoverPlayback() {
         enqueue {
             if (isFollowing || transferBlocked()) return@enqueue
             // A paused target asks its controllers too. Real followers stay silent, and one that plays by itself answers with STATE.
-            val candidates = (if (isActive) controllers else peers) - ignoredIdleStatePeers
+            val candidates = (if (isActive) controllers else peers) - ignoredIdleStatePeers - jamRoles.keys
             if (candidates.isEmpty() || port?.snapshot()?.playing != false) return@enqueue
             candidates.forEach { val _ = send(it, DcSyncMessage(DcSyncMessageType.ATTACH, auto = true)) }
         }
@@ -378,8 +417,14 @@ class DeviceConnectRemote(
         }
     }
 
-    fun onPeerConnected(peerId: String) {
-        enqueue { peers += peerId }
+    fun onPeerConnected(
+        peerId: String,
+        jamRole: JamRole = JamRole.NONE,
+    ) {
+        enqueue {
+            jamRoles = if (jamRole == JamRole.NONE) jamRoles - peerId else jamRoles + (peerId to jamRole)
+            peers += peerId
+        }
     }
 
     fun onPeerDisconnected(
@@ -394,6 +439,7 @@ class DeviceConnectRemote(
                 removeController(peerId)
             }
             // Late messages cannot outlive the connection that carried them.
+            jamRoles -= peerId
             ignoredIdleStatePeers -= peerId
             completedPullSessions -= peerId
         }
@@ -412,6 +458,7 @@ class DeviceConnectRemote(
                 endSession(shouldPause)
                 if (clearPeers) {
                     peers = emptySet()
+                    jamRoles = emptyMap()
                     ignoredIdleStatePeers.clear()
                     completedPullSessions.clear()
                 }
@@ -434,6 +481,11 @@ class DeviceConnectRemote(
     ) {
         enqueue {
             if (peerId !in peers) return@enqueue
+            when (jamRoles[peerId]) {
+                JamRole.GUEST -> return@enqueue handleJamGuest(peerId, message)
+                JamRole.HOST -> if (message.type !in JAM_HOST_MESSAGES) return@enqueue
+                else -> Unit
+            }
             when (message.type) {
                 DcSyncMessageType.ATTACH -> {
                     handleAttach(peerId, message.auto)
@@ -469,6 +521,48 @@ class DeviceConnectRemote(
                     handleError(peerId, message)
                 }
             }
+        }
+    }
+
+    /** A guest may follow this device and send the commands in [jamGuestCommand], and nothing else. */
+    private suspend fun handleJamGuest(
+        peerId: String,
+        message: DcSyncMessage,
+    ) {
+        when (message.type) {
+            DcSyncMessageType.ATTACH -> {
+                handleAttach(peerId, auto = false)
+            }
+
+            DcSyncMessageType.RELEASE -> {
+                handleRelease(peerId, message.copy(pause = false))
+            }
+
+            DcSyncMessageType.COMMAND -> {
+                if (isFollowing || peerId !in controllers || message.sessionId != state.value.sessionId) return
+                val command = message.command?.let(::jamGuestCommand) ?: return sendError(peerId, DcSyncError.NOT_ALLOWED)
+                val adds = command.action == DcPlaybackAction.ADD || command.action == DcPlaybackAction.PLAY_NEXT
+                val empty =
+                    canonical
+                        ?.playback
+                        ?.queue
+                        ?.displayedItems
+                        .isNullOrEmpty()
+                // Songs added to an empty queue would stay silent, because nothing selects them.
+                val first =
+                    if (adds && empty) {
+                        DcPlaybackCommand(DcPlaybackAction.REPLACE_QUEUE, songs = command.songs, index = 0)
+                    } else {
+                        command
+                    }
+                handleCommand(peerId, first, message.queueRevision)
+            }
+
+            DcSyncMessageType.TRANSFER, DcSyncMessageType.PULL -> {
+                sendError(peerId, DcSyncError.NOT_ALLOWED)
+            }
+
+            DcSyncMessageType.STATE, DcSyncMessageType.UPDATE, DcSyncMessageType.ERROR -> {}
         }
     }
 
@@ -631,6 +725,8 @@ class DeviceConnectRemote(
         }
         if (completedPullSessions[peerId] == snapshot.sessionId) return
         if (!isFollowing) {
+            // Only joining the jam starts following its host.
+            if (jamRoles.containsKey(peerId)) return declineSession(peerId, snapshot.sessionId)
             // A controller that publishes its own session has stopped following this device.
             val idle = port?.snapshot()?.playing == false
             removeController(peerId)
@@ -1565,6 +1661,8 @@ private val DcLocalPlaybackState.hasNextTrack: Boolean
         queue.currentIndex + 1 in queue.displayedItems.indices ||
             (repeatMode == DcRepeatMode.ALL && queue.displayedItems.isNotEmpty())
 
+private val JAM_HOST_MESSAGES =
+    setOf(DcSyncMessageType.STATE, DcSyncMessageType.UPDATE, DcSyncMessageType.RELEASE, DcSyncMessageType.ERROR)
 private const val DEVICE_CONNECT_TRANSFER_TIMEOUT_MS = 10_000L
 private const val CLOCK_CORRECTION_INTERVAL_MS = 10_000L
 private const val APPLY_RETRY_DELAY_MS = 3_000L

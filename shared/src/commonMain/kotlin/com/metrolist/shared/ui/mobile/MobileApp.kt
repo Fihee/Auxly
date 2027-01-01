@@ -123,6 +123,7 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.isHistoryPlaylistId
 import com.metrolist.shared.deviceconnect.DeviceConnectManager
 import com.metrolist.shared.deviceconnect.DeviceConnectPairingHost
+import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.account
 import com.metrolist.shared.generated.resources.action_login
@@ -227,6 +228,8 @@ import com.metrolist.shared.ui.components.DynamicNotificationPill
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.HomeTitle
+import com.metrolist.shared.ui.components.JamDialogHost
+import com.metrolist.shared.ui.components.JamScanner
 import com.metrolist.shared.ui.components.MiniPlayer
 import com.metrolist.shared.ui.components.PlaylistCollaborationDialogs
 import com.metrolist.shared.ui.components.PlaylistEditDialog
@@ -397,6 +400,7 @@ fun MobileApp(
     iosSettingsPageContent: @Composable (SettingsPageId, onDownloads: () -> Unit) -> Unit,
     formatHistoryMonth: (Long) -> String,
     deviceConnectManager: DeviceConnectManager? = null,
+    jamScanner: JamScanner? = null,
     oauthCallbackUrls: Flow<String> = emptyFlow(),
     initialSettingsPage: SettingsPageId? = null,
     loginContent: @Composable (
@@ -757,6 +761,7 @@ fun MobileApp(
 
     LaunchedEffect(oauthCallbackUrls) {
         oauthCallbackUrls.collect { callback ->
+            if (JamWindow.offer(callback)) return@collect
             PlaylistCollaboration.offerInvite(callback)
             val link = resolveMobileDeepLink(callback)
             if (account.handleDiscordCallback(callback)) return@collect
@@ -935,6 +940,7 @@ fun MobileApp(
         deviceConnectManager?.let { manager ->
             val deviceState by manager.state.collectAsState()
             DeviceConnectPairingHost(deviceState, manager::approvePairing, manager::rejectPairing)
+            JamDialogHost(manager, platformContext = Unit, scan = jamScanner)
         }
         NavigationContentProvider(
             LocalNavigationContainerState provides containers,

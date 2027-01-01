@@ -182,6 +182,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="metrolist" android:host="listen-together" />
+                <data android:scheme="metrolist" android:host="jam" />
             </intent-filter>
 
             <intent-filter android:autoVerify="true">

@@ -26,6 +26,16 @@ Connect by IP address accepts `IPv4:port` or `[IPv6]:port`. It supports private 
 
 The same identity handshake, pairing proofs and encryption apply. A default playback device is used only when its authenticated connection is available and there is no active session. Unavailable defaults and local-file queues play locally. Cast and room ownership take precedence. Discovery alone never moves playback.
 
+## Jam
+
+A jam lets friends on the same network control one device's playback without an account match or a saved pairing. `DeviceConnectJam.kt` holds the invitation, and the host shows it as a QR code: `metrolist://jam/<base64url>` with a version, the listening port, up to four LAN IPv4 addresses, a random 16-byte secret and the host's device ID. Everything happens on the local network; there is no server.
+
+The secret exists only in memory. Ending the jam discards it, sends `bye` to the guests and makes old codes useless. Starting a jam runs the listener even when Device Connect is off, without changing that setting. In that mode there is no discovery or automatic connection, and every connection without a valid invitation is rejected. Turning Device Connect off ends the jam.
+
+A guest always opens the connection. Its `identity` carries `jamProof`, an HMAC of the handshake transcript with the secret, and no account data. While a jam is open the host waits for the guest's `identity` before sending its own, so a guest never receives the host's account fingerprint. The host answers a valid proof with `jam_accept` and its own proof, and an invalid one with the `jam-ended` rejection. Neither side saves a pairing. A scanner that is already a connected paired device keeps its full controls and just follows the host.
+
+Guests may play, pause, skip, select a queue entry and add songs. Playing a song adds only that song to the shared queue. Both apps apply `jamGuestCommand`, and the host answers anything else, including `PULL` and `TRANSFER`, with `NOT_ALLOWED`. Songs added to an empty queue start playing. Jam peers are never playback targets or default devices. A guest that loses the connection retries for about a minute. Starting a Listen Together room ends the jam.
+
 ## Trust and playback ownership
 
 Pairing is mutual and non-transitive. Each new pair needs approval, even within one account. Code-capable peers compare and approve the same code on both devices within a monotonic five-minute deadline. The account fingerprint is a discovery filter, not authorization.

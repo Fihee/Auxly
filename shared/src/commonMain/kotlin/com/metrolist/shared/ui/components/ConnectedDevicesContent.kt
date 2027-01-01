@@ -48,6 +48,7 @@ import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.deviceconnect.DcSyncState
 import com.metrolist.shared.deviceconnect.DeviceConnectManager
 import com.metrolist.shared.deviceconnect.DeviceConnectPlaybackStatus
+import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.available_devices
@@ -90,7 +91,10 @@ fun ConnectedDevicesContent(
 ) {
     val activeCast = castState.device.takeIf { Settings.shared.castEnabled && castState.status != CastConnectionStatus.DISCONNECTED }
     val availableCast = devices.filter { Settings.shared.castEnabled && it.id != activeCast?.id }
-    val peers = deviceState?.peers.orEmpty().filter { it.state == DeviceConnectManager.PeerState.CONNECTED }
+    val peers =
+        deviceState?.peers.orEmpty().filter {
+            it.state == DeviceConnectManager.PeerState.CONNECTED && it.id !in deviceState?.jamPeerIds.orEmpty()
+        }
     val activePeer = peers.firstOrNull { it.id == syncState.targetId && it.id != deviceState?.localDeviceId }
     val availablePeers = peers.filterNot { it.id == activePeer?.id }
     val empty = activeCast == null && activePeer == null && availableCast.isEmpty() && availablePeers.isEmpty()
@@ -202,6 +206,12 @@ fun ConnectedDevicesContent(
             }?.let { Text(stringResource(it.stringResource), color = MaterialTheme.colorScheme.error) }
         if (syncState.error != null || syncState.controllerIds.isNotEmpty()) DeviceConnectPlaybackStatus(syncState)
         if (deviceState != null) {
+            JamButton(
+                onClick = {
+                    onClose()
+                    JamWindow.open()
+                },
+            )
             val pairedDevices = deviceState.pairedDevices
             if (pairedDevices.isNotEmpty()) {
                 var defaultDeviceId by Settings.shared::deviceConnectDefaultDeviceId

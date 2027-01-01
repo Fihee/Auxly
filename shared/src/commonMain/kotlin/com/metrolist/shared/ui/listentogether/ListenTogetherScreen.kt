@@ -123,6 +123,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.account
 import com.metrolist.shared.generated.resources.add
@@ -267,6 +268,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.Dialog
 import com.metrolist.shared.ui.components.DropdownMenu
+import com.metrolist.shared.ui.components.JamButton
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -1084,6 +1086,9 @@ private fun ListenTogetherCreateJoinScreen(
                             Text(stringResource(if (roomRequestPending) Res.string.cancel else Res.string.listen_together_leave))
                         }
                     }
+                }
+                item {
+                    JamButton(onClick = JamWindow::open)
                 }
                 item {
                     SettingsNavigationCard(onClick = onNavigateToSettings)

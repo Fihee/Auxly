@@ -152,7 +152,7 @@ internal fun SettingsUiRegistryBuilder.deviceConnectPage(host: DeviceConnectSett
                     enabled = false,
                 ) {}
             }
-            state.peers.forEach { peer ->
+            state.peers.filterNot { it.id in state.jamPeerIds }.forEach { peer ->
                 val paired = peer.id in pairedIds
                 val pairingRequest = state.pairingRequests.firstOrNull { it.deviceId == peer.id }
                 val status =

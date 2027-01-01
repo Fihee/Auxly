@@ -45,6 +45,117 @@ import com.russhwolf.settings.Settings as MultiplatformSettings
 
 class DeviceConnectManagerIntegrationTest {
     @Test
+    fun jamGuestsControlOnlyTheSharedQueueAndLoseAccessWhenTheJamEnds() =
+        runBlocking {
+            assumeNotNull(getLocalIpV4Address())
+            val hostPort = MemoryPlaybackPort(playingState())
+            val guestPort = MemoryPlaybackPort(DcLocalPlaybackState())
+            val host = manager(Settings(MapSettings()), { signedIdentity("host") }, LEFT_INFO)
+            val guest = manager(Settings(MapSettings()), { signedIdentity("guest") }, RIGHT_INFO)
+            val outsider = manager(Settings(MapSettings()), { signedIdentity("host") }, IMPOSTOR_INFO)
+
+            suspend fun awaitJam(predicate: (JamState) -> Boolean) =
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { guest.jam.first(predicate) }
+
+            suspend fun awaitHost(predicate: (DcLocalPlaybackState) -> Boolean) =
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { hostPort.state.first(predicate) }
+
+            suspend fun awaitDenied() {
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { guest.remote.state.first { it.error == DcSyncError.NOT_ALLOWED } }
+                // The next accepted command replaces the whole state, which clears the error.
+                assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.ADD, songs = listOf(jamSong("clear")))))
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { guest.remote.state.first { it.error == null } }
+            }
+            try {
+                host.remote.attach(hostPort)
+                guest.remote.attach(guestPort)
+                host.startJam(null)
+                val link = host.jam.value.link
+                assertEquals(JamRole.HOST, host.jam.value.role)
+                guest.joinJam(link, null)
+                awaitJam { it.connected }
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { guestPort.audioOutputEnabled.first { !it } }
+                assertTrue(hostPort.audioOutputEnabled.value)
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { guestPort.state.first { it.playing } }
+
+                assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.PAUSE)))
+                awaitHost { !it.playing }
+                val album = listOf(jamSong("first"), jamSong("chosen"))
+                assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.REPLACE_QUEUE, songs = album, index = 1)))
+                assertEquals(
+                    listOf("song", "chosen"),
+                    awaitHost { it.queue.displayedItems.size == 2 }.queue.displayedItems.map { it.id },
+                )
+                assertEquals(0, hostPort.state.value.queue.currentIndex)
+                assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.NEXT)))
+                awaitHost { it.queue.currentIndex == 1 }
+
+                // A changed guest app could send anything, so the host has to refuse by itself.
+                val session = guest.remote.state.value.sessionId
+                val queue = hostPort.state.value.queue.displayedItems
+                listOf(
+                    DcPlaybackCommand(DcPlaybackAction.CLEAR),
+                    DcPlaybackCommand(DcPlaybackAction.VOLUME, volume = 0.1f),
+                ).forEach { command ->
+                    val _ = guest.sendPlayback(LEFT_ID, DcSyncMessage(DcSyncMessageType.COMMAND, sessionId = session, command = command))
+                    awaitDenied()
+                }
+                val _ = guest.sendPlayback(LEFT_ID, DcSyncMessage(DcSyncMessageType.PULL, sessionId = session))
+                awaitDenied()
+                assertEquals(
+                    queue.map { it.id },
+                    hostPort.state.value.queue.displayedItems
+                        .filter { it.id != "clear" }
+                        .map { it.id },
+                )
+                assertEquals(1f, hostPort.state.value.volume)
+
+                // The invitation is the only way in, even for the host's own account.
+                outsider.enable(null)
+                outsider.connectDirect("${checkNotNull(JamInvite.parse(link)).addresses.first()}:${host.state.value.serverPort}")
+                outsider.awaitState { it.directConnectionFailed }
+                assertFalse(host.isConnectedTo(IMPOSTOR_INFO.deviceId))
+                assertTrue(
+                    host.state.value.pairingRequests
+                        .isEmpty(),
+                )
+
+                host.stopJam()
+                assertEquals(JamError.ENDED, awaitJam { it.role == JamRole.NONE }.error)
+                assertFalse(host.state.value.enabled)
+                listOf(host, guest).forEach {
+                    assertTrue(
+                        it.state.value.pairedDevices
+                            .isEmpty(),
+                    )
+                }
+
+                host.startJam(null)
+                val fresh = checkNotNull(JamInvite.parse(host.jam.value.link))
+                val stale = JamInvite(fresh.hostId, fresh.port, fresh.addresses, checkNotNull(JamInvite.parse(link)).secret)
+                guest.joinJam(stale.toLink(), null)
+                assertEquals(JamError.ENDED, awaitJam { it.role == JamRole.NONE && it.error != null }.error)
+                assertFalse(host.isConnectedTo(RIGHT_ID))
+            } finally {
+                release(host, guest, outsider)
+            }
+        }
+
+    @Test
+    fun jamInvitesSurviveTheLinkAndRejectDamagedOrPublicAddresses() {
+        val secret = ByteArray(JAM_SECRET_BYTES) { it.toByte() }
+        val link = JamInvite(LEFT_ID, 54_321, listOf("192.168.1.200", "10.0.0.7"), secret).toLink()
+        val parsed = checkNotNull(JamInvite.parse(link))
+        assertEquals(LEFT_ID, parsed.hostId)
+        assertEquals(54_321, parsed.port)
+        assertEquals(listOf("192.168.1.200", "10.0.0.7"), parsed.addresses)
+        assertTrue(secret.contentEquals(parsed.secret))
+        assertNull(JamInvite.parse(link.dropLast(LEFT_ID.length * 2)))
+        assertNull(JamInvite.parse("metrolist://jam/"))
+        assertNull(JamInvite.parse(JamInvite(LEFT_ID, 54_321, listOf("8.8.8.8"), secret).toLink()))
+    }
+
+    @Test
     fun pitchSyncSurvivesTransfer() =
         runBlocking {
             val initial = playingState().copy(speed = 1.25f, pitch = 0.8f)
@@ -1968,6 +2079,8 @@ private fun playingState(): DcLocalPlaybackState {
         ready = true,
     )
 }
+
+private fun jamSong(id: String) = SongItem(id, id, null, emptyList(), null, duration = 200)
 
 private suspend fun pairAndAwaitPlaybackLink(
     left: DeviceConnectManager,
