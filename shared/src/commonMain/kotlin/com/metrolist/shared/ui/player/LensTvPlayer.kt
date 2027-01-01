@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -130,6 +131,7 @@ private const val LYRICS_MODE_INFO_FRACTION = 0.4f
  * The Lens player for a remote. While music plays the buttons go away: Left and Right change the song, and any other
  * direction or OK brings the buttons back.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun LensTvPlayer(
     viewModel: PlayerViewModel,
@@ -173,6 +175,7 @@ internal fun LensTvPlayer(
     var controlsShown by remember { mutableStateOf(true) }
     var keyPresses by remember { mutableIntStateOf(0) }
     var hasFocus by remember { mutableStateOf(false) }
+    var lyricsHadFocus by remember { mutableStateOf(false) }
     // The key that did something while the buttons were hidden. Its repeats and release must not reach the buttons.
     var handledKey by remember { mutableStateOf<Key?>(null) }
 
@@ -199,6 +202,12 @@ internal fun LensTvPlayer(
             restoreQueueButton = false
             if (contentActive) queueButtonFocusRequester.requestFocusWhenReady()
         }
+    }
+    // A focused line takes the focus with it when the lyrics close or change.
+    LaunchedEffect(showLyrics, uiState.lyrics) {
+        if (!lyricsHadFocus) return@LaunchedEffect
+        withFrameNanos { }
+        if (contentActive && !showQueue && (!showLyrics || !hasFocus)) playPauseFocusRequester.requestFocusWhenReady()
     }
 
     fun handleKey(event: KeyEvent): Boolean {
@@ -296,25 +305,29 @@ internal fun LensTvPlayer(
                     onShowMenu = if (showLyrics) onShowLyricsMenu else onShowPlayerMenu,
                     playPauseFocusRequester = playPauseFocusRequester,
                     queueButtonFocusRequester = queueButtonFocusRequester,
+                    modifier = Modifier.onFocusChanged { if (it.hasFocus) lyricsHadFocus = false },
                 )
             },
             lyrics = {
                 AnimatedVisibility(visible = showLyrics, enter = fadeIn(), exit = fadeOut()) {
-                    Column(Modifier.fillMaxSize()) {
-                        LyricsViewWithPosition(
-                            viewModel = viewModel,
-                            lyrics = uiState.lyrics,
-                            songwriters = uiState.lyricsSongwriters,
-                            agents = uiState.lyricsAgents,
-                            provider = uiState.lyricsProvider,
-                            timingOffsetMs = uiState.lyricsOffsetMs,
-                            onSeek = viewModel::seekToPosition,
-                            isLoading = uiState.isLyricsLoading,
-                            textColor = color,
-                            isCasting = castState.isConnected,
-                            isBuffering = castState.isBuffering,
-                            modifier = Modifier.weight(1f),
-                        )
+                    Column(Modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) lyricsHadFocus = true }) {
+                        // The list is taller than what shows of it, so the default would leave a focused line out of view.
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides CenterFocused) {
+                            LyricsViewWithPosition(
+                                viewModel = viewModel,
+                                lyrics = uiState.lyrics,
+                                songwriters = uiState.lyricsSongwriters,
+                                agents = uiState.lyricsAgents,
+                                provider = uiState.lyricsProvider,
+                                timingOffsetMs = uiState.lyricsOffsetMs,
+                                onSeek = viewModel::seekToPosition,
+                                isLoading = uiState.isLyricsLoading,
+                                textColor = color,
+                                isCasting = castState.isConnected,
+                                isBuffering = castState.isBuffering,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                         AnimatedVisibility(
                             visible = showLyricsOffsetEditor,
                             enter = expandVertically(resizeMotion()) + fadeIn(),
@@ -443,6 +456,7 @@ private fun LensTvInfo(
     onShowMenu: () -> Unit,
     playPauseFocusRequester: FocusRequester,
     queueButtonFocusRequester: FocusRequester,
+    modifier: Modifier = Modifier,
 ) {
     val session = LocalPlayerSession.current
     val showLyrics = uiState.isLyricsVisible
@@ -456,7 +470,7 @@ private fun LensTvInfo(
         }
     }
 
-    Column {
+    Column(modifier) {
         Text(
             text = currentSong?.title ?: stringResource(Res.string.unknown),
             style = if (showLyrics) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
