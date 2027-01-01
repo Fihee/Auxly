@@ -113,6 +113,7 @@ import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.CrossfadeArtwork
 import com.metrolist.shared.ui.components.DesktopPlayerConnectedButtonGroup
@@ -131,6 +132,7 @@ import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.components.playerControlAlpha
 import com.metrolist.shared.ui.components.playerControlBlend
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
+import com.metrolist.shared.ui.equalizer.EqualizerDialog
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
 import com.metrolist.shared.ui.menu.cursorContextMenu
@@ -158,6 +160,7 @@ class PlayerDialogState {
     var showCast by mutableStateOf(false)
     var showDetails by mutableStateOf(false)
     var showSleep by mutableStateOf(false)
+    var showEqualizer by mutableStateOf(false)
 }
 
 @Composable
@@ -176,6 +179,13 @@ fun PlayerDialogs(state: PlayerDialogState) {
             MediaDetailsDialog(
                 song = PlayerState.currentTrack,
                 onDismiss = { state.showDetails = false },
+            )
+        }
+
+        if (state.showEqualizer) {
+            EqualizerDialog(
+                onDismiss = { state.showEqualizer = false },
+                rememberProfilePicker = { onPicked -> rememberMetroEqProfilePicker(onPicked) },
             )
         }
     }
@@ -210,8 +220,11 @@ internal val LocalFullscreenArtworkTextColor = staticCompositionLocalOf<Color?> 
 internal val LocalPlayerMetadataPlaced = staticCompositionLocalOf<((LayoutCoordinates) -> Unit)?> { null }
 internal val LocalFullscreenArtworkIsStacked = staticCompositionLocalOf { false }
 
+/** Lens always shows the whole cover. */
 internal fun hasFullscreenPlayerArtwork(): Boolean =
-    Settings.shared.playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN && !PlayerState.currentArtworkUrl.isNullOrBlank()
+    Settings.shared.playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN &&
+        Settings.shared.playerType != PlayerType.LENS &&
+        !PlayerState.currentArtworkUrl.isNullOrBlank()
 
 internal fun playerArtworkRatio(currentTrack: SongItem?): Float =
     if (PlayerState.animatedCoverUrl != null) 1f else (currentTrack?.previewAspectRatio ?: 1f).coerceAtLeast(1f)
@@ -253,6 +266,8 @@ fun FullscreenArtwork(
                     .alpha(if (hasAnimatedFrame || nextArtworkUrl != null) 0f else 1f)
                     .clip(shape),
             contentScale = contentScale,
+            // A short window shrinks the Lens cover, and Coil would keep that small copy once the window grows.
+            maxDecodeWidth = LENS_ARTWORK_DECODE_WIDTH.takeIf { Settings.shared.playerType == PlayerType.LENS },
         )
         if (nextArtworkUrl != null) {
             CrossfadeArtwork(
@@ -276,6 +291,9 @@ fun FullscreenArtwork(
         Box(Modifier.matchParentSize().clip(shape), content = overlay)
     }
 }
+
+// The widest Lens column at twice the pixel density.
+private const val LENS_ARTWORK_DECODE_WIDTH = 1200
 
 // The title keeps scrolling while any part of it shows (the check needs more than this fraction), so it only stops once
 // scrolled fully out of view.
@@ -670,6 +688,19 @@ private fun SecondaryAction.menuAction(
         action()
     }
 }
+
+/** What the Lens player has no button for. */
+@Composable
+internal fun lensMenuActions(
+    dialogs: PlayerDialogState,
+    toggleWindowFullscreen: () -> Unit,
+    onDismiss: () -> Unit,
+): List<PlayerMenuAction> =
+    listOfNotNull(
+        SecondaryAction.VIDEO.takeIf { shouldShowVideoButton() && Settings.shared.showPlayerVideoButton },
+        SecondaryAction.SUBTITLES.takeIf { PlayerState.isVideoActive },
+        SecondaryAction.FULLSCREEN,
+    ).map { it.menuAction(dialogs, toggleWindowFullscreen, onDismiss) }
 
 @Composable
 private fun PlayerSecondaryButtons(
@@ -1079,7 +1110,7 @@ fun PlayerProgressSection(timeStyle: TextStyle = MaterialTheme.typography.bodyMe
                 },
                 style = Settings.shared.sliderStyle,
                 isPlaying = isPlaying,
-                color = MaterialTheme.colorScheme.primary,
+                color = if (Settings.shared.sliderStyle == SliderStyle.LENS) playerContentColor() else MaterialTheme.colorScheme.primary,
                 bufferedValueProvider = {
                     if (duration > 0L) {
                         (bufferedPosition.value.toFloat() / duration.toFloat()).coerceIn(0f, 1f)

@@ -65,7 +65,7 @@ import kotlin.math.roundToInt
 
 /** The singer's microphone over the lyrics. While karaoke is on, a bar above it sets how loud the singer stays. */
 @Composable
-internal fun LensKaraoke(
+fun LensKaraoke(
     color: Color,
     modifier: Modifier = Modifier,
 ) {

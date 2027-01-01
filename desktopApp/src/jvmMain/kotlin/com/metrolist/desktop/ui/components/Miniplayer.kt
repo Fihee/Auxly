@@ -23,6 +23,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -137,7 +138,9 @@ import com.metrolist.shared.generated.resources.volume
 import com.metrolist.shared.model.isLive
 import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.PlayerBackgroundStyle
+import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.ui.components.ArtistSubtitle
 import com.metrolist.shared.ui.components.MetadataLink
 import com.metrolist.shared.ui.components.lyrics.contextLyricsText
@@ -145,6 +148,7 @@ import com.metrolist.shared.ui.components.lyrics.rememberLyricsLineSyncState
 import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.player.DesktopLensVolume
 import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.utils.ArtworkBlurStyle
 import com.metrolist.shared.ui.utils.DragScrollableColumn
@@ -161,9 +165,6 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private val miniplayerDefaultSize = DpSize(420.dp, 160.dp)
 private val miniplayerLyricsHeight = 240.dp
-
-// The miniplayer draws its own resize grip. Windows keeps a fixed size in its native frame.
-private val miniplayerResizable = OsUtil.isLinux || OsUtil.isMac
 
 @Composable
 fun MiniplayerWindow() {
@@ -187,7 +188,7 @@ fun MiniplayerWindow() {
             else -> miniplayerDefaultSize
         }
     // Keep the native window fixed so tiling window managers still open it as a floating window.
-    val canResize = miniplayerResizable && !isFocusMode
+    val canResize = !isFocusMode
     var preferredSize by remember { mutableStateOf<DpSize?>(null) }
     var manuallyResizedWithLyrics by remember(showLyricsOnPlayer) { mutableStateOf(false) }
     var lyricBounds by remember { mutableStateOf<Rect?>(null) }
@@ -258,6 +259,21 @@ fun MiniplayerWindow() {
                 LaunchedEffect(size, scaleX, scaleY) {
                     windowState.size = DpSize(size.width * scaleX, size.height * scaleY)
                 }
+                val adaptive =
+                    canResize && (size.width < miniplayerDefaultSize.width || size.height < miniplayerDefaultSize.height)
+                val resizeGrip: @Composable BoxScope.() -> Unit = {
+                    if (canResize) {
+                        MiniplayerResizeGrip(
+                            size = size,
+                            onResize = { newSize, changesHeight ->
+                                val height = if (changesHeight) newSize.height else preferredSize?.height ?: miniplayerDefaultSize.height
+                                preferredSize = DpSize(newSize.width, height)
+                                if (showLyricsOnPlayer && changesHeight) manuallyResizedWithLyrics = true
+                            },
+                            modifier = Modifier.align(AbsoluteAlignment.BottomRight),
+                        )
+                    }
+                }
                 WindowVisibility(this@DesktopWindow, windowState) {
                     Box(Modifier.fillMaxSize().hoverable(pointerOverWindow), propagateMinConstraints = true) {
                         val composeFrameScope = asComposeFrameWindowScope()
@@ -265,12 +281,21 @@ fun MiniplayerWindow() {
                             composeFrameScope.WindowsMiniPlayerWindowFrame(
                                 content = {
                                     val colorScheme = MaterialTheme.colorScheme
-                                    composeFrameScope.WindowDraggableArea {
-                                        if (isFocusMode) {
-                                            FocusModeMiniplayer(colorScheme, isNightMode, transparentWindow)
-                                        } else {
-                                            StandardMiniplayer(colorScheme, isNightMode, transparentWindow)
+                                    Box(Modifier.fillMaxSize()) {
+                                        composeFrameScope.WindowDraggableArea {
+                                            if (isFocusMode) {
+                                                FocusModeMiniplayer(colorScheme, isNightMode, transparentWindow)
+                                            } else {
+                                                StandardMiniplayer(
+                                                    colorScheme,
+                                                    isNightMode,
+                                                    transparentWindow,
+                                                    adaptive = adaptive,
+                                                    resized = size != windowSize,
+                                                )
+                                            }
                                         }
+                                        resizeGrip()
                                     }
                                 },
                                 state = windowState,
@@ -291,28 +316,12 @@ fun MiniplayerWindow() {
                                             colorScheme,
                                             isNightMode,
                                             transparentWindow,
-                                            adaptive =
-                                                canResize &&
-                                                    (
-                                                        size.width < miniplayerDefaultSize.width ||
-                                                            size.height < miniplayerDefaultSize.height
-                                                    ),
+                                            adaptive = adaptive,
                                             onLyricBoundsChanged = { lyricBounds = it },
                                         )
                                     }
                                 }
-                                if (canResize) {
-                                    MiniplayerResizeGrip(
-                                        size = size,
-                                        onResize = { newSize, changesHeight ->
-                                            val height =
-                                                if (changesHeight) newSize.height else preferredSize?.height ?: miniplayerDefaultSize.height
-                                            preferredSize = DpSize(newSize.width, height)
-                                            if (showLyricsOnPlayer && changesHeight) manuallyResizedWithLyrics = true
-                                        },
-                                        modifier = Modifier.align(AbsoluteAlignment.BottomRight),
-                                    )
-                                }
+                                resizeGrip()
                             }
                         }
                     }
@@ -372,6 +381,7 @@ private fun StandardMiniplayer(
     isNightMode: Boolean,
     transparentWindow: Boolean,
     adaptive: Boolean = false,
+    resized: Boolean = true,
     onLyricBoundsChanged: (Rect?) -> Unit = {},
 ) {
     val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
@@ -397,7 +407,8 @@ private fun StandardMiniplayer(
             val showMetadata = !adaptive || (maxWidth >= 350.dp && maxHeight >= 148.dp)
             // ActiveLyricsLine reserves two lines on macOS. The Linux list falls back to one.
             val minLyricsHeight = if (OsUtil.isLinux) 210.dp else 220.dp
-            val showLyrics = Settings.shared.showLyricsOnPlayer && (!miniplayerResizable || maxHeight >= minLyricsHeight)
+            // The default Windows window always shows lyrics, even if its frame leaves slightly less room.
+            val showLyrics = Settings.shared.showLyricsOnPlayer && (!resized || maxHeight >= minLyricsHeight)
 
             if (!OsUtil.isLinux) {
                 if (Settings.shared.displayedPlayerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK) {
@@ -736,7 +747,9 @@ private fun FocusModeMiniplayer(
                         Modifier
                             .fillMaxSize()
                             .background(
-                                if (isNightMode || !MaterialTheme.colorScheme.background.isLight()) {
+                                if (Settings.shared.playerType == PlayerType.LENS) {
+                                    Color.Black.copy(alpha = 0.5f)
+                                } else if (isNightMode || !MaterialTheme.colorScheme.background.isLight()) {
                                     colorScheme.primaryContainer.copy(alpha = 0.5f)
                                 } else {
                                     colorScheme.primary.copy(alpha = 0.25f)
@@ -824,81 +837,85 @@ private fun FocusModeMiniplayer(
                         if (!isListenTogetherGuest) {
                             Spacer(Modifier.height(24.dp))
 
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Absolute.spacedBy(20.dp),
-                            ) {
-                                IconButton(
-                                    onClick = { PlayerState.skipPrevious() },
-                                    enabled = PlayerState.canSkipPrevious,
-                                    modifier = Modifier.size(40.dp),
-                                    colors =
-                                        IconButtonDefaults.iconButtonColors(
-                                            containerColor = colorScheme.secondaryContainer,
-                                            contentColor = colorScheme.onSecondaryContainer,
-                                        ),
-                                    shapes = IconButtonDefaults.shapes(),
+                            if (Settings.shared.playerType == PlayerType.LENS) {
+                                LensTransportControls(color = Color.White)
+                            } else {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Absolute.spacedBy(20.dp),
                                 ) {
-                                    Icon(
-                                        MetrolistIcons.Rounded.SkipPrevious,
-                                        stringResource(Res.string.previous),
-                                        modifier = Modifier.size(28.dp),
-                                        tint = colorScheme.onSecondaryContainer,
-                                    )
-                                }
+                                    IconButton(
+                                        onClick = { PlayerState.skipPrevious() },
+                                        enabled = PlayerState.canSkipPrevious,
+                                        modifier = Modifier.size(40.dp),
+                                        colors =
+                                            IconButtonDefaults.iconButtonColors(
+                                                containerColor = colorScheme.secondaryContainer,
+                                                contentColor = colorScheme.onSecondaryContainer,
+                                            ),
+                                        shapes = IconButtonDefaults.shapes(),
+                                    ) {
+                                        Icon(
+                                            MetrolistIcons.Rounded.SkipPrevious,
+                                            stringResource(Res.string.previous),
+                                            modifier = Modifier.size(28.dp),
+                                            tint = colorScheme.onSecondaryContainer,
+                                        )
+                                    }
 
-                                Surface(
-                                    onClick = { PlayerState.togglePlay() },
-                                    shape = CircleShape,
-                                    color = Color.White.copy(alpha = 0.2f),
-                                    modifier = Modifier.size(56.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        if (PlayerState.isPlaybackLoading) {
-                                            val loadingText = stringResource(Res.string.loading)
-                                            LoadingIndicator(
-                                                modifier = Modifier.size(28.dp).semantics { contentDescription = loadingText },
-                                                color = Color.White,
-                                            )
-                                        } else {
-                                            val playPauseIcon =
-                                                if (PlayerState.isPlaying) {
-                                                    MetrolistIcons.Rounded.Pause
-                                                } else {
-                                                    MetrolistIcons.Rounded.PlayArrow
-                                                }
-                                            val playPauseDesc =
-                                                if (PlayerState.isPlaying) {
-                                                    stringResource(Res.string.pause)
-                                                } else {
-                                                    stringResource(Res.string.play)
-                                                }
-                                            Icon(
-                                                imageVector = playPauseIcon,
-                                                contentDescription = playPauseDesc,
-                                                modifier = Modifier.size(32.dp),
-                                                tint = Color.White,
-                                            )
+                                    Surface(
+                                        onClick = { PlayerState.togglePlay() },
+                                        shape = CircleShape,
+                                        color = Color.White.copy(alpha = 0.2f),
+                                        modifier = Modifier.size(56.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            if (PlayerState.isPlaybackLoading) {
+                                                val loadingText = stringResource(Res.string.loading)
+                                                LoadingIndicator(
+                                                    modifier = Modifier.size(28.dp).semantics { contentDescription = loadingText },
+                                                    color = Color.White,
+                                                )
+                                            } else {
+                                                val playPauseIcon =
+                                                    if (PlayerState.isPlaying) {
+                                                        MetrolistIcons.Rounded.Pause
+                                                    } else {
+                                                        MetrolistIcons.Rounded.PlayArrow
+                                                    }
+                                                val playPauseDesc =
+                                                    if (PlayerState.isPlaying) {
+                                                        stringResource(Res.string.pause)
+                                                    } else {
+                                                        stringResource(Res.string.play)
+                                                    }
+                                                Icon(
+                                                    imageVector = playPauseIcon,
+                                                    contentDescription = playPauseDesc,
+                                                    modifier = Modifier.size(32.dp),
+                                                    tint = Color.White,
+                                                )
+                                            }
                                         }
                                     }
-                                }
 
-                                IconButton(
-                                    onClick = { PlayerState.skipNext() },
-                                    modifier = Modifier.size(40.dp),
-                                    colors =
-                                        IconButtonDefaults.iconButtonColors(
-                                            containerColor = colorScheme.secondaryContainer,
-                                            contentColor = colorScheme.onSecondaryContainer,
-                                        ),
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        MetrolistIcons.Rounded.SkipNext,
-                                        stringResource(Res.string.next),
-                                        modifier = Modifier.size(28.dp),
-                                        tint = colorScheme.onSecondaryContainer,
-                                    )
+                                    IconButton(
+                                        onClick = { PlayerState.skipNext() },
+                                        modifier = Modifier.size(40.dp),
+                                        colors =
+                                            IconButtonDefaults.iconButtonColors(
+                                                containerColor = colorScheme.secondaryContainer,
+                                                contentColor = colorScheme.onSecondaryContainer,
+                                            ),
+                                        shapes = IconButtonDefaults.shapes(),
+                                    ) {
+                                        Icon(
+                                            MetrolistIcons.Rounded.SkipNext,
+                                            stringResource(Res.string.next),
+                                            modifier = Modifier.size(28.dp),
+                                            tint = colorScheme.onSecondaryContainer,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -920,6 +937,7 @@ private fun FocusModeMiniplayer(
                     MiniplayerProgress(
                         colorScheme = colorScheme,
                         enabled = !isListenTogetherGuest,
+                        lensColor = Color.White,
                         modifier =
                             Modifier
                                 .align(Alignment.BottomCenter)
@@ -935,6 +953,17 @@ private fun FocusModeMiniplayer(
 
 @Composable
 private fun PlaybackControls(colorScheme: ColorScheme) {
+    if (Settings.shared.playerType == PlayerType.LENS) {
+        LensTransportControls(
+            color = colorScheme.onSurface,
+            buttonSize = 40.dp,
+            iconSize = 30.dp,
+            playButtonSize = 40.dp,
+            playIconSize = 32.dp,
+            modifier = Modifier.width(168.dp),
+        )
+        return
+    }
     val backInteractionSource = remember { MutableInteractionSource() }
     val nextInteractionSource = remember { MutableInteractionSource() }
     val playPauseInteractionSource = remember { MutableInteractionSource() }
@@ -1059,6 +1088,8 @@ private fun MiniplayerVolume(
     sliderState.value = volume
     BoxWithConstraints(
         modifier.onPointerEvent(PointerEventType.Scroll) { event ->
+            // The Lens volume bar follows the wheel itself.
+            if (event.changes.any { it.isConsumed }) return@onPointerEvent
             val delta =
                 event.changes
                     .firstOrNull()
@@ -1071,6 +1102,15 @@ private fun MiniplayerVolume(
         // Narrow windows can leave no room beside the playback controls.
         if (maxWidth < 32.dp) return@BoxWithConstraints
         val showSlider = maxWidth >= 80.dp
+        if (showSlider && Settings.shared.playerType == PlayerType.LENS) {
+            DesktopLensVolume(
+                volume = volume,
+                onVolumeChange = PlayerState::setVolumeLevel,
+                onToggleMute = ::togglePlayerMute,
+                color = iconTint,
+            )
+            return@BoxWithConstraints
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(
                 onClick = {
@@ -1132,6 +1172,7 @@ private fun MiniplayerProgress(
     colorScheme: ColorScheme,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    lensColor: Color = colorScheme.onSurface,
 ) {
     val isLive = playerIsLiveStream()
     val canSeek = enabled && !isLive
@@ -1204,7 +1245,7 @@ private fun MiniplayerProgress(
             },
             style = Settings.shared.sliderStyle,
             isPlaying = PlayerState.isPlaying,
-            color = colorScheme.primary,
+            color = if (Settings.shared.sliderStyle == SliderStyle.LENS) lensColor else colorScheme.primary,
             bufferedValueProvider = { PlayerState.bufferedProgress },
             enabled = canSeek,
             modifier =
