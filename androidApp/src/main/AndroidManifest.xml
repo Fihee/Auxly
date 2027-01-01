@@ -288,6 +288,12 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- The library locks its QR scanner to landscape. -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="fullSensor"
+            tools:replace="android:screenOrientation" />
+
         <activity
             android:name="com.metrolist.android.backup.RestoreRestartActivity"
             android:excludeFromRecents="true"
