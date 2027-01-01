@@ -1,6 +1,7 @@
 package com.metrolist.shared.ui.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -81,7 +82,7 @@ class LensRenderTest {
                                 )
                                 LensVolume(0.45f, { volume = it }, true, Color.White, Modifier.padding(top = 8.dp))
                             }
-                            LensBottomRow(true, {}, {}, {}, false, {}, {}, Color.White, 16.dp)
+                    contentPadding = PaddingValues(24.dp, 12.dp, 24.dp, 8.dp),
                         }
                     }
                 }
