@@ -76,6 +76,7 @@ import com.metrolist.shared.ui.components.lyrics.LyricsSelectionState
 import com.metrolist.shared.ui.components.lyrics.LyricsShareDialog
 import com.metrolist.shared.ui.components.lyrics.LyricsView
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.player.LensKaraoke
 import com.metrolist.shared.ui.theme.resizeMotion
 import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -450,5 +451,8 @@ internal fun DesktopLyricsContent(
             onShareSelection = { selectedText = it },
             textColor = textColor,
         )
+        if (Settings.shared.playerType == PlayerType.LENS && !castStatus.first) {
+            LensKaraoke(color = textColor, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 16.dp))
+        }
     }
 }

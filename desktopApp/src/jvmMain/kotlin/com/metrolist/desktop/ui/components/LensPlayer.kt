@@ -26,14 +26,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.playback.ListenTogetherState
 import com.metrolist.desktop.state.playback.LyricsState
 import com.metrolist.desktop.state.playback.PlayerState
+import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.equalizer
-import com.metrolist.shared.generated.resources.listen_together
+import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
@@ -58,7 +58,6 @@ import com.metrolist.shared.ui.components.repeatContentDescription
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.cursorContextMenu
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
-import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.player.DesktopLensButton
 import com.metrolist.shared.ui.player.DesktopLensVolume
 import com.metrolist.shared.ui.player.LensTitleActions
@@ -258,17 +257,12 @@ internal fun LensCornerButtons(
                 onClick = { dialogs.showCast = true },
             )
         }
-        if (Settings.shared.listenTogetherEnabled) {
-            DesktopLensButton(
-                icon = MetrolistIcons.Outlined.Group,
-                label = stringResource(Res.string.listen_together),
-                color = color,
-                onClick = {
-                    PlayerState.exitExpanded()
-                    DesktopNavigation.navigate(Screen.ListenTogether)
-                },
-            )
-        }
+        DesktopLensButton(
+            icon = MetrolistIcons.Outlined.Group,
+            label = stringResource(Res.string.jam_title),
+            color = color,
+            onClick = JamWindow::open,
+        )
         Box(Modifier.weight(1f))
         DesktopLensButton(
             icon = MetrolistIcons.Outlined.Lyrics,
