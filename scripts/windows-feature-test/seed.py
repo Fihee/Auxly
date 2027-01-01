@@ -25,16 +25,23 @@ def decode(path, stream):
 def prepare(work):
     """Returns the songs and the separate voice and music of the sound used for each."""
     from ytmusicapi import YTMusic
-    url = "https://zenodo.org/records/3270814/files/MUSDB18-7-STEMS.zip?download=1"
+    url = "https://github.com/sigsep/sigsep-mus-db/releases/download/v0.4.0/MUSDB18-7-STEMS.zip"
     target = work / "stems.zip"
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(request, timeout=120) as r, open(target, "wb") as f:
+    request = urllib.request.Request(url, headers={"User-Agent": "auxly-test/1.0"})
+    for attempt in range(4):
+        try:
+            r = urllib.request.urlopen(request, timeout=120)
+            break
+        except OSError as e:
+            print("sound download:", e)
+            time.sleep(15 * (attempt + 1))
+    with r, open(target, "wb") as f:
         while chunk := r.read(1 << 20):
             f.write(chunk)
     with zipfile.ZipFile(target) as z:
         z.extractall(work / "stems")
     clips = []
-    for path in sorted((work / "stems").rglob("*.stem.mp4"))[:45]:
+    for path in sorted((work / "stems").rglob("*.stem.mp4"))[:24]:
         voice, mix = decode(path, 4), decode(path, 0)
         n = min(len(voice), len(mix))
         voice, mix = voice[:n], mix[:n]
