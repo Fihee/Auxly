@@ -1,0 +1,120 @@
+name: Auxly phone builds
+
+# Builds the apps we install on our own phones, on GitHub's free runners.
+# The upstream workflows need Metrolist's Blacksmith runners and secrets.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**', 'fastlane/**']
+  pull_request:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**', 'fastlane/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auxly-phone-builds-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android APK
+    if: github.repository != 'MetrolistGroup/Metrolist'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare CI Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: auxly-android
+          persist-configuration-cache: 'false'
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: ''
+
+      # Android only installs an update signed with the same key, and each runner would otherwise generate its own.
+      # GitHub drops a cache nobody used for 7 days. The next build then needs a fresh install.
+      - name: Restore the debug key
+        id: debug-key
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.android/debug.keystore
+          key: auxly-android-debug-key-v1
+
+      - name: Create a debug key
+        if: steps.debug-key.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build debug APK
+        run: |
+          ./gradlew :androidApp:assembleStandardDebug --no-daemon --no-configuration-cache --max-workers=4 \
+            "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
+      - name: List APKs
+        run: find androidApp/build/outputs/apk -name '*.apk' -exec ls -l {} +
+
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Auxly-Android
+          path: androidApp/build/outputs/apk/standard/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: iPhone IPA
+    if: github.repository != 'MetrolistGroup/Metrolist'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      # The free macOS runner has 7 GB of memory.
+      GRADLE_OPTS: >-
+        -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8"
+      ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare CI Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: auxly-ios
+          persist-configuration-cache: 'false'
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Compile iOS release framework
+        env:
+          CONFIGURATION: Release
+        run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
+
+      - name: Build iOS IPA
+        run: ./scripts/build_ios.sh --ipa
+
+      # SideStore signs the app again on the phone, so no Apple account is needed here.
+      - name: Upload IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Auxly-iPhone
+          path: dist/Metrolist.ipa
+          if-no-files-found: error
+          retention-days: 14
