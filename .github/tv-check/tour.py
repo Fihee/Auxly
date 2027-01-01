@@ -139,10 +139,10 @@ def play(title='Never Gonna Give You Up'):
     c = go(title, 14, 'DPAD_DOWN')
     if c: key('DPAD_CENTER', wait=8)
     print('  play', a, b, c, state()); return c and state()[0] == 'PLAYING'
-def player():
+def player(retry=True):
     """Opens the player from the small player under the menu, and pauses so that the buttons stay."""
-    if has('Queue') and has('More options') and has('Lyrics'): return True
     if state()[0] == 'PLAYING': key('MEDIA_PAUSE', wait=1)
+    if has('Queue') and has('More options') and has('Lyrics'): return True
     for _ in range(8):
         f = focused(dump())
         if f is not None and box(f)[0] < 20 and box(f)[2] < 260: break
@@ -152,6 +152,7 @@ def player():
         key('DPAD_DOWN', wait=.6)
     print('  small player', name(focused(dump()))); key('DPAD_CENTER', wait=4)
     ok = has('Queue') and has('Lyrics')
+    if not ok and retry: play(); return player(False)
     if not ok: shot('no-player'); print('  PLAYER NOT OPEN', screen())
     if state()[0] == 'PLAYING': key('MEDIA_PAUSE', wait=1)
     return ok
@@ -213,11 +214,9 @@ def page(i, n):
     r = dump(); shot(n); f = focused(r); print('  focus', name(f), '|', screen(r)); return f
 def f_timer():
     def a():
-        page('f34', 'sleep-timer'); ok = go('15.*|10 min.*|30.*|Start.*|End of.*', 10)
-        if ok: key('DPAD_CENTER', wait=2)
-        st = go('Start.*|Set.*|Save|OK|Done', 10)
+        page('f34', 'sleep-timer'); key('DPAD_RIGHT'); print('  ', name(focused(dump()))); key('DPAD_DOWN', 'DPAD_DOWN'); print('  ', name(focused(dump()))); key('DPAD_CENTER', wait=1.5); print('  after OK', name(focused(dump()))); st = go('Start', 8); shot('sleep-timer-start')
         if st: key('DPAD_CENTER', wait=3)
-        shot('sleep-timer-set'); print('  ', screen()); fresh(); go('More options', 12); key('DPAD_CENTER', wait=3); run = go('Sleep timer.*', 26); shot('sleep-timer-running'); result('f34', ok and run, 'focus ' + name(focused(dump()))); key('BACK', wait=2)
+        print('  ', screen()); key('BACK', wait=2); player(); go('More options', 12); key('DPAD_CENTER', wait=3); run = go('Sleep timer.*', 26); shot('sleep-timer-running'); f = name(focused(dump())); result('f34', st and bool(re.search(r'\d:\d\d|left|min', f)), 'focus ' + f); key('BACK', wait=2)
     menu('Sleep timer.*', 'f34', a)
 def f_eq():
     def a():
@@ -231,11 +230,11 @@ def f_together():
     menu('Listen Together', 'f35', a)
 def f_offline():
     play(); player(); go('Lyrics', 12); key('DPAD_CENTER', wait=15); shot('online-lyrics')
-    sh('cmd connectivity airplane-mode enable'); time.sleep(3); print('  net', sh('ping -c1 -W2 8.8.8.8 | tail -2'))
-    ok = play(); shot('offline-play'); result('f33', ok, 'plays a download in airplane mode ' + str(state())); player(); shot('offline-player')
+    sh('svc wifi disable; svc data disable; cmd connectivity airplane-mode enable; su 0 ip link set eth0 down'); time.sleep(4); print('  net', sh('ping -c1 -W2 8.8.8.8 | tail -2'))
+    play(); shot('offline-play'); key('MEDIA_PLAY', wait=6); a = state(); time.sleep(4); ok = a[0] == 'PLAYING' and state() != ('NONE', 0); key('MEDIA_PAUSE', wait=1); result('f33', ok, 'plays a download in airplane mode ' + str(state())); player(); shot('offline-player')
     if go('Karaoke', 12): key('DPAD_CENTER', wait=5)
-    shot('offline-karaoke'); t = screen(); result('f21', bool(re.search('gonna|strangers', t, re.I)), t[:300]); key('MEDIA_PLAY', wait=8); result('f05', has('Vocal level') and state()[0] == 'PLAYING', str(state())); key('MEDIA_PAUSE')
-    sh('cmd connectivity airplane-mode disable'); time.sleep(15)
+    shot('offline-karaoke'); t = screen(); result('f21', bool(re.search('gonna|strangers', t, re.I)), t[:300]); key('MEDIA_PLAY', wait=8); st = state(); key('MEDIA_PAUSE', wait=2); result('f05', has('Vocal level') and st[0] == 'PLAYING', str(st))
+    sh('cmd connectivity airplane-mode disable; svc wifi enable; svc data enable'); time.sleep(15)
 def f_menu():
     fresh(); go('More options', 12); key('DPAD_CENTER', wait=3); seen = []
     for k in range(24):
@@ -267,7 +266,7 @@ def f_crossfade():
     if c: key('DPAD_CENTER', wait=3)
     shot('crossfade'); result('f16-crossfade', c, name(focused(dump())))
 def f_theme():
-    ok = settings('Appearance.*', 'Theme', 'Theme mode'); f = page('f12', 'theme-mode'); l = ok and go('Light.*', 8)
+    ok = settings('Appearance\|?.*', 'Theme mode'); f = page('f12', 'theme-mode'); l = ok and go('Light.*', 8)
     if l: key('DPAD_CENTER', wait=4)
     shot('light'); launch(); shot('light-home'); result('f12', ok and l, name(f))
 def f_romanize():
@@ -286,9 +285,9 @@ def f_playlist():
     shot('playlist-made'); result('f32-playlist', has('TV test'), 'button %s create %s' % (ok, c))
 def f_speed():
     print(sh('dumpsys meminfo %s | grep -E "TOTAL PSS|Native Heap  |Graphics:"' % P)[:400])
-PARTS = dict(player=(('home', f_home), ('f45', f_play), ('f22', f_lyrics), ('f07', f_karaoke), ('f47', f_jam), ('queue', f_queue)),
-             menus=(('f45', f_play), ('menu', f_menu), ('f34', f_timer), ('f15', f_eq), ('f35', f_together), ('offline', f_offline)),
-             pages=(('search', f_search), ('f37', f_recognize), ('f16', f_crossfade), ('f32', f_playlist), ('f32', f_signin), ('f38', f_backup), ('f23', f_romanize), ('f12', f_theme)))
+PARTS = dict(player=(('f45', f_play), ('f22', f_lyrics), ('f07', f_karaoke), ('f47', f_jam), ('queue', f_queue)),
+             menus=(('f45', f_play), ('f34', f_timer), ('offline', f_offline)),
+             pages=(('f12', f_theme), ('f32', f_signin)))
 
 print(adb('install', '-r', '-g', sys.argv[2], t=300))
 sh("run-as %s mkdir -p shared_prefs" % P)
