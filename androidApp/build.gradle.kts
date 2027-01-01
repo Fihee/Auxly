@@ -485,8 +485,8 @@ android {
 
         jniLibs {
             useLegacyPackaging = true
-            // 32-bit phones are too slow for the karaoke model, so they keep the simpler filter and the smaller APK.
-            excludes += setOf("lib/armeabi-v7a", "lib/x86", "lib/x86_64").map { "$it/libonnxruntime*.so" }
+            // Karaoke keeps its simpler filter on x86. TVs run 32-bit Android even on 64-bit processors, so ARM needs both.
+            excludes += setOf("lib/x86", "lib/x86_64").map { "$it/libonnxruntime*.so" }
             keepDebugSymbols +=
                 setOf(
                     "**/libandroidx.graphics.path.so",
