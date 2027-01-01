@@ -480,6 +480,7 @@ private fun LensTvInfo(
 ) {
     val session = LocalPlayerSession.current
     val showLyrics = uiState.isLyricsVisible
+    val karaokeButtonFocusRequester = remember { FocusRequester() }
     val showKaraoke = !isCasting && !LocalPlayerPlatform.current.isDeviceConnectActive()
     val isLoading by viewModel.isPlaybackLoading.collectWhilePlayerActive()
     var focusedLabel by remember { mutableStateOf<String?>(null) }
@@ -649,6 +650,7 @@ private fun LensTvInfo(
                             Karaoke.enabled = !Karaoke.enabled
                             if (Karaoke.enabled) viewModel.setLyricsVisible(true)
                         },
+                        modifier = Modifier.focusRequester(karaokeButtonFocusRequester),
                     )
                 }
                 LensTvButton(
@@ -696,7 +698,10 @@ private fun LensTvInfo(
                 LensTvVocalLevel(
                     color = color,
                     onFocusLabel = onFocusLabel,
-                    modifier = Modifier.padding(start = (TvButtonSize - TvButtonIconSize) / 2, top = 10.dp),
+                    modifier =
+                        Modifier
+                            .padding(start = (TvButtonSize - TvButtonIconSize) / 2, top = 10.dp)
+                            .focusProperties { up = karaokeButtonFocusRequester },
                 )
             }
             // Icons alone are hard to tell apart from a couch.
