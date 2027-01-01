@@ -23,6 +23,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -165,9 +166,6 @@ import kotlin.time.Duration.Companion.milliseconds
 private val miniplayerDefaultSize = DpSize(420.dp, 160.dp)
 private val miniplayerLyricsHeight = 240.dp
 
-// The miniplayer draws its own resize grip. Windows keeps a fixed size in its native frame.
-private val miniplayerResizable = OsUtil.isLinux || OsUtil.isMac
-
 @Composable
 fun MiniplayerWindow() {
     if (!PlayerState.showMiniplayer) return
@@ -190,7 +188,7 @@ fun MiniplayerWindow() {
             else -> miniplayerDefaultSize
         }
     // Keep the native window fixed so tiling window managers still open it as a floating window.
-    val canResize = miniplayerResizable && !isFocusMode
+    val canResize = !isFocusMode
     var preferredSize by remember { mutableStateOf<DpSize?>(null) }
     var manuallyResizedWithLyrics by remember(showLyricsOnPlayer) { mutableStateOf(false) }
     var lyricBounds by remember { mutableStateOf<Rect?>(null) }
@@ -261,6 +259,21 @@ fun MiniplayerWindow() {
                 LaunchedEffect(size, scaleX, scaleY) {
                     windowState.size = DpSize(size.width * scaleX, size.height * scaleY)
                 }
+                val adaptive =
+                    canResize && (size.width < miniplayerDefaultSize.width || size.height < miniplayerDefaultSize.height)
+                val resizeGrip: @Composable BoxScope.() -> Unit = {
+                    if (canResize) {
+                        MiniplayerResizeGrip(
+                            size = size,
+                            onResize = { newSize, changesHeight ->
+                                val height = if (changesHeight) newSize.height else preferredSize?.height ?: miniplayerDefaultSize.height
+                                preferredSize = DpSize(newSize.width, height)
+                                if (showLyricsOnPlayer && changesHeight) manuallyResizedWithLyrics = true
+                            },
+                            modifier = Modifier.align(AbsoluteAlignment.BottomRight),
+                        )
+                    }
+                }
                 WindowVisibility(this@DesktopWindow, windowState) {
                     Box(Modifier.fillMaxSize().hoverable(pointerOverWindow), propagateMinConstraints = true) {
                         val composeFrameScope = asComposeFrameWindowScope()
@@ -268,12 +281,21 @@ fun MiniplayerWindow() {
                             composeFrameScope.WindowsMiniPlayerWindowFrame(
                                 content = {
                                     val colorScheme = MaterialTheme.colorScheme
-                                    composeFrameScope.WindowDraggableArea {
-                                        if (isFocusMode) {
-                                            FocusModeMiniplayer(colorScheme, isNightMode, transparentWindow)
-                                        } else {
-                                            StandardMiniplayer(colorScheme, isNightMode, transparentWindow)
+                                    Box(Modifier.fillMaxSize()) {
+                                        composeFrameScope.WindowDraggableArea {
+                                            if (isFocusMode) {
+                                                FocusModeMiniplayer(colorScheme, isNightMode, transparentWindow)
+                                            } else {
+                                                StandardMiniplayer(
+                                                    colorScheme,
+                                                    isNightMode,
+                                                    transparentWindow,
+                                                    adaptive = adaptive,
+                                                    resized = size != windowSize,
+                                                )
+                                            }
                                         }
+                                        resizeGrip()
                                     }
                                 },
                                 state = windowState,
@@ -294,28 +316,12 @@ fun MiniplayerWindow() {
                                             colorScheme,
                                             isNightMode,
                                             transparentWindow,
-                                            adaptive =
-                                                canResize &&
-                                                    (
-                                                        size.width < miniplayerDefaultSize.width ||
-                                                            size.height < miniplayerDefaultSize.height
-                                                    ),
+                                            adaptive = adaptive,
                                             onLyricBoundsChanged = { lyricBounds = it },
                                         )
                                     }
                                 }
-                                if (canResize) {
-                                    MiniplayerResizeGrip(
-                                        size = size,
-                                        onResize = { newSize, changesHeight ->
-                                            val height =
-                                                if (changesHeight) newSize.height else preferredSize?.height ?: miniplayerDefaultSize.height
-                                            preferredSize = DpSize(newSize.width, height)
-                                            if (showLyricsOnPlayer && changesHeight) manuallyResizedWithLyrics = true
-                                        },
-                                        modifier = Modifier.align(AbsoluteAlignment.BottomRight),
-                                    )
-                                }
+                                resizeGrip()
                             }
                         }
                     }
@@ -375,6 +381,7 @@ private fun StandardMiniplayer(
     isNightMode: Boolean,
     transparentWindow: Boolean,
     adaptive: Boolean = false,
+    resized: Boolean = true,
     onLyricBoundsChanged: (Rect?) -> Unit = {},
 ) {
     val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
@@ -400,7 +407,8 @@ private fun StandardMiniplayer(
             val showMetadata = !adaptive || (maxWidth >= 350.dp && maxHeight >= 148.dp)
             // ActiveLyricsLine reserves two lines on macOS. The Linux list falls back to one.
             val minLyricsHeight = if (OsUtil.isLinux) 210.dp else 220.dp
-            val showLyrics = Settings.shared.showLyricsOnPlayer && (!miniplayerResizable || maxHeight >= minLyricsHeight)
+            // The default Windows window always shows lyrics, even if its frame leaves slightly less room.
+            val showLyrics = Settings.shared.showLyricsOnPlayer && (!resized || maxHeight >= minLyricsHeight)
 
             if (!OsUtil.isLinux) {
                 if (Settings.shared.displayedPlayerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK) {
