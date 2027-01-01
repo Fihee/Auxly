@@ -175,14 +175,14 @@ class AndroidPlayerPlatform(
         val context = LocalContext.current
         val permissionLauncher =
             rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted && Settings.shared.castEnabled) {
+                if (granted && (Settings.shared.castEnabled || Settings.shared.deviceConnectEnabled)) {
                     onShowCastDialog()
                 } else {
                     Toast.makeText(context, castPermissionRequiredText, Toast.LENGTH_SHORT).show()
                 }
             }
         return launch@{
-            if (!Settings.shared.castEnabled) return@launch
+            if (!Settings.shared.castEnabled && !Settings.shared.deviceConnectEnabled) return@launch
             if (
                 Build.VERSION.SDK_INT < 37 ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED

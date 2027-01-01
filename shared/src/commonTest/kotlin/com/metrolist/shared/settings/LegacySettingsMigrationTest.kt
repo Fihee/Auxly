@@ -438,6 +438,19 @@ class LegacySettingsMigrationTest {
         assertEquals(PlayerThumbnailStyle.COMPACT.ordinal, backing.getIntOrNull("playerThumbnailStyle"))
         assertEquals(PlayerBackgroundStyle.SOLID.ordinal, backing.getIntOrNull("playerBackgroundStyle"))
         assertEquals(SliderStyle.WAVY.ordinal, backing.getIntOrNull("sliderStyle"))
+
+        val lensUser =
+            MapSettings(
+                "playerThumbnailStyle" to PlayerThumbnailStyle.FULLSCREEN.ordinal,
+                "playerBackgroundStyle" to PlayerBackgroundStyle.GRADIENT.ordinal,
+                "sliderStyle" to SliderStyle.LENS.ordinal,
+            )
+        val player = PortableSetting("playerType", SettingType.INT, PlayerType.VINTAGE.ordinal.toString())
+        val slider = PortableSetting("sliderStyle", SettingType.INT, SliderStyle.LENS.ordinal.toString())
+        assertEquals(
+            setOf("playerThumbnailStyle"),
+            lensStyleKeysReplacedBy(PortableSettings(entries = listOf(player, slider)), lensUser, lensIsDefault = true),
+        )
     }
 
     @Test
