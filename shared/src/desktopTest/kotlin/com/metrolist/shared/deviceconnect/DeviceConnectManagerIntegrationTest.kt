@@ -181,7 +181,7 @@ class DeviceConnectManagerIntegrationTest {
                 assertFalse(guest.jam.value.connected)
                 host.answerJamRequest(request.id, accept = true)
                 guest.awaitJam { it.connected }
-                assertEquals(setOf(RIGHT_ID), host.state.value.jamPeerIds)
+                host.awaitState { it.jamPeerIds == setOf(RIGHT_ID) }
                 assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.PAUSE)))
                 withTimeout(TEST_TIMEOUT_MS.milliseconds) { hostPort.state.first { !it.playing } }
 
