@@ -325,7 +325,7 @@ internal fun TabletPlayerContent(
         val artworkSize =
             minOf(
                 LandscapePlayerArtworkSize,
-                (maxHeight - chromeHeight).coerceAtLeast(if (shortHeight) 96.dp else 160.dp),
+                (maxHeight - chromeHeight).coerceAtLeast(if (shortHeight || showLensVolume) 96.dp else 160.dp),
                 (maxWidth - horizontalPadding * 2).coerceAtLeast(0.dp),
             )
         val startInset = playerSafeDrawing().asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
@@ -348,6 +348,8 @@ internal fun TabletPlayerContent(
         val drawerDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
         val contentHorizontalPadding = if (compactWidth) 0.dp else 32.dp
         val contentMaxWidth = if (uiState.isLyricsVisible && !compactWidth) drawerWidth else 760.dp
+        // Open lyrics leave too little width for the large buttons.
+        val narrowTransport = compactWidth || (isLens && uiState.isLyricsVisible)
 
         Box(
             modifier =
@@ -662,11 +664,11 @@ internal fun TabletPlayerContent(
                                         VintagePlayerControls(
                                             playPauseFocusRequester = playPauseFocusRequester,
                                             text = vintagePlayerControlsText(),
-                                            buttonSize = if (compactHeight || compactWidth) 56.dp else 88.dp,
-                                            iconSize = if (compactHeight || compactWidth) 42.dp else 68.dp,
+                                            buttonSize = if (compactHeight || narrowTransport) 56.dp else 88.dp,
+                                            iconSize = if (compactHeight || narrowTransport) 42.dp else 68.dp,
                                             playButtonSize = primaryControlSize,
                                             playIconSize = if (compactHeight) 48.dp else 84.dp,
-                                            spacing = if (compactWidth) 8.dp else 40.dp,
+                                            spacing = if (narrowTransport) 8.dp else 40.dp,
                                             isPlaying = isPlaying,
                                             isLoading = isPlaybackLoading && LocalPlayerContentActive.current,
                                             showLoadingIndicator = !(showVideoButton && isVideoModeResolving),
@@ -2004,7 +2006,7 @@ internal fun LandscapePlayerContent(
                                 }
                             }
                             // Sideways phones have no room for it and change the volume with their own buttons.
-                            if (isLens && controlsVisible && !compactHeight && !readingLyrics) lensVolume(Modifier.padding(top = 24.dp))
+                            if (isLens && controlsVisible && !compactHeight) lensVolume(Modifier.padding(top = 24.dp))
                             if (!isTv && !centerControls) Spacer(Modifier.weight(1f))
                         }
                         if (isTv) {
