@@ -6539,5 +6539,5 @@
     <string name="jam_error_unreachable">The host could not be reached. Check that both devices are on the same Wi-Fi.</string>
     <string name="jam_error_declined">The host did not let you in. You can still join with the host's code.</string>
     <string name="jam_error_ended">This jam has ended.</string>
-    <string name="jam_error_camera">Metrolist cannot use the camera. Allow it in the system settings, or paste the jam link.</string>
+    <string name="jam_error_camera">Auxly cannot use the camera. Allow it in the system settings, or paste the jam link.</string>
 </resources>
