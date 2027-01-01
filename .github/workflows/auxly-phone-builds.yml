@@ -92,15 +92,35 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      # iosApp needs the iOS 27.1 SDK, and the image default may be an older 27.x release.
+      - name: Select newest Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          newest=""
+          newest_version=0
+          for app in /Applications/Xcode*.app; do
+            version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
+            echo "$app $version"
+            if [[ "$(printf '%s\n%s\n' "$newest_version" "$version" | sort -V | tail -1)" == "$version" ]]; then
+              newest="$app"
+              newest_version="$version"
+            fi
+          done
+          sudo xcode-select --switch "$newest/Contents/Developer"
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          [[ "$(printf '27.1\n%s\n' "$sdk" | sort -V | head -1)" == 27.1 ]] || {
+            echo "The iOS 27.1 SDK or later is required, found $sdk" >&2
+            exit 1
+          }
+
       - name: Prepare CI Gradle
         uses: ./.github/actions/prepare-ci-gradle
         with:
           cache-scope: auxly-ios
           persist-configuration-cache: 'false'
           cache-read-only: ${{ github.event_name == 'pull_request' }}
-
-      - name: Show Xcode version
-        run: xcodebuild -version
 
       - name: Compile iOS release framework
         env:
