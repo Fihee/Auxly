@@ -105,9 +105,9 @@ def real(d):
 
 
 def misc(d):
-    step("f32 playlist", lambda: (d.tap("Library"), time.sleep(2), d.tap("New playlist"), d.tap("Create playlist"), d.shot("new-playlist"), d.d(focused=True).set_text("My test"), time.sleep(1), d.show("typed"), d.tap("Create|Save|OK|Done", last=True), time.sleep(3))); d.shot("playlist-made")
+    step("f32 playlist", lambda: (d.tap("Library"), time.sleep(2), d.tap("New playlist"), d.tap("Create playlist"), d.shot("new-playlist"), d.tap("Playlist name"), d.sh("input text Mytest"), time.sleep(1), d.show("typed"), d.tap("Create playlist", last=True), time.sleep(3))); d.shot("playlist-made")
     def add():
-        d.open(W + RICK); d.wait_play(60); d.player(); d.tap("More options"); d.scroll_to("Add to playlist.*", 6); d.tap("Add to playlist.*"); d.shot("choose-playlist"); d.tap("My test"); time.sleep(3); d.shot("added"); d.sh(f"am force-stop {P}"); d.start(10); d.tap("Library"); d.tap("My test"); time.sleep(3); d.shot("playlist")
+        d.open(W + RICK); d.wait_play(60); d.player(); d.tap("More options"); d.scroll_to("Add to playlist.*", 6); d.tap("Add to playlist.*"); d.shot("choose-playlist"); d.tap("Mytest"); time.sleep(3); d.shot("added"); d.sh(f"am force-stop {P}"); d.start(10); d.tap("Library"); d.tap("Mytest"); time.sleep(3); d.shot("playlist")
     step("f32 add", add)
     step("f38 backup", lambda: (settings_page(d, "Backup & import"), d.tap("Back up"), time.sleep(4), d.tap("Back up", last=True), time.sleep(4))); d.shot("backup-file"); step("save", lambda: d.tap("SAVE")); time.sleep(6); d.shot("backup-done"); print(d.sh("ls -l /sdcard/Download /sdcard/Documents"))
     def restore():
@@ -125,10 +125,46 @@ def tablet(d):
     d.shot("turned"); step("lyrics", lambda: d.tap("Lyrics")); time.sleep(3); d.shot("turned2")
 
 
+def log(d, pat, n=60):
+    print(d.sh(f"logcat -d | grep -E '{pat}' | tail -{n} | cut -c1-700"))
+
+
+def edges(d):
+    import_songs(d, False); print(play_downloads(d)); d.shot("player")
+    look = lambda: (print("NAV", d.sh("settings get secure navigation_mode; wm size; wm density")), print("WM", d.sh("dumpsys window displays | grep -i -E 'exclusion' | cut -c1-600")), print("WIN", d.sh("dumpsys window windows | grep -i -E 'exclusion|mCurrentFocus' | cut -c1-600")), print("SYSUI", d.sh("dumpsys activity service com.android.systemui/.SystemUIService | grep -i -E 'exclu|mEdgeWidth|mLeftInset|InTouchRegion|mSystemGesture' | head -20 | cut -c1-600")))
+    step("before", look)
+    for label, a, b, ms in [("Playback position", .03, .6, 400), ("Playback position", .005, .6, 300), ("Playback position", .005, .6, 1200), ("Volume", .97, .3, 400), ("Volume", .995, .3, 1200)]:
+        step(f"{label} {a} {ms}", lambda: (d.player(), d.key("MEDIA_PLAY"), d.find(label)["b"], d.media()["pos"], d.drag(label, a, b, ms), d.has("Queue"), d.media(), d.find("Volume")))
+    step("after", look); step("back edge above the bars", lambda: (d.player(), d.swipe(.002, .4, .6, .4, 300), d.has("Queue")))
+
+
+def watch(d, n=9):
+    r = []
+    for _ in range(n): m = d.media(); r.append((m["state"], (m["song"] or "")[:12], m["pos"], m.get("now"))); time.sleep(2.5)
+    return r
+
+
+def endings(d):
+    """A song that ends on its own, without crossfade and without a timer."""
+    import_songs(d, False); print(play_downloads(d)); d.sh("logcat -c"); d.seek(.9)
+    step("ends", lambda: (watch(d), d.shot("after-end"), record(5, "after-end"))); log(d, "EVT"); d.sh("logcat -c")
+    step("second", lambda: (play_downloads(d, "Shape of You"), d.seek(.85), watch(d), d.shot("after-second"))); log(d, "EVT"); d.sh("logcat -c")
+    step("ends with the screen off", lambda: (play_downloads(d), d.seek(.9), d.key("SLEEP"), watch(d), d.key("WAKEUP"))); log(d, "EVT")
+
+
+def timer(d):
+    import_songs(d, False)
+    def one(shape, seek):
+        play_downloads(d); d.sh("logcat -c"); d.tap("Queue"); d.tap("Sleep timer.*"); d.tap(shape); d.show("chosen"); d.tap("Start"); time.sleep(2); d.shot("running"); d.key("BACK"); d.player()
+        if seek: d.seek(seek)
+        r = watch(d, 12); d.shot("after"); record(5, "after-timer"); log(d, "EVT"); return r
+    step("end of song", lambda: one("End of song", .88)); step("end of song, no seek", lambda: (play_downloads(d), d.seek(.7), one("End of song", None)))
+
+
 def onboarding(d):
     for i in range(10):
         d.shot(f"onboard{i}")
-        if not d.tap("Begin setup|Continue.*|Next|Get started|Start listening|Skip.*|Done|Finish.*|Not now|Allow|While using the app|Maybe later|I agree|Agree.*|Accept.*", t=5, last=True): break
+        if not d.tap("Begin setup|Yes|Continue.*|Next|Get started|Start listening|Skip.*|Done|Finish.*|Not now|Allow|While using the app|Maybe later|I agree|Agree.*|Accept.*", t=5, last=True): break
         time.sleep(2)
     d.shot("end")
 
@@ -163,12 +199,12 @@ def together(d, g):
     def join():
         g.tap("Listen Together"); g.tap("Join"); time.sleep(1); g.show("join"); g.d(className="android.widget.EditText").set_text(code or ""); time.sleep(1); g.show("code"); g.tap("Join.*", last=True); time.sleep(8)
     step("join", join); g.shot("join-sent"); d.shot("join-request"); step("approve", lambda: d.tap("Approve|Accept|Allow", last=True)); time.sleep(5); g.shot("joined-room"); d.shot("room-with-guest")
-    d.key("BACK"); d.key("BACK"); d.open(W + RICK); print(d.wait_play(60)); time.sleep(10); print("HOST", d.media(), "GUEST", g.media()); g.shot("guest-hears"); d.key("MEDIA_PAUSE"); time.sleep(4); print("PAUSED", d.media(), g.media()); d.key("MEDIA_PLAY"); time.sleep(6); print("PLAY", d.media(), g.media())
+    d.key("BACK"); d.key("BACK"); d.open(W + RICK); print(d.wait_play(60)); time.sleep(10); print("HOST", d.media(), "GUEST", g.media()); g.shot("guest-hears"); log(g, "EVT|ROOM", 80); print("HOSTLOG"); log(d, "ROOM", 50); d.key("MEDIA_PAUSE"); time.sleep(4); print("PAUSED", d.media(), g.media()); d.key("MEDIA_PLAY"); time.sleep(6); print("PLAY", d.media(), g.media())
 
 
 a = Dev(tag="a" if job in ("jam", "together") else "")
 try:
-    if job not in ("onboarding", "real", "misc", "together"): make_songs()
+    if job not in ("onboarding", "misc", "together"): make_songs()
     if job in ("jam", "together"):
         b = Dev("emulator-5556", "b"); a.setup(apk); b.setup(apk); globals()[job](a, b); b.crashes()
     else:
