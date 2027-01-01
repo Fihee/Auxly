@@ -68,6 +68,8 @@ internal class IosAudioTapState(
     val normalizationGain: StateFlow<Float>,
     val pitch: StateFlow<Float>,
     val pitchAvailable: MutableStateFlow<Boolean>,
+    val songId: String?,
+    val songOffsetMs: Long,
 ) {
     @Volatile private var configuration = EqualizerProfiles.configuration
     private val configurationJob =
@@ -283,6 +285,8 @@ internal fun installIosAudioProcessingTap(
     normalizationGain: StateFlow<Float>,
     pitch: StateFlow<Float>,
     pitchAvailable: MutableStateFlow<Boolean>,
+    songId: String?,
+    songOffsetMs: Long = 0L,
     onReady: (Boolean) -> Unit,
 ) {
     asset.loadTracksWithMediaType(AVMediaTypeAudio) { tracks, error ->
@@ -304,7 +308,7 @@ internal fun installIosAudioProcessingTap(
             return@loadTracksWithMediaType
         }
         val tap =
-            createIosAudioProcessingTap(scope, normalizationGain, pitch, pitchAvailable) ?: run {
+            createIosAudioProcessingTap(scope, normalizationGain, pitch, pitchAvailable, songId, songOffsetMs) ?: run {
                 PlaybackEventLog.error(
                     PlaybackEventKind.PLAYER,
                     "AVFoundation could not create an audio processing tap",
@@ -329,8 +333,10 @@ private fun createIosAudioProcessingTap(
     normalizationGain: StateFlow<Float>,
     pitch: StateFlow<Float>,
     pitchAvailable: MutableStateFlow<Boolean>,
+    songId: String?,
+    songOffsetMs: Long,
 ): MTAudioProcessingTapRef? {
-    val state = IosAudioTapState(scope, normalizationGain, pitch, pitchAvailable)
+    val state = IosAudioTapState(scope, normalizationGain, pitch, pitchAvailable, songId, songOffsetMs)
     val stableState = StableRef.create(state)
     return memScoped {
         val callbacks = alloc<MTAudioProcessingTapCallbacks>()
@@ -393,7 +399,7 @@ private fun prepareIosAudioTap(
     state.samples = FloatArray(frames * channels)
     state.equalizer = ParametricEqualizer(state.sampleRate, channels, frames)
     state.vocalFilter?.close()
-    state.vocalFilter = if (state.supportsFloat32 && channels == 2) IosVocalFilter(format, frames) else null
+    state.vocalFilter = if (state.supportsFloat32 && channels == 2) IosVocalFilter(format, frames, state.songId, state.songOffsetMs) else null
     val details =
         mapOf(
             "tapSampleRate" to format.mSampleRate.toString(),

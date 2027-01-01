@@ -9,7 +9,11 @@ import com.metrolist.shared.settings.Settings
 object Karaoke {
     var enabled by mutableStateOf(false)
 
-    /** How much of the singer stays while karaoke is on: 0 lowers the voice as far as possible, 1 leaves the song unchanged. */
+    /** True while the voice at the playing position is not separated yet, so only the simpler filter lowers it. */
+    var isPreparing by mutableStateOf(false)
+        internal set
+
+    /** How much of the singer stays while karaoke is on: 0 removes the voice, 1 leaves the song unchanged. */
     var vocalLevel: Float
         get() = Settings.shared.karaokeVocalLevel.coerceIn(0f, 1f)
         set(value) {

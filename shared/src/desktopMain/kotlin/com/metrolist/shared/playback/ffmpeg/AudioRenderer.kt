@@ -8,6 +8,7 @@ import com.metrolist.shared.equalizer.MAX_AUDIO_BOOST_DB
 import com.metrolist.shared.equalizer.MIN_AUDIO_PREAMP_DB
 import com.metrolist.shared.equalizer.ParametricEqualizer
 import com.metrolist.shared.karaoke.Pcm16VocalReduction
+import com.metrolist.shared.karaoke.VocalMasks
 import com.metrolist.shared.playback.automix.AUTOMIX_HANDOFF_TOLERANCE_MS
 import com.metrolist.shared.playback.automix.AutomixSplicer
 import com.metrolist.shared.playback.automix.AutomixTransition
@@ -170,6 +171,10 @@ class AudioRenderer internal constructor(
     private val positionClock = AudioPositionClock(audioFormat.sampleRate)
     private val silenceSkipper = PcmSilenceSkipper(sampleRate, channelCount)
 
+    /** The song this renderer plays, for its [VocalMasks] entry. */
+    @Volatile
+    internal var songId: String? = null
+
     @Volatile
     private var longSilenceActive = false
 
@@ -223,7 +228,8 @@ class AudioRenderer internal constructor(
                     } else {
                         null
                     }
-                val equalized = equalize(reduceVocals(splice(data)), boostDb)
+                val startSeconds = sourceFrame.toDouble() / sampleRate
+                val equalized = equalize(reduceVocals(splice(data), startSeconds), boostDb)
                 val (enabled, instant) = silenceSettings()
                 val input = silenceSkipper.process(equalized, enabled, instant, positionClock::skipSilence)
                 longSilenceActive = enabled && instant && silenceSkipper.isLongSilence
@@ -860,9 +866,12 @@ class AudioRenderer internal constructor(
 
     private var vocalSamples = ShortArray(0)
 
-    /** Holds back about 70 ms while karaoke is on, so the result can be shorter or longer than [data]. */
-    private fun reduceVocals(data: ByteArray): ByteArray {
-        if (!vocalReduction.update()) return data
+    /** Holds back about 100 ms while karaoke is on, so the result can be shorter or longer than [data]. */
+    private fun reduceVocals(
+        data: ByteArray,
+        startSeconds: Double,
+    ): ByteArray {
+        if (!vocalReduction.update(songId, startSeconds)) return data
         val count = data.size / 2
         if (vocalSamples.size < count) vocalSamples = ShortArray(count)
         for (i in 0 until count) {

@@ -1323,6 +1323,7 @@ class MusicPlayer internal constructor(
                 audioTapGain,
                 playbackPitch,
                 activePitchAvailability.value,
+                songId = resource?.videoId,
             ) { installed ->
                 scope.launch(Dispatchers.Main.immediate) {
                     // currentItem may return a different Kotlin wrapper, so compare the native items.
@@ -1941,6 +1942,7 @@ class MusicPlayer internal constructor(
                 prepared.audioTapGain,
                 playbackPitch,
                 prepared.pitchAvailability,
+                songId = resource.videoId,
             ) { installed ->
                 scope.launch(Dispatchers.Main.immediate) {
                     prepared.audioTapInstalled = installed
@@ -2533,6 +2535,8 @@ class MusicPlayer internal constructor(
                         bridge.audioTapGain,
                         playbackPitch,
                         bridge.pitchAvailability,
+                        songId = bridge.prepared.resource.videoId,
+                        songOffsetMs = bridge.offsetMs,
                     ) { installed ->
                         scope.launch(Dispatchers.Main.immediate) {
                             if (crossfadeBridge !== bridge) return@launch

@@ -152,3 +152,44 @@ jobs:
           path: dist/Metrolist.ipa
           if-no-files-found: error
           retention-days: 14
+
+  apple:
+    name: iPhone code and Core ML model
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      GRADLE_OPTS: >-
+        -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Compare the Core ML model with the ONNX model
+        if: always()
+        run: |
+          uv --version || brew install uv
+          cat > /tmp/check.py <<'PY'
+          import time, numpy as np, coremltools as ct, onnxruntime as ort
+          rng = np.random.default_rng(1)
+          x = (rng.standard_normal((1, 4, 2048, 128)) * np.linspace(60, 0.1, 2048)[None, None, :, None]).astype("f4")
+          ref = ort.InferenceSession("shared/src/jvmSharedMain/resources/karaoke/vocals.onnx").run(None, {"input": x})[0]
+          for unit in (ct.ComputeUnit.CPU_ONLY, ct.ComputeUnit.CPU_AND_NE):
+              m = ct.models.MLModel("shared/src/iosMain/composeResources/files/karaoke/vocals.mlpackage", compute_units=unit)
+              y = m.predict({"input": x})["output"]
+              t = time.time()
+              for _ in range(3): m.predict({"input": x})
+              error = np.sqrt(((y - ref) ** 2).mean() / (ref ** 2).mean())
+              print(unit, "relative error", error, "seconds", (time.time() - t) / 3)
+              assert error < 0.03
+          PY
+          uv run --python 3.12 --with coremltools --with onnxruntime --with numpy python /tmp/check.py
+      - name: Prepare CI Gradle
+        if: always()
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: auxly-ios
+          persist-configuration-cache: 'false'
+      - name: Compile iPhone code
+        if: always()
+        run: ./gradlew :shared:compileKotlinIosArm64 --no-configuration-cache

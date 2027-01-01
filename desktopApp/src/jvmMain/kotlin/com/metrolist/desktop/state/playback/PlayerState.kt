@@ -97,7 +97,9 @@ import com.metrolist.shared.playback.VideoFrame
 import com.metrolist.shared.playback.VideoPlayerStats
 import com.metrolist.shared.playback.asManuallyAddedQueueItem
 import com.metrolist.shared.playback.audioQualityOf
+import com.metrolist.shared.karaoke.startKaraokeSeparation
 import com.metrolist.shared.playback.automix.Automix
+import com.metrolist.shared.playback.automix.MixFile
 import com.metrolist.shared.playback.enqueueOrStartQueue
 import com.metrolist.shared.playback.enqueueSongs
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
@@ -1558,6 +1560,11 @@ object PlayerState {
 
     init {
         scope.launch { playbackUiVisible.collect(player::setProgressUiVisible) }
+        startKaraokeSeparation(
+            scope,
+            queue.state,
+            positionMs = { withContext(Dispatchers.Main) { currentMediaPositionMs() } },
+        ) { song -> MixingAnalysis.previewSource(song)?.let { MixFile(it.path) } }
         scope.launch { playbackUiVisible.collect(DiscordRpcManager::setForeground) }
         scope.launch {
             observeSponsorBlockSkipping(

@@ -9,24 +9,24 @@
 package com.metrolist.shared.karaoke
 
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Lowers the lead vocal of interleaved stereo audio. The singer is almost always mixed equally into both channels, so
- * the filter splits the song into short overlapping spectra and removes only what the channels share.
+ * Lowers the lead vocal of interleaved stereo audio. It splits the song into short overlapping spectra and removes the
+ * voice's share of every note, as the song's [VocalMask] tells. Where that is not ready yet, it removes what both
+ * channels share, because the singer is almost always mixed equally into them.
  *
- * Every written frame can be read exactly once and in order, after a delay of about 70 ms. Use one instance per audio
+ * Every written frame can be read exactly once and in order, after a delay of about 100 ms. Use one instance per audio
  * pipeline; it is not thread-safe and does not allocate once its buffers have grown to the pipeline's chunk size.
  */
 class VocalReducer(
-    sampleRate: Int,
+    private val sampleRate: Int,
 ) {
     private val size =
         when {
-            sampleRate <= 50_000 -> 2048
-            sampleRate <= 100_000 -> 4096
-            else -> 8192
+            sampleRate <= 50_000 -> 4096
+            sampleRate <= 100_000 -> 8192
+            else -> 16384
         }
     private val hop = size / OVERLAP
     private val bins = size / 2 + 1
@@ -54,6 +54,13 @@ class VocalReducer(
     private var framesProduced = 0L
     private var applied = 0f
     private var monoShare = INITIAL_MONO_SHARE
+
+    private val maskShares = FloatArray(VocalMask.BINS)
+    private val voiceShares = FloatArray(bins)
+    private var mask: VocalMask? = null
+    private var originSeconds = 0.0
+    private var maskTrust = 0f
+    private var maskSettled = false
 
     /**
      * 0 leaves the song unchanged and 1 lowers the voice as far as possible. Above about 0.8 the music starts to sound
@@ -85,6 +92,8 @@ class VocalReducer(
         framesProduced = 0L
         applied = reduction
         monoShare = INITIAL_MONO_SHARE
+        maskTrust = 0f
+        maskSettled = false
         // The first window ends one hop into the song.
         input.add(silence, size - hop)
     }
@@ -92,6 +101,15 @@ class VocalReducer(
     /** Starts from the unchanged song, so that turning karaoke on mid-song fades in. */
     fun fadeIn() {
         applied = 0f
+    }
+
+    /** Says which song the next written frame belongs to and where in the song it is. */
+    fun locate(
+        mask: VocalMask?,
+        seconds: Double,
+    ) {
+        this.mask = mask
+        originSeconds = seconds - framesWritten.toDouble() / sampleRate
     }
 
     fun write(
@@ -172,7 +190,9 @@ class VocalReducer(
         }
         if (totalPower > 0f) monoShare += MONO_FOLLOW * (totalShared / totalPower - monoShare)
         // Everything is shared in a mono recording, so a full cut would muffle the whole song.
-        val strength = applied * (1f - 0.5f * smoothStep(0.985f, 0.998f, monoShare))
+        followMask()
+        val strength = applied * (1f - maskTrust) * (1f - 0.5f * smoothStep(0.985f, 0.998f, monoShare))
+        val maskStrength = applied * maskTrust
         for (bin in 0 until bins) {
             val mirror = (size - bin) and (size - 1)
             val share = if (power[bin] > 0f) shared[bin] / power[bin] else 0f
@@ -180,10 +200,11 @@ class VocalReducer(
             // cut * (left + right), subtracted from both packed channels.
             val voiceReal = cut * 0.5f * (re[bin] + re[mirror] + im[bin] + im[mirror])
             val voiceImaginary = cut * 0.5f * (im[bin] - im[mirror] + re[mirror] - re[bin])
-            val binReal = re[bin] - voiceReal + voiceImaginary
-            val binImaginary = im[bin] - voiceImaginary - voiceReal
-            val mirrorReal = re[mirror] - voiceReal - voiceImaginary
-            val mirrorImaginary = im[mirror] + voiceImaginary - voiceReal
+            val keep = 1f - maskStrength * voiceShares[bin]
+            val binReal = re[bin] * keep - voiceReal + voiceImaginary
+            val binImaginary = im[bin] * keep - voiceImaginary - voiceReal
+            val mirrorReal = re[mirror] * keep - voiceReal - voiceImaginary
+            val mirrorImaginary = im[mirror] * keep + voiceImaginary - voiceReal
             real[bin] = binReal
             imaginary[bin] = binImaginary
             if (mirror != bin) {
@@ -201,14 +222,39 @@ class VocalReducer(
         }
     }
 
+    /** Reads the mask at the middle of the window being written and fades between both methods. */
+    private fun followMask() {
+        val current = mask
+        val middle = (windows - 1 - LOOKAHEAD) * hop + hop - size / 2
+        val found = current != null && current.read(originSeconds + middle.toDouble() / sampleRate, maskShares)
+        if (found) {
+            // The song's own decoder can run at another rate than the player.
+            val ratio = (sampleRate.toFloat() / size) / (checkNotNull(current).sampleRate.toFloat() / VocalMask.TRANSFORM)
+            for (bin in 0 until bins) {
+                val position = bin * ratio
+                val low = position.toInt()
+                voiceShares[bin] =
+                    if (low + 1 < VocalMask.BINS) {
+                        maskShares[low] + (maskShares[low + 1] - maskShares[low]) * (position - low)
+                    } else {
+                        0f
+                    }
+            }
+        }
+        val target = if (found) 1f else 0f
+        maskTrust = if (maskSettled) maskTrust + (target - maskTrust).coerceIn(-MASK_FADE_STEP, MASK_FADE_STEP) else target
+        maskSettled = true
+    }
+
     private companion object {
         const val OVERLAP = 4
 
         // When the cut follows every moment of the voice, the music under it comes and goes and sounds choppy.
-        const val FOLLOW = 0.12f
-        const val LOOKAHEAD = 2
-        const val FADE_STEP = 0.2f
-        const val MONO_FOLLOW = 0.01f
+        const val FOLLOW = 0.22f
+        const val LOOKAHEAD = 1
+        const val FADE_STEP = 0.35f
+        const val MASK_FADE_STEP = 0.1f
+        const val MONO_FOLLOW = 0.02f
         const val INITIAL_MONO_SHARE = 0.8f
     }
 }
@@ -264,53 +310,5 @@ private class FrameQueue {
         start += count
         frames -= count
         if (frames == 0) start = 0
-    }
-}
-
-/** In-place radix-2 transform with tables computed once. */
-private class Fft(
-    private val size: Int,
-) {
-    private val cosines = FloatArray(size / 2) { cos(2.0 * PI * it / size).toFloat() }
-    private val sines = FloatArray(size / 2) { -sin(2.0 * PI * it / size).toFloat() }
-    private val reversed = IntArray(size)
-
-    init {
-        for (i in 1 until size) reversed[i] = (reversed[i shr 1] shr 1) or (if (i and 1 != 0) size shr 1 else 0)
-    }
-
-    fun forward(
-        real: FloatArray,
-        imaginary: FloatArray,
-    ) {
-        for (i in 0 until size) {
-            val j = reversed[i]
-            if (i < j) {
-                real[i] = real[j].also { real[j] = real[i] }
-                imaginary[i] = imaginary[j].also { imaginary[j] = imaginary[i] }
-            }
-        }
-        var half = 1
-        while (half < size) {
-            val stride = size / (2 * half)
-            var block = 0
-            while (block < size) {
-                var twiddle = 0
-                for (low in block until block + half) {
-                    val high = low + half
-                    val cosine = cosines[twiddle]
-                    val sine = sines[twiddle]
-                    val x = real[high] * cosine - imaginary[high] * sine
-                    val y = real[high] * sine + imaginary[high] * cosine
-                    real[high] = real[low] - x
-                    imaginary[high] = imaginary[low] - y
-                    real[low] += x
-                    imaginary[low] += y
-                    twiddle += stride
-                }
-                block += 2 * half
-            }
-            half *= 2
-        }
     }
 }

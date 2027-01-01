@@ -3,6 +3,7 @@
 package com.metrolist.shared.playback
 
 import com.metrolist.shared.db.daos.DatabaseDao
+import com.metrolist.shared.karaoke.startKaraokeSeparation
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.playback.automix.MAX_MIX_SOURCE_BYTES
@@ -84,6 +85,13 @@ internal class IosMix(
     private val analysis by lazy {
         Automix.analysisQueue(scope, dao, player.queueState) { song, _ -> source(song)?.let { MixFile(it.path) } }
     }
+
+    fun startKaraoke(scope: CoroutineScope) =
+        startKaraokeSeparation(
+            scope,
+            player.queueState,
+            positionMs = { withContext(Dispatchers.Main) { player.currentPositionMs() } },
+        ) { song -> source(song)?.let { MixFile(it.path) } }
 
     fun preview(
         editor: Job,

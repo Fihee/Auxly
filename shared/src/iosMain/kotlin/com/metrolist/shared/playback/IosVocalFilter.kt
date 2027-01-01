@@ -4,6 +4,7 @@ package com.metrolist.shared.playback
 
 import com.metrolist.shared.karaoke.PulledVocalReduction
 import com.metrolist.shared.karaoke.StereoSource
+import com.metrolist.shared.karaoke.VocalMasks
 import kotlinx.cinterop.Arena
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointer
@@ -14,6 +15,7 @@ import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.get
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readValue
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
 import kotlinx.cinterop.sizeOf
@@ -23,6 +25,8 @@ import platform.CoreAudioTypes.AudioBufferList
 import platform.CoreAudioTypes.AudioStreamBasicDescription
 import platform.CoreAudioTypes.kAudioFormatFlagIsNonInterleaved
 import platform.CoreMedia.CMItemCountVar
+import platform.CoreMedia.CMTimeGetSeconds
+import platform.CoreMedia.CMTimeRange
 import platform.MediaToolbox.MTAudioProcessingTapFlagsVar
 import platform.MediaToolbox.MTAudioProcessingTapGetSourceAudio
 import platform.MediaToolbox.MTAudioProcessingTapRef
@@ -35,6 +39,8 @@ private const val CHANNELS = 2
 internal class IosVocalFilter(
     format: AudioStreamBasicDescription,
     private val maxFrames: Int,
+    private val songId: String?,
+    private val songOffsetMs: Long,
 ) : StereoSource {
     private val arena = Arena()
     private val planar = format.mFormatFlags and kAudioFormatFlagIsNonInterleaved != 0u
@@ -49,6 +55,7 @@ internal class IosVocalFilter(
                 sizeOf<AudioBufferList>() + sizeOf<AudioBuffer>() * (bufferCount - 1),
             ).reinterpret<AudioBufferList>()
     private val sourceCount = arena.alloc<CMItemCountVar>()
+    private val sourceRange = arena.alloc<CMTimeRange>()
     private val sourceFlags = arena.alloc<MTAudioProcessingTapFlagsVar>()
     private var tap: MTAudioProcessingTapRef? = null
     private var readFlags = 0u
@@ -56,6 +63,9 @@ internal class IosVocalFilter(
 
     override val started: Boolean get() = sourceFlags.value and kMTAudioProcessingTapFlag_StartOfStream != 0u
     override val ended: Boolean get() = sourceFlags.value and kMTAudioProcessingTapFlag_EndOfStream != 0u
+
+    override var position = 0.0
+        private set
 
     fun update(amount: Float): Boolean = reduction.update(amount)
 
@@ -73,6 +83,7 @@ internal class IosVocalFilter(
         if (frames !in 1..maxFrames || buffers.pointed.mNumberBuffers.toInt() != bufferCount) return -50
         this.tap = tap
         readFlags = 0u
+        reduction.mask = VocalMasks.find(songId)
         val produced = reduction.read(samples, frames, this)
         if (produced < 0) return failure
         repeat(bufferCount) { index ->
@@ -109,10 +120,11 @@ internal class IosVocalFilter(
                 mData = null
             }
         }
-        val status = MTAudioProcessingTapGetSourceAudio(tap, frames.toLong(), sourceBuffers, sourceFlags.ptr, null, sourceCount.ptr)
+        val status = MTAudioProcessingTapGetSourceAudio(tap, frames.toLong(), sourceBuffers, sourceFlags.ptr, sourceRange.ptr, sourceCount.ptr)
         if (status != 0) return fail(status)
         val received = sourceCount.value
         if (received !in 0L..frames.toLong()) return fail(-50)
+        position = (CMTimeGetSeconds(sourceRange.start.readValue()) + songOffsetMs / 1000.0).takeIf { it.isFinite() } ?: position
         readFlags = readFlags or sourceFlags.value
         if (received == 0L) return 0
         val count = received.toInt()

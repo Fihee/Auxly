@@ -19,8 +19,11 @@ class Pcm16VocalReduction(
 
     val isActive: Boolean get() = reducer != null
 
-    /** Returns whether the next chunk must go through [process]. */
-    fun update(): Boolean {
+    /** Returns whether the next chunk, which plays [songId] from [seconds], must go through [process]. */
+    fun update(
+        songId: String?,
+        seconds: Double,
+    ): Boolean {
         if (!supported) return false
         val target = targetReduction()
         val current = reducer
@@ -35,6 +38,7 @@ class Pcm16VocalReduction(
                 }
         }
         atStreamStart = false
+        reducer?.locate(VocalMasks.find(songId), seconds)
         return reducer != null
     }
 

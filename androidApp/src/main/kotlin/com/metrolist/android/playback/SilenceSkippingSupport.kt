@@ -99,7 +99,7 @@ internal class SilenceSkippingSupport(
                         enableAudioOutputPlaybackParams,
                         playoutTracker.wrap(
                             musicAudioProcessorChain(
-                                *listOfNotNull(splice, splice?.resampler, KaraokeAudioProcessor(), equalizer).toTypedArray(),
+                                *listOfNotNull(splice, splice?.resampler, KaraokeAudioProcessor(splice), equalizer).toTypedArray(),
                                 *extraProcessors,
                                 detector,
                             ),

@@ -29,6 +29,10 @@ class AudioPlayer(
     @Volatile
     private var renderer: AudioRenderer? = null
 
+    /** Set before preparing, so the output knows which song it plays. */
+    @Volatile
+    internal var songId: String? = null
+
     private val workerSignal = PlaybackWorkerSignal()
 
     private fun signalStateChanged() {
@@ -277,6 +281,7 @@ class AudioPlayer(
                 it.normalizationGain = normalizationGain
                 it.setPreferredDevice(preferredDevice)
             }
+            it.songId = songId
             it.setPlaybackSpeed(currentPlaybackSpeed)
             it.setPlaybackPitch(currentPlaybackPitch)
         }
@@ -579,6 +584,7 @@ class AudioPlayer(
                     output.setPlaybackSpeed(currentPlaybackSpeed)
                     output.setPlaybackPitch(currentPlaybackPitch)
                     if (!output.continueStream(startMs, normalizationGain)) return false
+                    output.songId = songId
                     pendingRendererPositionMs = null
                     renderer = output
                     adoptedOutput = true

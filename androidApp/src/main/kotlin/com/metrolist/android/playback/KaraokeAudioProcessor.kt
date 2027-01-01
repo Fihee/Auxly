@@ -9,14 +9,19 @@ import com.metrolist.shared.karaoke.Pcm16VocalReduction
 import java.nio.ByteBuffer
 
 /**
- * Lowers the lead vocal while karaoke is on. It holds back about 70 ms of audio but never adds or drops a frame, so
+ * Lowers the lead vocal while karaoke is on. It holds back about 100 ms of audio but never adds or drops a frame, so
  * the playback position stays exact.
  */
 @OptIn(UnstableApi::class)
-internal class KaraokeAudioProcessor : BaseAudioProcessor() {
+internal class KaraokeAudioProcessor(
+    private val splice: AutomixSpliceAudioProcessor?,
+) : BaseAudioProcessor() {
     private var reduction: Pcm16VocalReduction? = null
     private var samples = ShortArray(0)
     private var holdsAudio = false
+    private var songId: String? = null
+    private var streamStartSeconds = 0.0
+    private var streamFrames = 0L
     private var pendingInput = AudioProcessor.EMPTY_BUFFER
     private var pendingOutput = AudioProcessor.EMPTY_BUFFER
     private val passthrough = PassthroughView()
@@ -34,7 +39,9 @@ internal class KaraokeAudioProcessor : BaseAudioProcessor() {
         consumePassthrough()
         if (!inputBuffer.hasRemaining()) return
         val reduction = reduction
-        if (reduction == null || !reduction.update()) {
+        val seconds = (splice?.streamStartSeconds ?: streamStartSeconds) + streamFrames.toDouble() / inputAudioFormat.sampleRate
+        streamFrames += inputBuffer.remaining() / inputAudioFormat.bytesPerFrame
+        if (reduction == null || !reduction.update(songId, seconds)) {
             pendingInput = inputBuffer
             pendingOutput = passthrough.of(inputBuffer)
             return
@@ -71,6 +78,9 @@ internal class KaraokeAudioProcessor : BaseAudioProcessor() {
         pendingInput = AudioProcessor.EMPTY_BUFFER
         pendingOutput = AudioProcessor.EMPTY_BUFFER
         holdsAudio = false
+        songId = streamMetadata.playbackResource()?.videoId
+        streamStartSeconds = streamMetadata.positionOffsetUs / 1_000_000.0
+        streamFrames = 0L
         val format = inputAudioFormat
         if (reduction?.sampleRate != format.sampleRate) {
             reduction = if (format.sampleRate > 0) Pcm16VocalReduction(format.sampleRate, format.channelCount) else null

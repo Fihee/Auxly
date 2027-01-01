@@ -8,6 +8,9 @@ interface StereoSource {
     /** True when the last [read] reached the end of the stream. */
     val ended: Boolean
 
+    /** Where in the song the last [read] began, in seconds. */
+    val position: Double
+
     /** Returns how many of the requested [frames] were read, or a negative value on failure. */
     fun read(
         samples: FloatArray,
@@ -32,6 +35,9 @@ class PulledVocalReduction(
 
     /** True once every frame of an ended source was returned. */
     val ended: Boolean get() = sourceEnded && reducer.available == 0
+
+    /** The song's mask, or null to lower only what both channels share. */
+    var mask: VocalMask? = null
 
     /** Returns false when the caller can play its source directly. */
     fun update(reduction: Float): Boolean {
@@ -68,6 +74,7 @@ class PulledVocalReduction(
             val received = source.read(chunk, minOf(frames, chunk.size / 2))
             if (received < 0) return received
             if (source.started) reducer.reset()
+            reducer.locate(mask, source.position)
             reducer.write(chunk, received)
             sourceEnded = source.ended
             leaving = reducer.isTransparent

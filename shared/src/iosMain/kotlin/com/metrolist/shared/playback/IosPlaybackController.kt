@@ -1057,6 +1057,7 @@ internal class IosPlaybackController(
 
     init {
         player.mix = mix
+        mix.startKaraoke(scope)
         player.playbackCache = audioStorage?.playbackCache
         player.canResumeOnBluetoothConnect = {
             scope.isActive && !guestLocked && isLocalPlaybackOwner() &&
