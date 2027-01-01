@@ -26,3 +26,5 @@ The desktop token page is unloaded when blocking starts, but its WebKit process 
 ## Downloads
 
 Queued downloads wait while the internet is blocked and continue afterwards. An interrupted transfer returns to the queue without counting as a failure. Android can still turn a song in the cache into a download.
+
+Downloaded songs keep their lyrics offline. On Android and iOS, `saveLyricsForDownloads` looks up lyrics for every download that has none while the app is connected, including songs downloaded earlier, and prepares the romanization dictionaries when romanization is on. Desktop does this in `DownloadLyricsEnricher`. Translations are not requested in advance; one that was shown before stays saved.

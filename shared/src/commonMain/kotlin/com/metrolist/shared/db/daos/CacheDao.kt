@@ -47,6 +47,16 @@ interface CacheDao {
     @Query("SELECT id FROM lyrics WHERE id IN (:ids)")
     suspend fun cachedLyricsIds(ids: List<String>): List<String>
 
+    /** Songs that need no lyrics lookup: they have lyrics, or a recent lookup found none. */
+    @Query(
+        """SELECT id FROM lyrics WHERE id IN (:ids)
+        AND (lyrics != '' OR userLyrics IS NOT NULL OR missExpiresAt > :now)""",
+    )
+    suspend fun savedLyricsIds(
+        ids: List<String>,
+        now: Long,
+    ): List<String>
+
     @Transaction
     suspend fun cacheLyricsIfUnchanged(
         lyrics: LyricsEntity,
