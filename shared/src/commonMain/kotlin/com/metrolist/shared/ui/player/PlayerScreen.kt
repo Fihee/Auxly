@@ -2301,7 +2301,7 @@ fun PlayerScreen(
                                     onLyricsOffsetChange = { offset -> currentSong?.let { viewModel.setLyricsOffset(it.id, offset) } },
                                     onDoneLyricsOffset = { showLyricsOffsetEditor = false },
                                     onToggleLike = toggleDisplayedLike,
-                                    onOpenJam = onNavigateToListenTogether.takeIf { Settings.shared.listenTogetherEnabled },
+                                    onOpenJam = JamWindow::open,
                                     onEditQueue = ::openQueueSheet,
                                     onShowLyricsMenu = { showLyricsMenu = true },
                                     onShowPlayerMenu = { showPlayerMenu = true },
