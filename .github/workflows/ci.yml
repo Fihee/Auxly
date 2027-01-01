@@ -24,7 +24,8 @@ concurrency:
 jobs:
   changes:
     name: Select checks and repository checks
-    if: ${{ !github.event.pull_request.draft }}
+    # These jobs need Metrolist's Blacksmith runners; forks use auxly-phone-builds.yml.
+    if: ${{ github.repository == 'MetrolistGroup/Metrolist' && !github.event.pull_request.draft }}
     runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 5
     outputs:
