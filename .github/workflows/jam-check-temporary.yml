@@ -32,6 +32,13 @@ jobs:
           env -u CI ./gradlew --continue :shared:ktlintCheck :androidApp:ktlintCheck :desktopApp:ktlintCheck :desktopApp:compileKotlinJvm \
             :shared:desktopTest --tests 'com.metrolist.shared.deviceconnect.*' --no-configuration-cache --max-workers=4 \
             "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+      - name: Show failed tests
+        if: failure()
+        run: |
+          grep -rlE '<failure' shared/build/test-results | while read -r f; do
+            grep -A14 '<failure' "$f" | cut -c1-300
+            grep -E 'am (started|stopped|guest|host)|asks to join|\[(in|out)-|handshake|rejected' "$f" | tail -150 | cut -c1-260
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
