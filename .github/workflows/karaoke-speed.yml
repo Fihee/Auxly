@@ -1,0 +1,63 @@
+name: Karaoke model speed
+
+on:
+  push:
+    branches: [claude/project-thread-he2gnk]
+    paths: [.github/workflows/karaoke-speed.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  arm:
+    name: Karaoke model speed on ARM
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: |
+          lscpu | head -30
+          python3 -m venv v && v/bin/pip -q install onnx==1.18.0 onnxruntime==1.22.0 onnxconverter-common "numpy<2.3" sympy
+          cat > b.py <<'PY'
+          import numpy as np, onnx, time, os, resource, onnxruntime as ort
+          from onnx import numpy_helper as nh, helper as h, TensorProto
+          from onnxconverter_common import float16
+          from onnxruntime.quantization import quantize_static, QuantType, QuantFormat, CalibrationMethod, CalibrationDataReader
+          from onnxruntime.quantization.shape_inference import quant_pre_process
+          P='shared/src/jvmSharedMain/resources/karaoke/vocals.onnx'
+          def crop(K,out):
+              m=onnx.load(P); g=m.graph
+              half={i.name:nh.to_array(i) for i in g.initializer}
+              W={k:v for k,v in half.items() if not k.endswith('_half')}
+              for n in g.node:
+                  if n.op_type=='Cast' and n.input[0] in half: W[n.output[0]]=half[n.input[0]].astype('f4')
+              nodes=[n for n in g.node if n.op_type!='Cast']
+              for n in nodes:
+                  if n.op_type=='MatMul':
+                      w=W[n.input[1]]; a,b=w.shape
+                      W[n.input[1]]=w[:a*K//2048] if a>b else w[:,:b*K//2048]
+              del g.node[:],g.initializer[:],g.value_info[:]
+              g.node.extend(nodes); g.initializer.extend(nh.from_array(np.ascontiguousarray(v),k) for k,v in W.items())
+              for v in (g.input[0],g.output[0]):
+                  for i,x in enumerate([1,4,K,128]): v.type.tensor_type.shape.dim[i].Clear(); v.type.tensor_type.shape.dim[i].dim_value=x
+              onnx.save(m,out)
+          for K in (2048,896,640): crop(K,f'f32_{K}.onnx')
+          quant_pre_process('f32_896.onnx','pre.onnx',skip_symbolic_shape=True)
+          onnx.save(float16.convert_float_to_float16(onnx.load('pre.onnx'),keep_io_types=True),'f16_896.onnx')
+          m=onnx.load('pre.onnx'); n0=[n.name for n in m.graph.node if n.op_type in('Conv','ConvTranspose','MatMul')]
+          class R(CalibrationDataReader):
+              def __init__(s): s.i=iter([{'input':np.random.randn(1,4,896,128).astype('f4')} for _ in range(2)])
+              def get_next(s): return next(s.i,None)
+          for name,ex in (('i8all',[n0[0],n0[-1]]),('i8deep',n0[:7]+n0[-7:]),('i8deep2',n0[:13]+n0[-13:])):
+              quantize_static('pre.onnx',f'{name}_896.onnx',R(),quant_format=QuantFormat.QDQ,per_channel=True,activation_type=QuantType.QUInt8,weight_type=QuantType.QInt8,nodes_to_exclude=ex,op_types_to_quantize=['Conv','MatMul','ConvTranspose'])
+          for f in ('f32_2048','f32_896','f32_640','f16_896','i8all_896','i8deep_896','i8deep2_896'):
+              K=int(f.split('_')[1]); x=np.random.randn(1,4,K,128).astype('f4')
+              for t in (1,2,4):
+                  o=ort.SessionOptions(); o.intra_op_num_threads=t; o.add_session_config_entry('session.intra_op.allow_spinning','0')
+                  s=ort.InferenceSession(f+'.onnx',o,providers=['CPUExecutionProvider']); s.run(None,{'input':x})
+                  a=time.time(); c=time.process_time(); [s.run(None,{'input':x}) for _ in range(6)]
+                  print(f'{f:12} threads {t}: {(time.time()-a)/6:.3f} s, cpu {(time.process_time()-c)/6:.3f} s',flush=True)
+          PY
+          v/bin/python b.py 2>&1 | grep -v WARN
