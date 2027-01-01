@@ -1748,6 +1748,7 @@ fun PlayerScreen(
 
             val queueClosed = queueSheetState.isCollapsed || queueSheetState.isDismissed
             val landscapeQueueVisible = useLandscapeLayout && !queueClosed
+            val useLensTvPlayer = isTv && playerType == PlayerType.LENS && useLandscapeLayout && !landscapeQueueVisible
             val controlsBesideArtwork = useLandscapeLayout && !useTabletLayout && !landscapeQueueVisible
             val fullscreenSwipeState = remember { FullscreenArtworkSwipeState() }
             val swipesFullscreenBackground =
@@ -1785,6 +1786,7 @@ fun PlayerScreen(
             val hasSleepTimerButton =
                 when {
                     isFullscreen -> true
+                    useLensTvPlayer -> false
                     useLandscapeLayout -> !landscapeLyricsExpanded
                     playerType == PlayerType.LENS -> false
                     else -> !playerActionsAtBottom && !canvasMinimalUi && !(uiState.isLyricsVisible && uiState.isLyricsExpanded)
@@ -2241,7 +2243,40 @@ fun PlayerScreen(
                                 isBuffering = castState.isBuffering,
                             )
                         } else if (useLandscapeLayout) {
-                            if (useTabletLayout || landscapeQueueVisible) {
+                            if (useLensTvPlayer) {
+                                LensTvPlayer(
+                                    viewModel = viewModel,
+                                    uiState = uiState,
+                                    currentSong = currentSong,
+                                    isPlaying = isPlaying,
+                                    duration = duration,
+                                    isLiked = isLiked,
+                                    color = textBackgroundColor,
+                                    artworkOverlay = artworkOverlay,
+                                    crossfadeNextArtworkUrl = crossfadeNextArtworkUrl,
+                                    artworkCrossfadeProgress = artworkCrossfadeProgress,
+                                    mixing = artworkCrossfade.isMix,
+                                    artworkFillsScreen = showFullscreenThumbnailBackground || usesCanvasThumbnail,
+                                    showVideoSurface = showVideoSurface,
+                                    prepareVideoSurface = prepareVideoSurface,
+                                    onToggleFullscreen = onToggleFullscreen,
+                                    showVideoButton = showVideoButton,
+                                    isVideoModeActive = isVideoModeActive,
+                                    isVideoModeResolving = isVideoModeResolving,
+                                    showLyricsOffsetEditor = showLyricsOffsetEditor,
+                                    onLyricsOffsetChange = { offset -> currentSong?.let { viewModel.setLyricsOffset(it.id, offset) } },
+                                    onDoneLyricsOffset = { showLyricsOffsetEditor = false },
+                                    onToggleLike = toggleDisplayedLike,
+                                    onOpenJam = onNavigateToListenTogether.takeIf { Settings.shared.listenTogetherEnabled },
+                                    onEditQueue = ::openQueueSheet,
+                                    onShowLyricsMenu = { showLyricsMenu = true },
+                                    onShowPlayerMenu = { showPlayerMenu = true },
+                                    canControlPlayback = !isListenTogetherGuest,
+                                    castState = castState,
+                                    backHandlerEnabled = isPlayerBackHandlerEnabled,
+                                    playPauseFocusRequester = playPauseFocusRequester,
+                                )
+                            } else if (useTabletLayout || landscapeQueueVisible) {
                                 TabletPlayerContent(
                                     viewModel = viewModel,
                                     artworkOverlay = artworkOverlay,
