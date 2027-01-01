@@ -50,6 +50,7 @@ import com.metrolist.android.playback.PlayerConnection
 import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
 import com.metrolist.android.ui.download.rememberDownloadPermissionGate
+import com.metrolist.android.ui.menu.PlayerEqualizer
 import com.metrolist.android.ui.menu.SongMenu
 import com.metrolist.android.ui.screens.PlayerDeviceConnectSheet
 import com.metrolist.android.ui.theme.SystemBarAppearance
@@ -81,6 +82,7 @@ import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.lyrics.LyricsShareDialog
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.menu.listenTogetherMenuAction
+import com.metrolist.shared.ui.player.DeviceVolume
 import com.metrolist.shared.ui.player.PlayerArtworkCrossfade
 import com.metrolist.shared.ui.player.PlayerPlatform
 import com.metrolist.shared.ui.settings.SettingsPageId
@@ -119,7 +121,8 @@ class AndroidPlayerPlatform(
     override fun isDeviceConnectActive(): Boolean {
         val state by AndroidDeviceConnect.manager.remote.state
             .collectAsState()
-        return state.sessionId != null
+        // The device that makes the sound has a session too.
+        return state.sessionId != null && AndroidDeviceConnect.manager.remote.isFollowing
     }
 
     @Composable
@@ -173,14 +176,14 @@ class AndroidPlayerPlatform(
         val context = LocalContext.current
         val permissionLauncher =
             rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted && Settings.shared.castEnabled) {
+                if (granted && (Settings.shared.castEnabled || Settings.shared.deviceConnectEnabled)) {
                     onShowCastDialog()
                 } else {
                     Toast.makeText(context, castPermissionRequiredText, Toast.LENGTH_SHORT).show()
                 }
             }
         return launch@{
-            if (!Settings.shared.castEnabled) return@launch
+            if (!Settings.shared.castEnabled && !Settings.shared.deviceConnectEnabled) return@launch
             if (
                 Build.VERSION.SDK_INT < 37 ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
@@ -190,6 +193,30 @@ class AndroidPlayerPlatform(
                 permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
             }
         }
+    }
+
+    @Composable
+    override fun rememberDeviceVolume(): DeviceVolume? = rememberAndroidDeviceVolume()
+
+    @Composable
+    override fun rememberOutputPicker(): (() -> Unit)? {
+        val context = LocalContext.current
+        val isTv = LocalIsTv.current
+        if (isTv || !supportsOutputPicker) return null
+        return { openOutputPicker(context) }
+    }
+
+    @Composable
+    override fun Equalizer(onDismiss: () -> Unit) {
+        val playbackSpeed by playerConnection.playbackSpeedFlow.collectAsState()
+        val playbackPitch by playerConnection.playbackPitchFlow.collectAsState()
+        PlayerEqualizer(
+            playbackSpeed = playbackSpeed,
+            onPlaybackSpeedChange = playerConnection::setPlaybackSpeed,
+            playbackPitch = playbackPitch,
+            onPlaybackPitchChange = playerConnection::setPlaybackPitch,
+            onDismiss = onDismiss,
+        )
     }
 
     // The system may keep the bars on screen while another app shares it.

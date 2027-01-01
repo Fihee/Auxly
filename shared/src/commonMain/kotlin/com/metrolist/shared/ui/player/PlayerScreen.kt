@@ -1288,6 +1288,12 @@ fun PlayerScreen(
             (wantsPlayback && !castState.isConnected && (isPlaybackLoading || playbackResource == null))
     var showDeviceConnectSheet by remember { mutableStateOf(false) }
     val openCastDialog = platform.rememberCastDialogLauncher { showDeviceConnectSheet = true }
+    val outputPicker = platform.rememberOutputPicker()
+    val playsOnOtherDevice = castState.isConnected || platform.isDeviceConnectActive()
+    val castFallback =
+        openCastDialog.takeIf { !isListenTogetherGuest && platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible }
+    // The system's list does not show the app's own cast sessions.
+    val openOutputs = if (playsOnOtherDevice) openCastDialog else outputPicker ?: castFallback
     val isVideoModeActive by playerConnection?.isVideoModeActive?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
         ?: remember { mutableStateOf(false) }
     val isVideoModeResolving by playerConnection?.isVideoModeResolving?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
@@ -1304,6 +1310,7 @@ fun PlayerScreen(
             )
 
     var showPlayerMenu by remember { mutableStateOf(false) }
+    var showEqualizer by remember { mutableStateOf(false) }
     var showSongDetails by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showLyricsMenu by remember { mutableStateOf(false) }
@@ -1370,7 +1377,7 @@ fun PlayerScreen(
     val playerType = Settings.shared.playerType
     val onTopCollapse = onClose.takeIf { showTopCollapseButton }
     // Opt-in layout that moves the top bar actions into the bottom controls.
-    val playerActionsAtBottom = Settings.shared.playerActionsAtBottom && playerType != PlayerType.CLASSIC
+    val playerActionsAtBottom = Settings.shared.playerActionsAtBottom && !playerType.hasOwnBottomRow
     val onBottomCollapse = onClose.takeIf { playerActionsAtBottom && (showCollapseButton || showTopCollapseButton) }
     val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN
     val prefersTallCover = usesFullscreenThumbnail && !isLandscape
@@ -1774,14 +1781,39 @@ fun PlayerScreen(
                     launch { viewModel.adjacentGradientColors(item.id, url)?.let { adjacentGradientColors[url] = it } }
                 }
             }
+            val lensVolume: @Composable (Modifier) -> Unit = { modifier ->
+                LensVolume(
+                    playerVolume = volume,
+                    onPlayerVolumeChange = { playerConnection?.setVolume(it) },
+                    playsOnOtherDevice = playsOnOtherDevice,
+                    color = textBackgroundColor,
+                    modifier = modifier,
+                )
+            }
+            val lensBottomRow: @Composable (PaddingValues) -> Unit = { contentPadding ->
+                LensBottomRow(
+                    isLyricsVisible = uiState.isLyricsVisible,
+                    onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
+                    onOpenSound = { showEqualizer = true },
+                    onOpenOutputs = openOutputs,
+                    isPlayingElsewhere = playsOnOtherDevice,
+                    onOpenJam = onNavigateToListenTogether.takeIf { Settings.shared.listenTogetherEnabled },
+                    onOpenQueue = ::openQueueSheet,
+                    color = textBackgroundColor,
+                    contentPadding = contentPadding,
+                )
+            }
             val activeFullscreenSwipeState = fullscreenSwipeState.takeIf { swipesFullscreenBackground }
             val canExpandLandscapeLyrics = supportsLandscapeLyricsExpansion && !landscapeQueueVisible
-            val landscapeOverlayControls = supportsLandscapeOverlayControls && !isTv && playerType == PlayerType.MODERN
+            val landscapeOverlayControls =
+                supportsLandscapeOverlayControls && !isTv &&
+                    (playerType == PlayerType.MODERN || playerType == PlayerType.LENS)
             val landscapeLyricsExpanded =
                 controlsBesideArtwork && canExpandLandscapeLyrics && uiState.isLyricsVisible && uiState.isLyricsExpanded
             val hasSleepTimerButton =
                 when {
                     isFullscreen -> true
+                    playerType == PlayerType.LENS && !isTv -> false
                     useLandscapeLayout -> !landscapeLyricsExpanded
                     else -> !playerActionsAtBottom && !canvasMinimalUi && !(uiState.isLyricsVisible && uiState.isLyricsExpanded)
                 }
@@ -2285,13 +2317,15 @@ fun PlayerScreen(
                                     isVideoModeActive = isVideoModeActive,
                                     isVideoModeResolving = isVideoModeResolving,
                                     onShowCanvas = onShowCanvas,
+                                    lensVolume = lensVolume,
+                                    lensBottomRow = lensBottomRow,
                                 )
                             } else {
                                 LandscapePlayerContent(
                                     viewModel = viewModel,
                                     artworkOverlay = artworkOverlay,
                                     onToggleFullscreen = onToggleFullscreen,
-                                    adaptControlsToWidth = useTwoPanesOnLargePortrait,
+                                    adaptControlsToWidth = useTwoPanesOnLargePortrait || (playerType == PlayerType.LENS && !isTv),
                                     canExpandLyrics = canExpandLandscapeLyrics,
                                     showLyricsOffsetEditor = showLyricsOffsetEditor,
                                     onLyricsOffsetChange = { offset -> currentSong?.let { viewModel.setLyricsOffset(it.id, offset) } },
@@ -2340,6 +2374,8 @@ fun PlayerScreen(
                                     onClose = onTopCollapse,
                                     showTopCollapseButton = showTopCollapseButton,
                                     overlayControls = landscapeOverlayControls,
+                                    lensVolume = lensVolume,
+                                    lensBottomRow = lensBottomRow,
                                 )
                             }
                         } else {
@@ -3299,36 +3335,56 @@ fun PlayerScreen(
                                                 buttonColor = playerInactiveControlContainerColor(),
                                                 onButtonColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                             )
-                                        } else {
-                                            PlayerActionRow(
-                                                isLyricsVisible = uiState.isLyricsVisible,
-                                                isLyricsExpanded = uiState.isLyricsExpanded,
-                                                onToggleLyricsExpanded = {
-                                                    Logger.d(
-                                                        "Haptics",
-                                                        "Trigger PlayerScreen lyrics expand click expanded=${!uiState.isLyricsExpanded}",
-                                                    )
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    viewModel.setLyricsExpanded(!uiState.isLyricsExpanded)
-                                                },
-                                                onShowLyricsMenu = { showLyricsMenu = true },
+                                        } else if (playerType == PlayerType.LENS && !uiState.isLyricsVisible) {
+                                            LensTitleActions(
                                                 isLiked = isLiked,
-                                                onLikeClick = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen like click liked=$isLiked")
+                                                onToggleLike = {
                                                     hapticManager.toggle(!isLiked)
                                                     toggleDisplayedLike()
                                                 },
-                                                onShareClick = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen share click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    shareDisplayedSong()
-                                                },
-                                                onAltShareClick = { onCopied ->
-                                                    Logger.d("Haptics", "Trigger PlayerScreen alt share click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    copyDisplayedSongLink(onCopied)
-                                                },
+                                                onShowPlayerMenu = { showPlayerMenu = true },
+                                                color = textBackgroundColor,
                                             )
+                                        } else {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                PlayerActionRow(
+                                                    isLyricsVisible = uiState.isLyricsVisible,
+                                                    isLyricsExpanded = uiState.isLyricsExpanded,
+                                                    onToggleLyricsExpanded = {
+                                                        Logger.d(
+                                                            "Haptics",
+                                                            "Trigger PlayerScreen lyrics expand click expanded=${!uiState.isLyricsExpanded}",
+                                                        )
+                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                        viewModel.setLyricsExpanded(!uiState.isLyricsExpanded)
+                                                    },
+                                                    onShowLyricsMenu = { showLyricsMenu = true },
+                                                    isLiked = isLiked,
+                                                    onLikeClick = {
+                                                        Logger.d("Haptics", "Trigger PlayerScreen like click liked=$isLiked")
+                                                        hapticManager.toggle(!isLiked)
+                                                        toggleDisplayedLike()
+                                                    },
+                                                    onShareClick = {
+                                                        Logger.d("Haptics", "Trigger PlayerScreen share click")
+                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                        shareDisplayedSong()
+                                                    },
+                                                    onAltShareClick = { onCopied ->
+                                                        Logger.d("Haptics", "Trigger PlayerScreen alt share click")
+                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                        copyDisplayedSongLink(onCopied)
+                                                    },
+                                                )
+                                                // Narrow phones need this space for the title.
+                                                if (playerType == PlayerType.LENS && screenWidth >= 400.dp) {
+                                                    LensMenuButton(
+                                                        onClick = { showPlayerMenu = true },
+                                                        color = textBackgroundColor,
+                                                        modifier = Modifier.offset(x = 4.dp),
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -3409,7 +3465,7 @@ fun PlayerScreen(
                                                     )
                                                 }
 
-                                                PlayerType.VINTAGE -> {
+                                                PlayerType.VINTAGE, PlayerType.LENS -> {
                                                     VintagePlayerControls(
                                                         playPauseFocusRequester = playPauseFocusRequester,
                                                         text = vintagePlayerControlsText(),
@@ -3423,7 +3479,16 @@ fun PlayerScreen(
                                                         onSkipNext = transport::skipNext,
                                                         onLongSkipPrevious = transport::skipToPreviousTrack,
                                                         onLongSkipNext = transport::skipToNextTrack,
-                                                        sideButtonColor = playerAccentContentColor(),
+                                                        sideButtonColor =
+                                                            if (playerType ==
+                                                                PlayerType.LENS
+                                                            ) {
+                                                                textBackgroundColor
+                                                            } else {
+                                                                playerAccentContentColor()
+                                                            },
+                                                        previousIcon = playerType.previousIcon,
+                                                        nextIcon = playerType.nextIcon,
                                                         modifier = Modifier.fillMaxWidth(),
                                                     )
                                                 }
@@ -3450,6 +3515,9 @@ fun PlayerScreen(
                                                     )
                                                 }
                                             }
+                                        }
+                                        if (playerType == PlayerType.LENS && !compactLyrics && !compactPortraitHeight) {
+                                            lensVolume(Modifier.padding(top = 8.dp))
                                         }
                                     }
                                 }
@@ -3550,6 +3618,15 @@ fun PlayerScreen(
                                                 iconColor = playerAccentContentColor(),
                                                 labelColor = playerControlContentColor(),
                                                 modifier = Modifier.padding(bottom = navigationBarBottomPadding),
+                                            )
+                                        } else if (playerType == PlayerType.LENS) {
+                                            lensBottomRow(
+                                                PaddingValues(
+                                                    start = 24.dp,
+                                                    end = 24.dp,
+                                                    top = 12.dp,
+                                                    bottom = navigationBarBottomPadding + 8.dp,
+                                                ),
                                             )
                                         } else {
                                             PlayerBottomControls(
@@ -3764,6 +3841,9 @@ fun PlayerScreen(
 
                     MaterialTheme(colorScheme = playerAppColorScheme) {
                         CompositionLocalProvider(LocalPlayerAppColorScheme provides playerAppColorScheme) {
+                            PopupVisibility(visible = showEqualizer) {
+                                platform.Equalizer(onDismiss = { showEqualizer = false })
+                            }
                             PopupVisibility(visible = showPlayerMenu) {
                                 platform.PlayerMenu(
                                     viewModel = viewModel,

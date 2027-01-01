@@ -432,6 +432,30 @@ class LegacySettingsMigrationTest {
     }
 
     @Test
+    fun keepsTheOldLookOfAnEarlierPlayerChoice() {
+        val backing = MapSettings("playerType" to PlayerType.VINTAGE.ordinal, "sliderStyle" to SliderStyle.WAVY.ordinal)
+        keepStylesOfChosenPlayer(backing, lensIsDefault = true)
+        assertEquals(PlayerThumbnailStyle.COMPACT.ordinal, backing.getIntOrNull("playerThumbnailStyle"))
+        assertEquals(PlayerBackgroundStyle.SOLID.ordinal, backing.getIntOrNull("playerBackgroundStyle"))
+        assertEquals(SliderStyle.WAVY.ordinal, backing.getIntOrNull("sliderStyle"))
+        assertEquals("CENTER", backing.getStringOrNull("lyricsTextPosition"))
+
+        val lensUser =
+            MapSettings(
+                "playerThumbnailStyle" to PlayerThumbnailStyle.FULLSCREEN.ordinal,
+                "playerBackgroundStyle" to PlayerBackgroundStyle.GRADIENT.ordinal,
+                "sliderStyle" to SliderStyle.LENS.ordinal,
+                "lyricsTextPosition" to "LEFT",
+            )
+        val player = PortableSetting("playerType", SettingType.INT, PlayerType.VINTAGE.ordinal.toString())
+        val slider = PortableSetting("sliderStyle", SettingType.INT, SliderStyle.LENS.ordinal.toString())
+        assertEquals(
+            setOf("playerThumbnailStyle", "lyricsTextPosition"),
+            lensStyleKeysReplacedBy(PortableSettings(entries = listOf(player, slider)), lensUser, lensIsDefault = true),
+        )
+    }
+
+    @Test
     fun repairsOtherEnumNamesAndDropsUnreadableNamesWithoutChangingCurrentChoices() {
         val backing =
             MapSettings(
@@ -445,7 +469,8 @@ class LegacySettingsMigrationTest {
             )
         repeat(2) {
             val settings = Settings(StrictTypedSettings(backing))
-            assertEquals(PlayerBackgroundStyle.SOLID, settings.playerBackgroundStyle)
+            val defaultBackground = if (usesLensPlayerByDefault) PlayerBackgroundStyle.BLURRED_ARTWORK else PlayerBackgroundStyle.SOLID
+            assertEquals(defaultBackground, settings.playerBackgroundStyle)
             assertFalse(backing.hasKey("playerBackgroundStyle"))
             assertEquals(ThemeMode.DARK, settings.themeMode)
             assertEquals(LibraryFilterType.PLAYLISTS, settings.libraryFilter)

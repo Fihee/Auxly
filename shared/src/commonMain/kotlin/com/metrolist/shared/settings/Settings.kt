@@ -344,6 +344,7 @@ class Settings(
             settings.removeExisting(WrappedCardDismissedYearKey)
             settings.putBoolean(WrappedCardV141ResetKey, true)
         }
+        keepStylesOfChosenPlayer(settings)
         settings.getFloatOrNull(SliderTrackThicknessDpKey)?.let { thickness ->
             if (thickness !in 2f..10f) settings.putFloat(SliderTrackThicknessDpKey, thickness.coerceIn(2f, 10f))
         }
@@ -488,7 +489,7 @@ class Settings(
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     internal var expressiveMiniPlayerBackgroundStyle by preference(ExpressiveMiniPlayerBackgroundStyleKey, "DEFAULT")
     var miniPlayerContentBlur by preference(MiniPlayerContentBlurKey, false)
-    var playerThumbnailStyle by preference(PlayerThumbnailStyle.COMPACT)
+    var playerThumbnailStyle by preference(if (usesLensPlayerByDefault) PlayerThumbnailStyle.FULLSCREEN else PlayerThumbnailStyle.COMPACT)
     var castEnabled by preference(CastEnabledKey, true)
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
@@ -497,8 +498,10 @@ class Settings(
 
     val isPlayerCastButtonVisible: Boolean
         get() = (castEnabled || deviceConnectEnabled) && showPlayerCastButton
-    var playerBackgroundStyle by preference(PlayerBackgroundStyle.SOLID)
-    var sliderStyle by preference(SliderStyle.DEFAULT)
+    var playerBackgroundStyle by preference(
+        if (usesLensPlayerByDefault) PlayerBackgroundStyle.BLURRED_ARTWORK else PlayerBackgroundStyle.SOLID,
+    )
+    var sliderStyle by preference(if (usesLensPlayerByDefault) SliderStyle.LENS else SliderStyle.DEFAULT)
     var sliderTrackThicknessDp by preference(SliderTrackThicknessDpKey, 5f)
     var playbackSpeed by preference(PlaybackSpeedKey, 1f)
     var playbackPitch by preference(PlaybackPitchKey, 1f)
@@ -548,7 +551,7 @@ class Settings(
     var equalizerActiveProfileId by preference(EqualizerActiveProfileIdKey, "")
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
-    var playerType by preference(PlayerType.MODERN)
+    var playerType by preference(if (usesLensPlayerByDefault) PlayerType.LENS else PlayerType.MODERN)
     var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
     var useRoundedRectPlayButton by preference(false)
     var playerActionsAtBottom by preference(PlayerActionsAtBottomKey, false)
@@ -605,6 +608,32 @@ class Settings(
                 else -> style
             }
         }
+
+    /** Classic and Lens are drawn for specific styles, so choosing one also sets those. Each can still be changed afterwards. */
+    fun selectPlayerType(type: PlayerType) {
+        if (type == playerType) return
+        if (playerType == PlayerType.LENS && type != PlayerType.LENS) {
+            if (playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN) playerThumbnailStyle = PlayerThumbnailStyle.COMPACT
+            if (playerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK) playerBackgroundStyle = PlayerBackgroundStyle.SOLID
+            if (sliderStyle == SliderStyle.LENS) sliderStyle = SliderStyle.DEFAULT
+            if (lyricsTextPosition == "LEFT") lyricsTextPosition = "CENTER"
+        }
+        playerType = type
+        when (type) {
+            PlayerType.CLASSIC -> {
+                monochromePlayerControls = true
+            }
+
+            PlayerType.LENS -> {
+                playerThumbnailStyle = PlayerThumbnailStyle.FULLSCREEN
+                playerBackgroundStyle = PlayerBackgroundStyle.BLURRED_ARTWORK
+                sliderStyle = SliderStyle.LENS
+                lyricsTextPosition = "LEFT"
+            }
+
+            PlayerType.MODERN, PlayerType.VINTAGE -> {}
+        }
+    }
 
     fun displayedMiniPlayerBackground(type: MiniPlayerType): MiniPlayerBackground {
         val style = miniPlayerBackground(type)
@@ -744,7 +773,7 @@ class Settings(
     var lyricsActiveByRealTiming by preference(LyricsActiveByRealTimingKey, false)
     var lyricsProgressiveBlur by preference(LyricsProgressiveBlurKey, false)
 
-    var lyricsTextPosition by preference("CENTER")
+    var lyricsTextPosition by preference(if (usesLensPlayerByDefault) "LEFT" else "CENTER")
     var activeLyricsTextPosition by preference(ActiveLyricsTextPositionKey, "CENTER")
     var lyricsShareImageStyle by preference(LyricsShareImageStyleKey, "")
     var lyricsAutoScroll by preference(true)
@@ -1524,7 +1553,11 @@ class Settings(
                 .filter(::isSupported)
                 .mapTo(mutableSetOf(), PortableSetting::key)
         val replacedKeys = miniPlayerButtonKeysReplacedBy(supportedKeys)
-        importSettings(normalized, backupExcludedKeys, backupCredentialKeys + ArtistNameAliasesJsonKey + replacedKeys)
+        importSettings(
+            normalized,
+            backupExcludedKeys,
+            backupCredentialKeys + ArtistNameAliasesJsonKey + replacedKeys + lensStyleKeysReplacedBy(normalized, settings),
+        )
     }
 
     fun restoreBackupSettingsSnapshot(snapshot: PortableSettings) {
@@ -1567,6 +1600,7 @@ class Settings(
             entries["themeMode"] = PortableSetting("themeMode", SettingType.INT, ThemeMode.PURE_BLACK.ordinal.toString())
         }
         settings.applyBatch(entries.values.toList(), removedKeys)
+        keepStylesOfChosenPlayer(settings)
         flush()
         preferenceRefreshers.values.forEach { it() }
     }

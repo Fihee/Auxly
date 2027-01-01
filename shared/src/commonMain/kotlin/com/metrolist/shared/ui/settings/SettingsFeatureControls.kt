@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.api.artwork.isEnabled
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.slider_fill_bar
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SliderStyle
@@ -405,6 +406,13 @@ internal fun sliderStyleChoices(): List<SettingsChoice> =
                 SliderStyle.SQUIGGLY.name,
                 stringResource(Res.string.squiggly),
                 preview = { SliderStylePreview(SliderStyle.SQUIGGLY) },
+            ),
+        )
+        add(
+            SettingsChoice(
+                SliderStyle.LENS.name,
+                stringResource(Res.string.slider_fill_bar),
+                preview = { SliderStylePreview(SliderStyle.LENS) },
             ),
         )
         if (Settings.shared.metroEasterEggUnlocked || Settings.shared.sliderStyle == SliderStyle.METRO) {

@@ -191,8 +191,6 @@ fun PlayerMenu(
 
     val isGuest = isInListenTogetherRoom && listenTogetherRole == ListenTogetherRoomRole.GUEST
 
-    val systemEqualizerUnavailable = stringResource(Res.string.system_equalizer_unavailable)
-    val systemEqualizerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     val playerConnection = LocalPlayerConnection.current
     val currentPlaybackResource by playerConnection?.currentPlaybackResource?.collectAsState() ?: remember { mutableStateOf(null) }
 
@@ -220,40 +218,12 @@ fun PlayerMenu(
         }
     }
     if (showEqualizer) {
-        EqualizerDialog(
+        PlayerEqualizer(
+            playbackSpeed = playbackSpeed,
+            onPlaybackSpeedChange = onPlaybackSpeedChange,
+            playbackPitch = playbackPitch,
+            onPlaybackPitchChange = onPlaybackPitchChange,
             onDismiss = { if (isTv) showEqualizer = false else onDismiss() },
-            rememberProfilePicker = { onPicked -> rememberMetroEqProfilePicker(onPicked) },
-            onOpenSystemEqualizer = {
-                if (!launchSystemEqualizer(context, playerConnection?.audioSessionId ?: 0) {
-                        systemEqualizerLauncher.launch(it)
-                    }
-                ) {
-                    Toast.makeText(context, systemEqualizerUnavailable, Toast.LENGTH_SHORT).show()
-                }
-            },
-            metroEqContent =
-                if (isTv) {
-                    null
-                } else {
-                    { close, searchAutoEq ->
-                        MetroEqSheet(
-                            onDismiss = close,
-                            varispeed = Settings.shared.varispeed,
-                            rememberProfilePicker = { onPicked -> rememberMetroEqProfilePicker(onPicked) },
-                            initialAutoEqSearch = searchAutoEq,
-                        ) { onBack ->
-                            TempoPitchControls(
-                                speed = playbackSpeed,
-                                pitch = playbackPitch,
-                                onSpeedChange = onPlaybackSpeedChange,
-                                onPitchChange = onPlaybackPitchChange,
-                                speedEnabled = !isInListenTogetherRoom,
-                                varispeed = Settings.shared.varispeed,
-                                onDone = onBack,
-                            )
-                        }
-                    }
-                },
         )
         if (!isTv) return
     }
@@ -704,3 +674,55 @@ private fun MusicVideoQuality.displayName(): String =
         MusicVideoQuality.P2160 -> "4K (2160p)"
         else -> stringResource(Res.string.music_video_quality_resolution, name.drop(1))
     }
+
+@Composable
+internal fun PlayerEqualizer(
+    playbackSpeed: Float,
+    onPlaybackSpeedChange: (Float) -> Unit,
+    playbackPitch: Float,
+    onPlaybackPitchChange: (Float) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val isTv = LocalIsTv.current
+    val playerConnection = LocalPlayerConnection.current
+    val isInListenTogetherRoom by LocalListenTogetherManager.current?.isInRoom?.collectAsState()
+        ?: remember { mutableStateOf(false) }
+    val systemEqualizerUnavailable = stringResource(Res.string.system_equalizer_unavailable)
+    val systemEqualizerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+    EqualizerDialog(
+        onDismiss = onDismiss,
+        rememberProfilePicker = { onPicked -> rememberMetroEqProfilePicker(onPicked) },
+        onOpenSystemEqualizer = {
+            if (!launchSystemEqualizer(context, playerConnection?.audioSessionId ?: 0) {
+                    systemEqualizerLauncher.launch(it)
+                }
+            ) {
+                Toast.makeText(context, systemEqualizerUnavailable, Toast.LENGTH_SHORT).show()
+            }
+        },
+        metroEqContent =
+            if (isTv) {
+                null
+            } else {
+                { close, searchAutoEq ->
+                    MetroEqSheet(
+                        onDismiss = close,
+                        varispeed = Settings.shared.varispeed,
+                        rememberProfilePicker = { onPicked -> rememberMetroEqProfilePicker(onPicked) },
+                        initialAutoEqSearch = searchAutoEq,
+                    ) { onBack ->
+                        TempoPitchControls(
+                            speed = playbackSpeed,
+                            pitch = playbackPitch,
+                            onSpeedChange = onPlaybackSpeedChange,
+                            onPitchChange = onPlaybackPitchChange,
+                            speedEnabled = !isInListenTogetherRoom,
+                            varispeed = Settings.shared.varispeed,
+                            onDone = onBack,
+                        )
+                    }
+                }
+            },
+    )
+}

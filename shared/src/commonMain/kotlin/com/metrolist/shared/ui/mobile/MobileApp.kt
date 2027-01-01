@@ -272,6 +272,7 @@ import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.playback.PlaybackController
 import com.metrolist.shared.ui.playback.PlaybackControllerPlayerSession
 import com.metrolist.shared.ui.playback.PlaybackUiState
+import com.metrolist.shared.ui.player.DeviceVolume
 import com.metrolist.shared.ui.player.LocalPlayerPlatform
 import com.metrolist.shared.ui.player.PlayerScreen
 import com.metrolist.shared.ui.player.collectWhilePlayerActive
@@ -376,6 +377,8 @@ fun MobileApp(
     playerServices: PlayerPlatformServices,
     lyricsShareAction: @Composable (PlayerViewModel) -> ((String) -> Unit)?,
     lyricsFilePicker: @Composable ((ByteArray?) -> Unit) -> () -> Unit,
+    deviceVolume: @Composable () -> DeviceVolume?,
+    outputPicker: @Composable () -> (() -> Unit)?,
     onExportStatistics: suspend (ImageBitmap) -> Boolean,
     onExportPlaylist: suspend (title: String, CollectionExportFormat, List<SongItem>) -> Boolean,
     onPickPlaylistCover: suspend () -> ByteArray?,
@@ -2305,6 +2308,8 @@ fun MobileApp(
                             lyricsFilePicker,
                             deviceConnectManager,
                             playbackController,
+                            deviceVolume,
+                            outputPicker,
                         ) {
                             MobilePlayerPlatform(
                                 database,
@@ -2316,6 +2321,8 @@ fun MobileApp(
                                 lyricsShareAction,
                                 lyricsFilePicker,
                                 deviceConnectManager,
+                                deviceVolume,
+                                outputPicker,
                                 supportsCasting = playbackController.supportsCasting,
                             )
                         }

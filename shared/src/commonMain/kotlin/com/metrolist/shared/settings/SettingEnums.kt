@@ -64,6 +64,7 @@ enum class SliderStyle {
     // Last, since portable settings store the ordinal.
     DEFAULT_BUFFERED,
     METRO,
+    LENS,
     ;
 
     // Draws the stock Material 3 slider; DEFAULT_BUFFERED also shades the buffered part on it.
@@ -186,6 +187,13 @@ enum class PlayerType {
     MODERN,
     VINTAGE,
     CLASSIC,
+
+    // Last, since portable settings store the ordinal.
+    LENS,
+    ;
+
+    // These types draw their own bottom row, so the top bar actions cannot move into it.
+    val hasOwnBottomRow: Boolean get() = this == CLASSIC || this == LENS
 }
 
 enum class MiniPlayerType {

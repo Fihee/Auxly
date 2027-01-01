@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -92,6 +93,8 @@ fun VintagePlayerControls(
     repeatMode: RepeatMode = RepeatMode.OFF,
     onRepeatClick: (() -> Unit)? = null,
     playPauseFocusRequester: FocusRequester? = null,
+    previousIcon: ImageVector = MetrolistIcons.Rounded.SkipPrevious,
+    nextIcon: ImageVector = MetrolistIcons.Rounded.SkipNext,
 ) {
     val hasSecondaryControls = onShuffleClick != null || onRepeatClick != null
     val haptic = rememberMetrolistHaptics()
@@ -178,7 +181,7 @@ fun VintagePlayerControls(
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = MetrolistIcons.Rounded.SkipPrevious,
+                    imageVector = previousIcon,
                     contentDescription = text.previous,
                     modifier = Modifier.size(iconSize),
                 )
@@ -233,7 +236,7 @@ fun VintagePlayerControls(
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = MetrolistIcons.Rounded.SkipNext,
+                    imageVector = nextIcon,
                     contentDescription = text.next,
                     modifier = Modifier.size(iconSize),
                 )
