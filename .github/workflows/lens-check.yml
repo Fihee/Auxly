@@ -87,7 +87,7 @@ jobs:
           cache-scope: auxly-desktop
           persist-configuration-cache: 'false'
       - run: |
-          ./gradlew -q :shared:desktopTest --tests '*LensRender*' --tests '*LegacySettingsMigrationTest*' --continue --no-daemon --no-configuration-cache --max-workers=4 "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+          ./gradlew -q :shared:desktopTest --rerun --tests '*LensRender*' --tests '*LegacySettingsMigrationTest*' --continue --no-daemon --no-configuration-cache --max-workers=4 "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
       - run: |
           for f in rest drag; do
             base64 -w4000 shared/build/lens/$f.png | sed "s/^/PIC-$f /"
