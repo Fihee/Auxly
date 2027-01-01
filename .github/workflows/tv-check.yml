@@ -72,7 +72,7 @@ jobs:
           $SM 'system-images;android-30;android-tv;x86' > sm.log 2>&1 || tail -3 sm.log
           echo no | $BIN/avdmanager create avd -n tv30 -k 'system-images;android-30;android-tv;x86' -d tv_1080p --force
           # The emulator's own graphics crash on the lyrics with Android 14 and SwiftShader, so try others.
-          for try in 'tv swangle_indirect' 'tv30 swiftshader_indirect' 'tv30 swangle_indirect'; do
+          for try in 'tv swangle_indirect' 'tv swangle_indirect' 'tv30 swiftshader_indirect'; do
             set -- $try
             echo "TRY $try"; free -m | sed -n 2p
             adb start-server
