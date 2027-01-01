@@ -43,46 +43,48 @@ class LensRenderTest {
             ) { _, method, _ -> if (method.returnType == Boolean::class.javaPrimitiveType) false else null } as PlayerPlatform
         val scene =
             ImageComposeScene(780, 840, Density(2f)) {
-                CompositionLocalProvider(LocalPlayerPlatform provides platform) { MaterialTheme(darkColorScheme()) {
-                    Column(
-                        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFB0563A), Color(0xFF3A2030)))),
-                        verticalArrangement = Arrangement.Bottom,
-                    ) {
-                        Column(Modifier.padding(horizontal = 24.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Song title", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                                LensTitleActions(true, {}, {}, Color.White)
+                CompositionLocalProvider(LocalPlayerPlatform provides platform) {
+                    MaterialTheme(darkColorScheme()) {
+                        Column(
+                            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFB0563A), Color(0xFF3A2030)))),
+                            verticalArrangement = Arrangement.Bottom,
+                        ) {
+                            Column(Modifier.padding(horizontal = 24.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Song title", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                                    LensTitleActions(true, {}, {}, Color.White)
+                                }
+                                PlaybackProgressSlider(
+                                    value = 0.35f,
+                                    onValueChange = {},
+                                    onValueChangeFinished = {},
+                                    isPlaying = true,
+                                    style = SliderStyle.LENS,
+                                    bufferedFraction = 0.6f,
+                                    colors =
+                                        androidx.compose.material3.SliderDefaults
+                                            .colors(activeTrackColor = Color.White),
+                                )
+                                VintagePlayerControls(
+                                    text = VintagePlayerControlsText("Previous", "Play", "Pause", "Next"),
+                                    isPlaying = true,
+                                    isLoading = false,
+                                    onSkipPrevious = {},
+                                    onTogglePlay = {},
+                                    onSkipNext = {},
+                                    buttonSize = 72.dp,
+                                    iconSize = 54.dp,
+                                    sideButtonColor = Color.White,
+                                    previousIcon = PlayerType.LENS.previousIcon,
+                                    nextIcon = PlayerType.LENS.nextIcon,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                LensVolume(0.45f, { volume = it }, true, Color.White, Modifier.padding(top = 8.dp))
                             }
-                            PlaybackProgressSlider(
-                                value = 0.35f,
-                                onValueChange = {},
-                                onValueChangeFinished = {},
-                                isPlaying = true,
-                                style = SliderStyle.LENS,
-                                bufferedFraction = 0.6f,
-                                colors =
-                                    androidx.compose.material3.SliderDefaults
-                                        .colors(activeTrackColor = Color.White),
-                            )
-                            VintagePlayerControls(
-                                text = VintagePlayerControlsText("Previous", "Play", "Pause", "Next"),
-                                isPlaying = true,
-                                isLoading = false,
-                                onSkipPrevious = {},
-                                onTogglePlay = {},
-                                onSkipNext = {},
-                                buttonSize = 72.dp,
-                                iconSize = 54.dp,
-                                sideButtonColor = Color.White,
-                                previousIcon = PlayerType.LENS.previousIcon,
-                                nextIcon = PlayerType.LENS.nextIcon,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            LensVolume(0.45f, { volume = it }, true, Color.White, Modifier.padding(top = 8.dp))
+                            LensBottomRow(true, {}, {}, {}, false, {}, {}, Color.White, 16.dp)
                         }
-                        LensBottomRow(true, {}, {}, {}, false, {}, {}, Color.White, 16.dp)
                     }
-                } }
+                }
             }
         val out = File("build/lens").apply { mkdirs() }
         var time = 0L
