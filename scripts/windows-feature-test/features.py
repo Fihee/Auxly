@@ -74,7 +74,7 @@ def _():
     time.sleep(3)
     shot("downloads")
     app.dump(limit=70) if PART == "player" else None
-    app.click(FIRST["title"], exact=False, pick=lambda n: n.y > 200)
+    app.click("Downloaded", role="label", pick=lambda n: n.w > 400, last=True)
     t = wait_playing(20)
     time.sleep(4)
     shot("bar")
@@ -393,7 +393,7 @@ if PART == "mini":
     @step("f40 mini player opens")
     def _():
         if not app.find("Miniplayer", exact=False):
-            app.click("More options", last=True)
+            app.click("More options", last=True, pick=lambda n: n.y > 780 and n.x > 1200)
             shot("more")
             app.dump(None, 120)
         app.click("Miniplayer", exact=False)
