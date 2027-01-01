@@ -57,6 +57,7 @@ fun ActiveLyricsLine(
     modifier: Modifier = Modifier,
     inMiniplayer: Boolean = false,
     overArtwork: Boolean = false,
+    textColor: Color = if (inMiniplayer) MaterialTheme.colorScheme.onSurface else Color.White,
 ) {
     val showLyricsOnPlayer = Settings.shared.showLyricsOnPlayer || PlayerState.isSubtitleActive
     val lyricsDrawerOpen = !inMiniplayer && UiState.showLyricsDrawer
@@ -164,7 +165,6 @@ fun ActiveLyricsLine(
         }
     }
     val shownGapRange = gapRange.takeIf { inMiniplayer }
-    val textColor = if (inMiniplayer) MaterialTheme.colorScheme.onSurface else Color.White
 
     AnimatedVisibility(
         visible = isLineVisible || shownGapRange != null,
