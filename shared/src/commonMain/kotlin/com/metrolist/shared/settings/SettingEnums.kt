@@ -26,6 +26,13 @@ enum class OfflineMode {
     NO_INTERNET,
 }
 
+/** Which microphone a phone sings with. Bluetooth is left out because it adds too much delay. */
+enum class PhoneMicSource {
+    AUTOMATIC,
+    BUILT_IN,
+    HEADSET,
+}
+
 enum class KeepScreenOnMode {
     NEVER,
     PLAYER,

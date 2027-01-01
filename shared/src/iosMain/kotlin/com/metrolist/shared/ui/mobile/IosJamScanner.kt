@@ -12,6 +12,7 @@ import platform.AVFoundation.AVCaptureOutput
 import platform.AVFoundation.AVCaptureSession
 import platform.AVFoundation.AVCaptureVideoPreviewLayer
 import platform.AVFoundation.AVLayerVideoGravityResizeAspectFill
+import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVMetadataMachineReadableCodeObject
 import platform.AVFoundation.AVMetadataObjectTypeQRCode
@@ -27,6 +28,16 @@ import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_global_queue
 import platform.darwin.dispatch_get_main_queue
+
+/** Asks for the microphone the first time. */
+internal fun withIosMicrophone(
+    action: () -> Unit,
+    onDenied: () -> Unit,
+) {
+    AVCaptureDevice.requestAccessForMediaType(AVMediaTypeAudio) { granted ->
+        dispatch_async(dispatch_get_main_queue()) { if (granted) action() else onDenied() }
+    }
+}
 
 /** Shows the camera until it reads a QR code or the user closes it. */
 internal fun scanIosJamCode(

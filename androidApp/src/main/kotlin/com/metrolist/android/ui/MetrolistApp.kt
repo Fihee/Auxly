@@ -171,6 +171,7 @@ import com.metrolist.android.LocalStartupPresentation
 import com.metrolist.android.MainActivity
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.deviceconnect.AndroidJamDialogHost
+import com.metrolist.android.deviceconnect.AndroidPhoneMicDialogHost
 import com.metrolist.android.extensions.findActivity
 import com.metrolist.android.listentogether.AndroidListenTogetherManager
 import com.metrolist.android.playback.AndroidApiDownloads
@@ -291,6 +292,9 @@ import com.metrolist.shared.generated.resources.updates_pending_parenthetical
 import com.metrolist.shared.generated.resources.youtube_music
 import com.metrolist.shared.generated.resources.youtube_session_expired_message
 import com.metrolist.shared.generated.resources.youtube_session_expired_title
+import com.metrolist.shared.karaoke.mic.PhoneMic
+import com.metrolist.shared.karaoke.mic.PhoneMicRole
+import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.listentogether.parseListenTogetherInvitation
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.BuiltinPlaylist
@@ -509,6 +513,7 @@ fun MetrolistApp(
             onRejectPairing = AndroidDeviceConnect.manager::rejectPairing,
         )
         AndroidJamDialogHost()
+        AndroidPhoneMicDialogHost()
         val initialStartRoute = remember { resolveAndPersistStartupScreen() }
         val topLevelRoutes = remember { setOf(Screen.Home, Screen.Search, Screen.Library, Screen.EasterEgg) }
         val navigationState =
@@ -1285,7 +1290,7 @@ fun MetrolistApp(
                             onIncomingIntentConsumed(intent)
                             return@LaunchedEffect
                         }
-                        if (JamWindow.offer(intent.dataString)) {
+                        if (JamWindow.offer(intent.dataString) || PhoneMicWindow.offer(intent.dataString)) {
                             onIncomingIntentConsumed(intent)
                             return@LaunchedEffect
                         }
@@ -3140,9 +3145,10 @@ private fun MetrolistKeepScreenOnEffect(
                 .distinctUntilChanged()
         }
     }.collectAsState(initial = false)
+    val phoneMic by PhoneMic.state.collectAsState()
     val keepScreenOn =
         (isPlayerExpanded && Settings.shared.keepScreenOnMode.keepsAwake(isPlaying, lyricsVisible)) ||
-            importRunning
+            importRunning || phoneMic.role == PhoneMicRole.MICROPHONE
     DisposableEffect(hostView, keepScreenOn) {
         hostView.keepScreenOn = keepScreenOn
         onDispose { hostView.keepScreenOn = false }
