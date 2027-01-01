@@ -13,6 +13,9 @@ interface VocalModel {
         output: FloatArray,
     )
 
+    /** True lets the model run slower on the processor's low-power cores, where the system has them. */
+    fun relax(relaxed: Boolean) = Unit
+
     fun close()
 }
 
@@ -28,16 +31,20 @@ internal class VocalSeparator(
     private val imaginary = FloatArray(MODEL_TRANSFORM)
     private val spectrum = FloatArray(MODEL_VALUES)
     private val voice = FloatArray((INPUT_FRAMES + MODEL_TRANSFORM) * 2)
-    private val voicePower = FloatArray(VocalMask.BINS)
-    private val musicPower = FloatArray(VocalMask.BINS)
+    private val voicePower = FloatArray(VocalMask.HEARD_BINS)
+    private val musicPower = FloatArray(VocalMask.HEARD_BINS)
 
     /**
      * [samples] are [INPUT_FRAMES] interleaved stereo frames that start [CONTEXT_FRAMES] before the piece. The result
      * belongs in [VocalMask.put].
      */
-    fun separate(samples: FloatArray): ByteArray {
+    fun separate(
+        samples: FloatArray,
+        relaxed: Boolean,
+    ): ByteArray {
         require(samples.size == INPUT_FRAMES * 2)
         analyze(samples)
+        model.relax(relaxed)
         model.run(spectrum, spectrum)
         synthesize()
         return measure(samples)
@@ -110,11 +117,12 @@ internal class VocalSeparator(
             power(voicePower) { voice[2 * voiceStart + it] }
             power(musicPower) { samples[2 * start + it] - voice[2 * voiceStart + it] }
             val offset = row * VocalMask.BANDS
-            for (band in 0 until VocalMask.NARROW_BANDS) shares[offset + band] = share(band, 1)
-            for (band in VocalMask.NARROW_BANDS until VocalMask.BANDS) {
-                val bin = VocalMask.NARROW_BANDS + (band - VocalMask.NARROW_BANDS) * VocalMask.WIDE_BAND_BINS
-                shares[offset + band] = share(bin, VocalMask.WIDE_BAND_BINS)
+            for (band in 0 until VocalMask.BANDS - 1) {
+                shares[offset + band] = share(VocalMask.firstBin(band), VocalMask.firstBin(band + 1))
             }
+            // Above its range the voice is mostly breath and hiss, which follow the highest notes that the model hears.
+            shares[offset + VocalMask.BANDS - 1] =
+                share(VocalMask.HEARD_BINS - HISS_BINS, VocalMask.HEARD_BINS, averagePower = true)
         }
         return shares
     }
@@ -137,23 +145,37 @@ internal class VocalSeparator(
     }
 
     private fun share(
-        bin: Int,
-        bins: Int,
+        from: Int,
+        to: Int,
+        averagePower: Boolean = false,
     ): Byte {
-        var sum = 0f
-        for (i in bin until bin + bins) {
-            val total = voicePower[i] + musicPower[i]
-            if (total > 1e-9f) sum += voicePower[i] / total
+        var share = 0f
+        if (averagePower) {
+            var voice = 0f
+            var total = 0f
+            for (bin in from until to) {
+                voice += voicePower[bin]
+                total += voicePower[bin] + musicPower[bin]
+            }
+            if (total > SILENCE) share = voice / total
+        } else {
+            for (bin in from until to) {
+                val total = voicePower[bin] + musicPower[bin]
+                if (total > SILENCE) share += voicePower[bin] / total / (to - from)
+            }
         }
-        return ((sum / bins).pow(SHARE_EXPONENT) * 255f + 0.5f).toInt().toByte()
+        return (share.pow(SHARE_EXPONENT) * 255f + 0.5f).toInt().toByte()
     }
 
     companion object {
-        const val MODEL_BINS = 2048
+        /** Up to about 6.4 kHz. The original model hears twice as much at twice the work. */
+        const val MODEL_BINS = 896
         const val COLUMNS = 128
         private const val PART = MODEL_BINS * COLUMNS
         const val MODEL_VALUES = 4 * PART
         private const val MODEL_TRANSFORM = 6144
+        private const val HISS_BINS = 100
+        private const val SILENCE = 1e-9f
         private const val HOP = 1024
 
         /** The model needs to hear this much on either side of a piece. */

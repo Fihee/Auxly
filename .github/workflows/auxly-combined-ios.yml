@@ -17,12 +17,12 @@ jobs:
   ios:
     name: iPhone IPA (${{ matrix.mac }})
     if: github.repository != 'MetrolistGroup/Metrolist'
-    # Free ARM Macs are often full, so the build waits in three lines. The first one to finish is enough.
+    # Free ARM Macs are often full. This label was the one that got a Mac.
     runs-on: ${{ matrix.mac }}
     strategy:
       fail-fast: false
       matrix:
-        mac: [xcode-27, macos-26, macos-15]
+        mac: [xcode-27]
     timeout-minutes: 120
     env:
       # The free macOS runner has 7 GB of memory.
