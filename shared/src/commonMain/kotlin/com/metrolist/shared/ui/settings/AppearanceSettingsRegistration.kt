@@ -18,6 +18,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.player_type_lens
 import com.metrolist.shared.settings.AndroidRefreshRateMode
 import com.metrolist.shared.settings.AnimatedCoverResolution
 import com.metrolist.shared.settings.AppLayout
@@ -388,14 +389,29 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                     checked = settings.showTaskbarProgress,
                 ) { settings.showTaskbarProgress = it }
             }
-            if (host.supportsHyprlandMiniplayerPin) {
+            if (host.supportsMiniplayerOpacity || host.supportsHyprlandMiniplayerPin) {
                 group("desktopMiniplayer", stringResource(Res.string.miniplayer)) {
-                    switch(
-                        id = "pinMiniplayerOnHyprland",
-                        title = stringResource(Res.string.pin_miniplayer_on_hyprland),
-                        description = stringResource(Res.string.pin_miniplayer_on_hyprland_description),
-                        checked = settings.pinMiniplayerOnHyprland,
-                    ) { settings.pinMiniplayerOnHyprland = it }
+                    if (host.supportsMiniplayerOpacity) {
+                        val opacity = settings.miniplayerOpacity.coerceIn(30f, 100f)
+                        inlineSlider(
+                            id = "miniplayerOpacity",
+                            title = stringResource(Res.string.miniplayer_opacity),
+                            description = stringResource(Res.string.miniplayer_opacity_description),
+                            valueLabel = "${opacity.roundToInt()}${stringResource(Res.string.percent_symbol)}",
+                            value = opacity,
+                            defaultValue = settings.defaultValue(settings::miniplayerOpacity),
+                            range = 30f..100f,
+                            steps = 13,
+                        ) { settings.miniplayerOpacity = it.roundToInt().toFloat() }
+                    }
+                    if (host.supportsHyprlandMiniplayerPin) {
+                        switch(
+                            id = "pinMiniplayerOnHyprland",
+                            title = stringResource(Res.string.pin_miniplayer_on_hyprland),
+                            description = stringResource(Res.string.pin_miniplayer_on_hyprland_description),
+                            checked = settings.pinMiniplayerOnHyprland,
+                        ) { settings.pinMiniplayerOnHyprland = it }
+                    }
                 }
             }
         }
@@ -660,11 +676,15 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
             settings.playerThumbnailStyle.takeIf { style -> thumbnailChoices.any { it.id == style.name } }
                 ?: PlayerThumbnailStyle.COMPACT
         val playerTypeChoices =
-            listOf(
-                SettingsChoice(PlayerType.MODERN.name, stringResource(Res.string.player_type_modern)),
-                SettingsChoice(PlayerType.VINTAGE.name, stringResource(Res.string.player_type_vintage)),
-                SettingsChoice(PlayerType.CLASSIC.name, stringResource(Res.string.player_type_classic)),
-            )
+            buildList {
+                // The desktop player has its own layout.
+                if (host.platform != SettingsPlatform.DESKTOP) {
+                    add(SettingsChoice(PlayerType.LENS.name, stringResource(Res.string.player_type_lens)))
+                }
+                add(SettingsChoice(PlayerType.MODERN.name, stringResource(Res.string.player_type_modern)))
+                add(SettingsChoice(PlayerType.VINTAGE.name, stringResource(Res.string.player_type_vintage)))
+                add(SettingsChoice(PlayerType.CLASSIC.name, stringResource(Res.string.player_type_classic)))
+            }
         val selectedPlayerType = settings.playerType
         val playerBackgroundChoices =
             buildList {
@@ -732,13 +752,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                         playerTypeChoices.firstOrNull { it.id == selectedPlayerType.name }?.label ?: playerTypeChoices.first().label,
                     choices = playerTypeChoices,
                     selectedChoiceId = selectedPlayerType.name,
-                ) {
-                    val type = PlayerType.valueOf(it)
-                    settings.playerType = type
-                    if (type == PlayerType.CLASSIC) {
-                        settings.monochromePlayerControls = true
-                    }
-                }
+                ) { settings.selectPlayerType(PlayerType.valueOf(it)) }
                 // The desktop player has its own layout.
                 if (host.platform != SettingsPlatform.DESKTOP) {
                     switch(
@@ -746,7 +760,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                         title = stringResource(Res.string.player_actions_at_bottom),
                         description = stringResource(Res.string.player_actions_at_bottom_description),
                         checked = settings.playerActionsAtBottom,
-                        enabled = selectedPlayerType != PlayerType.CLASSIC,
+                        enabled = !selectedPlayerType.hasOwnBottomRow,
                     ) { settings.playerActionsAtBottom = it }
                 }
                 if (host.platform != SettingsPlatform.DESKTOP) {
@@ -812,7 +826,9 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                 }
                 inlineSlider(
                     id = "sliderThickness",
-                    enabled = !selectedSliderStyle.isStock && selectedSliderStyle != SliderStyle.METRO,
+                    enabled =
+                        !selectedSliderStyle.isStock && selectedSliderStyle != SliderStyle.METRO &&
+                            selectedSliderStyle != SliderStyle.LENS,
                     title = stringResource(Res.string.slider_track_thickness),
                     valueLabel = settings.sliderTrackThicknessDp.roundToInt().toString(),
                     value = settings.sliderTrackThicknessDp.coerceIn(2f, 10f),

@@ -37,6 +37,7 @@ interface PlayerPlatform {
     @Composable
     fun isListenTogetherGuest(): Boolean
 
+    /** Whether another connected device makes the sound. */
     @Composable
     fun isDeviceConnectActive(): Boolean
 
@@ -48,6 +49,17 @@ interface PlayerPlatform {
 
     @Composable
     fun rememberCastDialogLauncher(onShowCastDialog: () -> Unit): () -> Unit
+
+    /** Null where the app can only change its own volume. */
+    @Composable
+    fun rememberDeviceVolume(): DeviceVolume? = null
+
+    /** Opens the system's list of speakers and headphones. Null where the system has none. */
+    @Composable
+    fun rememberOutputPicker(): (() -> Unit)? = null
+
+    @Composable
+    fun Equalizer(onDismiss: () -> Unit)
 
     /** Whether hiding the system bars removes them, so the immersive player may lay out as if they were gone. */
     @Composable

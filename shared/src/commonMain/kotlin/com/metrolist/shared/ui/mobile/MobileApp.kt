@@ -123,6 +123,7 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.isHistoryPlaylistId
 import com.metrolist.shared.deviceconnect.DeviceConnectManager
 import com.metrolist.shared.deviceconnect.DeviceConnectPairingHost
+import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.account
 import com.metrolist.shared.generated.resources.action_login
@@ -227,6 +228,8 @@ import com.metrolist.shared.ui.components.DynamicNotificationPill
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.HomeTitle
+import com.metrolist.shared.ui.components.JamDialogHost
+import com.metrolist.shared.ui.components.JamScanner
 import com.metrolist.shared.ui.components.MiniPlayer
 import com.metrolist.shared.ui.components.PlaylistCollaborationDialogs
 import com.metrolist.shared.ui.components.PlaylistEditDialog
@@ -272,6 +275,7 @@ import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.playback.PlaybackController
 import com.metrolist.shared.ui.playback.PlaybackControllerPlayerSession
 import com.metrolist.shared.ui.playback.PlaybackUiState
+import com.metrolist.shared.ui.player.DeviceVolume
 import com.metrolist.shared.ui.player.LocalPlayerPlatform
 import com.metrolist.shared.ui.player.PlayerScreen
 import com.metrolist.shared.ui.player.collectWhilePlayerActive
@@ -376,6 +380,8 @@ fun MobileApp(
     playerServices: PlayerPlatformServices,
     lyricsShareAction: @Composable (PlayerViewModel) -> ((String) -> Unit)?,
     lyricsFilePicker: @Composable ((ByteArray?) -> Unit) -> () -> Unit,
+    deviceVolume: @Composable () -> DeviceVolume?,
+    outputPicker: @Composable () -> (() -> Unit)?,
     onExportStatistics: suspend (ImageBitmap) -> Boolean,
     onExportPlaylist: suspend (title: String, CollectionExportFormat, List<SongItem>) -> Boolean,
     onPickPlaylistCover: suspend () -> ByteArray?,
@@ -397,6 +403,7 @@ fun MobileApp(
     iosSettingsPageContent: @Composable (SettingsPageId, onDownloads: () -> Unit) -> Unit,
     formatHistoryMonth: (Long) -> String,
     deviceConnectManager: DeviceConnectManager? = null,
+    jamScanner: JamScanner? = null,
     oauthCallbackUrls: Flow<String> = emptyFlow(),
     initialSettingsPage: SettingsPageId? = null,
     loginContent: @Composable (
@@ -757,6 +764,7 @@ fun MobileApp(
 
     LaunchedEffect(oauthCallbackUrls) {
         oauthCallbackUrls.collect { callback ->
+            if (JamWindow.offer(callback)) return@collect
             PlaylistCollaboration.offerInvite(callback)
             val link = resolveMobileDeepLink(callback)
             if (account.handleDiscordCallback(callback)) return@collect
@@ -935,6 +943,7 @@ fun MobileApp(
         deviceConnectManager?.let { manager ->
             val deviceState by manager.state.collectAsState()
             DeviceConnectPairingHost(deviceState, manager::approvePairing, manager::rejectPairing)
+            JamDialogHost(manager, platformContext = Unit, scan = jamScanner)
         }
         NavigationContentProvider(
             LocalNavigationContainerState provides containers,
@@ -2305,6 +2314,8 @@ fun MobileApp(
                             lyricsFilePicker,
                             deviceConnectManager,
                             playbackController,
+                            deviceVolume,
+                            outputPicker,
                         ) {
                             MobilePlayerPlatform(
                                 database,
@@ -2316,6 +2327,8 @@ fun MobileApp(
                                 lyricsShareAction,
                                 lyricsFilePicker,
                                 deviceConnectManager,
+                                deviceVolume,
+                                outputPicker,
                                 supportsCasting = playbackController.supportsCasting,
                             )
                         }

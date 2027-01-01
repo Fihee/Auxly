@@ -47,6 +47,10 @@ internal class AutomixSpliceAudioProcessor(
     private var periodUid: Any? = null
 
     @Volatile private var frame = 0L
+
+    /** Where in the song the current stream's first output frame is. */
+    var streamStartSeconds = 0.0
+        private set
     private var incomingStream: Armed? = null
     private var join: AutomixJoin? = null
 
@@ -124,6 +128,7 @@ internal class AutomixSpliceAudioProcessor(
         periodUid = streamMetadata.periodUid
         val rate = inputAudioFormat.sampleRate
         frame = (streamMetadata.positionOffsetUs * rate / 1_000_000.0).roundToLong()
+        streamStartSeconds = streamMetadata.positionOffsetUs / 1_000_000.0
         join = null
         // The sink can flush twice before the first buffer, or flush the old period during reset.
         incomingStream =
@@ -151,6 +156,7 @@ internal class AutomixSpliceAudioProcessor(
         frame = resume + actual
         val joiner = AutomixJoin(transition, rate, shortfall, frame)
         val gap = frame - joiner.expected
+        streamStartSeconds = joiner.expected.toDouble() / rate
         active.writtenUntil = 0
         join = joiner
         Timber.tag("Automix").d("Handed over to %s PCM gap=%d frames correction=%d frames rate=%d", active.next.videoId, gap, -gap, rate)

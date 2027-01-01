@@ -28,6 +28,8 @@ object DcMessageTypes {
     const val PAIR_APPROVE = "pair_approve"
     const val PAIR_COMMIT = "pair_commit"
     const val AUTH_RESULT = "auth_result"
+    const val JAM_ACCEPT = "jam_accept"
+    const val JAM_INVITE = "jam_invite"
     const val DEVICE_INFO = "device_info"
     const val PLAYBACK = "playback"
     const val PING = "ping"
@@ -42,6 +44,8 @@ object DcMessageTypes {
             PAIR_APPROVE,
             PAIR_COMMIT,
             AUTH_RESULT,
+            JAM_ACCEPT,
+            JAM_INVITE,
             DEVICE_INFO,
             PLAYBACK,
             PING,
@@ -85,12 +89,27 @@ data class IdentityPayload(
     val resolved: Boolean,
     val hasPair: Boolean,
     val supportsCodePairing: Boolean = false,
+    /** Proves that a guest holds the invitation to a jam. Such a guest sends no account data. */
+    val jamProof: String? = null,
+    /** The name of a device that found the jam nearby and asks the host to let it in. It sends no account data either. */
+    val jamRequest: String? = null,
 )
 
 @Serializable
 data class PairProofPayload(
     val deviceId: String,
     val proof: String,
+)
+
+@Serializable
+data class JamAcceptPayload(
+    val proof: String,
+)
+
+/** The host's answer to an accepted [IdentityPayload.jamRequest]: the same secret that its QR code carries. */
+@Serializable
+data class JamInvitePayload(
+    val secret: String,
 )
 
 @Serializable
@@ -170,6 +189,8 @@ fun decodePayload(
         DcMessageTypes.PAIR_APPROVE -> DcJson.decodeFromString<PairApprovalPayload>(json)
         DcMessageTypes.PAIR_COMMIT -> DcJson.decodeFromString<PairCommitPayload>(json)
         DcMessageTypes.AUTH_RESULT -> DcJson.decodeFromString<AuthResultPayload>(json)
+        DcMessageTypes.JAM_ACCEPT -> DcJson.decodeFromString<JamAcceptPayload>(json)
+        DcMessageTypes.JAM_INVITE -> DcJson.decodeFromString<JamInvitePayload>(json)
         DcMessageTypes.DEVICE_INFO -> DcJson.decodeFromString<DeviceInfoPayload>(json)
         DcMessageTypes.PLAYBACK -> DcJson.decodeFromString<PlaybackChunkPayload>(json)
         DcMessageTypes.PING -> DcJson.decodeFromString<PingPayload>(json)

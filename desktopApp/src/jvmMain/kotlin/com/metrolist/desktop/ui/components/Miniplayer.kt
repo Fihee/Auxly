@@ -116,6 +116,8 @@ import com.metrolist.desktop.window.WindowsMiniPlayerWindowFrame
 import com.metrolist.desktop.window.asComposeFrameWindowScope
 import com.metrolist.desktop.window.hyprlandCommandSocket
 import com.metrolist.desktop.window.pinHyprlandMiniplayer
+import com.metrolist.desktop.window.setWindowOpacity
+import com.metrolist.desktop.window.supportsWindowOpacity
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cd_playback_position
@@ -228,6 +230,14 @@ fun MiniplayerWindow() {
     ) {
         val windowDensity = LocalDensity.current.density
         val frame = awtFrame
+        val pointerOverWindow = remember { MutableInteractionSource() }
+        if (frame != null && remember { supportsWindowOpacity() }) {
+            val hovered by pointerOverWindow.collectIsHoveredAsState()
+            val opacity by animateFloatAsState(
+                if (hovered) 1f else Settings.shared.miniplayerOpacity.coerceIn(30f, 100f) / 100f,
+            )
+            LaunchedEffect(frame, opacity) { frame.setWindowOpacity(opacity) }
+        }
         val correctHyprlandFrame =
             frame != null && OsUtil.isLinux && WaylandScale.isWayland() &&
                 !Settings.shared.disableWaylandScaleFix && WaylandScale.isHyprland()
@@ -249,55 +259,60 @@ fun MiniplayerWindow() {
                     windowState.size = DpSize(size.width * scaleX, size.height * scaleY)
                 }
                 WindowVisibility(this@DesktopWindow, windowState) {
-                    val composeFrameScope = asComposeFrameWindowScope()
-                    if (OsUtil.isWindows && composeFrameScope != null) {
-                        composeFrameScope.WindowsMiniPlayerWindowFrame(
-                            content = {
-                                val colorScheme = MaterialTheme.colorScheme
-                                composeFrameScope.WindowDraggableArea {
+                    Box(Modifier.fillMaxSize().hoverable(pointerOverWindow), propagateMinConstraints = true) {
+                        val composeFrameScope = asComposeFrameWindowScope()
+                        if (OsUtil.isWindows && composeFrameScope != null) {
+                            composeFrameScope.WindowsMiniPlayerWindowFrame(
+                                content = {
+                                    val colorScheme = MaterialTheme.colorScheme
+                                    composeFrameScope.WindowDraggableArea {
+                                        if (isFocusMode) {
+                                            FocusModeMiniplayer(colorScheme, isNightMode, transparentWindow)
+                                        } else {
+                                            StandardMiniplayer(colorScheme, isNightMode, transparentWindow)
+                                        }
+                                    }
+                                },
+                                state = windowState,
+                            )
+                        } else {
+                            val colorScheme = MaterialTheme.colorScheme
+
+                            Box(Modifier.fillMaxSize()) {
+                                WindowDragHandle(
+                                    isMaximized = false,
+                                    onRestoreFromMaximized = {},
+                                    canStartDrag = { position -> lyricBounds?.contains(position) != true },
+                                ) {
                                     if (isFocusMode) {
                                         FocusModeMiniplayer(colorScheme, isNightMode, transparentWindow)
                                     } else {
-                                        StandardMiniplayer(colorScheme, isNightMode, transparentWindow)
+                                        StandardMiniplayer(
+                                            colorScheme,
+                                            isNightMode,
+                                            transparentWindow,
+                                            adaptive =
+                                                canResize &&
+                                                    (
+                                                        size.width < miniplayerDefaultSize.width ||
+                                                            size.height < miniplayerDefaultSize.height
+                                                    ),
+                                            onLyricBoundsChanged = { lyricBounds = it },
+                                        )
                                     }
                                 }
-                            },
-                            state = windowState,
-                        )
-                    } else {
-                        val colorScheme = MaterialTheme.colorScheme
-
-                        Box(Modifier.fillMaxSize()) {
-                            WindowDragHandle(
-                                isMaximized = false,
-                                onRestoreFromMaximized = {},
-                                canStartDrag = { position -> lyricBounds?.contains(position) != true },
-                            ) {
-                                if (isFocusMode) {
-                                    FocusModeMiniplayer(colorScheme, isNightMode, transparentWindow)
-                                } else {
-                                    StandardMiniplayer(
-                                        colorScheme,
-                                        isNightMode,
-                                        transparentWindow,
-                                        adaptive =
-                                            canResize &&
-                                                (size.width < miniplayerDefaultSize.width || size.height < miniplayerDefaultSize.height),
-                                        onLyricBoundsChanged = { lyricBounds = it },
+                                if (canResize) {
+                                    MiniplayerResizeGrip(
+                                        size = size,
+                                        onResize = { newSize, changesHeight ->
+                                            val height =
+                                                if (changesHeight) newSize.height else preferredSize?.height ?: miniplayerDefaultSize.height
+                                            preferredSize = DpSize(newSize.width, height)
+                                            if (showLyricsOnPlayer && changesHeight) manuallyResizedWithLyrics = true
+                                        },
+                                        modifier = Modifier.align(AbsoluteAlignment.BottomRight),
                                     )
                                 }
-                            }
-                            if (canResize) {
-                                MiniplayerResizeGrip(
-                                    size = size,
-                                    onResize = { newSize, changesHeight ->
-                                        val height =
-                                            if (changesHeight) newSize.height else preferredSize?.height ?: miniplayerDefaultSize.height
-                                        preferredSize = DpSize(newSize.width, height)
-                                        if (showLyricsOnPlayer && changesHeight) manuallyResizedWithLyrics = true
-                                    },
-                                    modifier = Modifier.align(AbsoluteAlignment.BottomRight),
-                                )
                             }
                         }
                     }

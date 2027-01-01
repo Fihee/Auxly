@@ -76,6 +76,9 @@
         <intent>
             <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
         </intent>
+        <intent>
+            <action android:name="com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG" />
+        </intent>
     </queries>
 
     <application
@@ -182,6 +185,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="metrolist" android:host="listen-together" />
+                <data android:scheme="metrolist" android:host="jam" />
             </intent-filter>
 
             <intent-filter android:autoVerify="true">
@@ -286,6 +290,12 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- The library locks its QR scanner to landscape. -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="fullSensor"
+            tools:replace="android:screenOrientation" />
 
         <activity
             android:name="com.metrolist.android.backup.RestoreRestartActivity"

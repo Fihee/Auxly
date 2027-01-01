@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -268,6 +269,8 @@ internal fun TabletPlayerContent(
     isVideoModeActive: Boolean,
     isVideoModeResolving: Boolean,
     onShowCanvas: (() -> Unit)? = null,
+    lensVolume: @Composable (Modifier) -> Unit = {},
+    lensBottomRow: @Composable (PaddingValues) -> Unit = {},
 ) {
     val repeatMode = uiState.repeatMode
     val isShuffleOn = uiState.isShuffleOn
@@ -310,16 +313,19 @@ internal fun TabletPlayerContent(
                 compactHeight -> 12.dp
                 else -> 28.dp
             }
+        val isLens = playerType == PlayerType.LENS && !isTv
+        val showLensVolume = isLens && !compactHeight
         val chromeHeight =
             when {
                 shortHeight -> TabletPlayerShortChromeHeight
                 compactHeight -> TabletPlayerCompactChromeHeight
+                showLensVolume -> TabletPlayerChromeHeight + LensVolumeHeight
                 else -> TabletPlayerChromeHeight
             }
         val artworkSize =
             minOf(
                 LandscapePlayerArtworkSize,
-                (maxHeight - chromeHeight).coerceAtLeast(if (shortHeight) 96.dp else 160.dp),
+                (maxHeight - chromeHeight).coerceAtLeast(if (shortHeight || showLensVolume) 96.dp else 160.dp),
                 (maxWidth - horizontalPadding * 2).coerceAtLeast(0.dp),
             )
         val startInset = playerSafeDrawing().asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
@@ -342,6 +348,8 @@ internal fun TabletPlayerContent(
         val drawerDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
         val contentHorizontalPadding = if (compactWidth) 0.dp else 32.dp
         val contentMaxWidth = if (uiState.isLyricsVisible && !compactWidth) drawerWidth else 760.dp
+        // Open lyrics leave too little width for the large buttons.
+        val narrowTransport = compactWidth || (isLens && uiState.isLyricsVisible)
 
         Box(
             modifier =
@@ -608,15 +616,27 @@ internal fun TabletPlayerContent(
                             )
 
                             Spacer(modifier = Modifier.height(if (shortHeight) 8.dp else 12.dp))
-                            PlayerLikeShareButtons(
-                                isLiked = isLiked,
-                                onLikeClick = onToggleLike,
-                                onShareClick = onShareSong,
-                                onAltShareClick = onAltShareSong,
-                                groupHeight = if (compactWidth) 40.dp else 48.dp,
-                                buttonWidth = if (compactWidth) 48.dp else 56.dp,
-                                iconSize = if (compactWidth) 20.dp else 24.dp,
-                            )
+                            if (isLens) {
+                                LensTitleActions(
+                                    isLiked = isLiked,
+                                    onToggleLike = {
+                                        hapticManager.toggle(!isLiked)
+                                        onToggleLike()
+                                    },
+                                    onShowPlayerMenu = onShowPlayerMenu,
+                                    color = textBackgroundColor,
+                                )
+                            } else {
+                                PlayerLikeShareButtons(
+                                    isLiked = isLiked,
+                                    onLikeClick = onToggleLike,
+                                    onShareClick = onShareSong,
+                                    onAltShareClick = onAltShareSong,
+                                    groupHeight = if (compactWidth) 40.dp else 48.dp,
+                                    buttonWidth = if (compactWidth) 48.dp else 56.dp,
+                                    iconSize = if (compactWidth) 20.dp else 24.dp,
+                                )
+                            }
                             Spacer(modifier = Modifier.height(sectionGap))
 
                             Column(
@@ -640,15 +660,22 @@ internal fun TabletPlayerContent(
                                 Spacer(modifier = Modifier.height(if (compactHeight) 4.dp else 8.dp))
 
                                 if (!isListenTogetherGuest) {
-                                    if (playerType == PlayerType.VINTAGE || playerType == PlayerType.CLASSIC) {
+                                    if (playerType != PlayerType.MODERN) {
                                         VintagePlayerControls(
                                             playPauseFocusRequester = playPauseFocusRequester,
                                             text = vintagePlayerControlsText(),
-                                            buttonSize = if (compactHeight || compactWidth) 56.dp else 88.dp,
-                                            iconSize = if (compactHeight || compactWidth) 42.dp else 68.dp,
-                                            playButtonSize = primaryControlSize,
-                                            playIconSize = if (compactHeight) 48.dp else 84.dp,
-                                            spacing = if (compactWidth) 8.dp else 40.dp,
+                                            buttonSize = if (compactHeight || narrowTransport) 56.dp else 88.dp,
+                                            iconSize = if (compactHeight || narrowTransport) 42.dp else 68.dp,
+                                            playButtonSize =
+                                                if (narrowTransport &&
+                                                    !compactWidth
+                                                ) {
+                                                    minOf(primaryControlSize, 64.dp)
+                                                } else {
+                                                    primaryControlSize
+                                                },
+                                            playIconSize = if (compactHeight || (narrowTransport && !compactWidth)) 48.dp else 84.dp,
+                                            spacing = if (narrowTransport) 8.dp else 40.dp,
                                             isPlaying = isPlaying,
                                             isLoading = isPlaybackLoading && LocalPlayerContentActive.current,
                                             showLoadingIndicator = !(showVideoButton && isVideoModeResolving),
@@ -657,7 +684,16 @@ internal fun TabletPlayerContent(
                                             onSkipNext = transport::skipNext,
                                             onLongSkipPrevious = transport::skipToPreviousTrack,
                                             onLongSkipNext = transport::skipToNextTrack,
-                                            sideButtonColor = playerAccentContentColor(),
+                                            sideButtonColor =
+                                                if (playerType ==
+                                                    PlayerType.LENS
+                                                ) {
+                                                    textBackgroundColor
+                                                } else {
+                                                    playerAccentContentColor()
+                                                },
+                                            previousIcon = playerType.previousIcon,
+                                            nextIcon = playerType.nextIcon,
                                             modifier = Modifier.fillMaxWidth(),
                                         )
                                     } else {
@@ -682,6 +718,7 @@ internal fun TabletPlayerContent(
                                         )
                                     }
                                 }
+                                if (showLensVolume) lensVolume(Modifier.height(LensVolumeHeight).padding(top = 24.dp))
                             }
                         }
                     }
@@ -692,23 +729,27 @@ internal fun TabletPlayerContent(
                     modifier = Modifier.widthIn(max = minOf(360.dp, contentMaxWidth)).fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    PlayerBottomControls(
-                        sleepTimerState = sleepTimerState,
-                        onShowSleepTimer = onShowSleepTimer,
-                        isShuffleOn = isShuffleOn,
-                        onToggleShuffle = viewModel::toggleShuffle.takeUnless { playerType == PlayerType.CLASSIC },
-                        repeatMode = repeatMode,
-                        onToggleRepeat = viewModel::toggleRepeat,
-                        showQueueHandle = false,
-                        navigationBarBottomPadding = 0.dp,
-                        onOpenQueue = onOpenQueue,
-                        onShowPlayerMenu = onShowPlayerMenu,
-                        isLyricsVisible = uiState.isLyricsVisible,
-                        onIsLyricsVisibleChange = onIsLyricsVisibleChange,
-                        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
-                        isListenTogetherGuest = isListenTogetherGuest,
-                        touchTarget = if (compactWidth) 40.dp else 48.dp,
-                    )
+                    if (isLens) {
+                        lensBottomRow(PaddingValues(0.dp))
+                    } else {
+                        PlayerBottomControls(
+                            sleepTimerState = sleepTimerState,
+                            onShowSleepTimer = onShowSleepTimer,
+                            isShuffleOn = isShuffleOn,
+                            onToggleShuffle = viewModel::toggleShuffle.takeUnless { playerType == PlayerType.CLASSIC },
+                            repeatMode = repeatMode,
+                            onToggleRepeat = viewModel::toggleRepeat,
+                            showQueueHandle = false,
+                            navigationBarBottomPadding = 0.dp,
+                            onOpenQueue = onOpenQueue,
+                            onShowPlayerMenu = onShowPlayerMenu,
+                            isLyricsVisible = uiState.isLyricsVisible,
+                            onIsLyricsVisibleChange = onIsLyricsVisibleChange,
+                            modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+                            isListenTogetherGuest = isListenTogetherGuest,
+                            touchTarget = if (compactWidth) 40.dp else 48.dp,
+                        )
+                    }
                 }
             }
 
@@ -1006,6 +1047,8 @@ internal fun LandscapePlayerContent(
     showTopCollapseButton: Boolean = true,
     // Overlays compact controls on a fullscreen canvas and on the cover beside fullscreen lyrics.
     overlayControls: Boolean = false,
+    lensVolume: @Composable (Modifier) -> Unit = {},
+    lensBottomRow: @Composable (PaddingValues) -> Unit = {},
 ) {
     val repeatMode = uiState.repeatMode
     val isShuffleOn = uiState.isShuffleOn
@@ -1125,7 +1168,8 @@ internal fun LandscapePlayerContent(
             }
         val rightPaneWidth = controlWidth - paneStartGap - paneEndGap
         val isClassic = playerType == PlayerType.CLASSIC
-        val isVintage = playerType == PlayerType.VINTAGE
+        val isLens = playerType == PlayerType.LENS && !isTv
+        val isVintage = playerType == PlayerType.VINTAGE || playerType == PlayerType.LENS
 
         val overflowButton: @Composable () -> Unit = {
             FilledIconButton(
@@ -1294,6 +1338,8 @@ internal fun LandscapePlayerContent(
                         horizontalPadding = 0.dp,
                         verticalPadding = if (compactHeight) 0.dp else 12.dp,
                     )
+                } else if (isLens) {
+                    lensBottomRow(PaddingValues(vertical = if (compactHeight) 4.dp else 12.dp))
                 } else {
                     Row(
                         modifier =
@@ -1673,7 +1719,10 @@ internal fun LandscapePlayerContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 AnimatedVisibility(
-                                    visible = uiState.isLyricsVisible && currentSong?.displayThumbnail != null,
+                                    // The narrowest panes need this space for the song menu.
+                                    visible =
+                                        uiState.isLyricsVisible && currentSong?.displayThumbnail != null &&
+                                            !(isLens && rightPaneWidth < 280.dp),
                                     enter = expandHorizontally(animationSpec = resizeMotion(), clip = false) + fadeIn(),
                                     exit = shrinkHorizontally(animationSpec = resizeMotion(), clip = false) + fadeOut(),
                                 ) {
@@ -1770,6 +1819,16 @@ internal fun LandscapePlayerContent(
                                         onButtonColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                         showExpandButton = false,
                                     )
+                                } else if (isLens && !uiState.isLyricsVisible) {
+                                    LensTitleActions(
+                                        isLiked = isLiked,
+                                        onToggleLike = {
+                                            hapticManager.toggle(!isLiked)
+                                            onToggleLike()
+                                        },
+                                        onShowPlayerMenu = onShowPlayerMenu,
+                                        color = controlsColor,
+                                    )
                                 } else {
                                     PlayerActionRow(
                                         isLyricsVisible = uiState.isLyricsVisible,
@@ -1801,6 +1860,13 @@ internal fun LandscapePlayerContent(
                                         showExpandButton = canExpandLyrics && overlayControls,
                                         groupHeight = if (compactHeight) 36.dp else 40.dp,
                                     )
+                                    if (isLens) {
+                                        LensMenuButton(
+                                            onClick = onShowPlayerMenu,
+                                            color = controlsColor,
+                                            modifier = Modifier.offset(x = 4.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1906,7 +1972,16 @@ internal fun LandscapePlayerContent(
                                                 onSkipNext = transport::skipNext,
                                                 onLongSkipPrevious = transport::skipToPreviousTrack,
                                                 onLongSkipNext = transport::skipToNextTrack,
-                                                sideButtonColor = playerAccentContentColor(),
+                                                sideButtonColor =
+                                                    if (playerType ==
+                                                        PlayerType.LENS
+                                                    ) {
+                                                        textBackgroundColor
+                                                    } else {
+                                                        playerAccentContentColor()
+                                                    },
+                                                previousIcon = playerType.previousIcon,
+                                                nextIcon = playerType.nextIcon,
                                                 modifier = Modifier.fillMaxWidth(),
                                             )
                                         }
@@ -1937,6 +2012,8 @@ internal fun LandscapePlayerContent(
                                     }
                                 }
                             }
+                            // Sideways phones have no room for it and change the volume with their own buttons.
+                            if (isLens && controlsVisible && !compactHeight) lensVolume(Modifier.padding(top = 24.dp))
                             if (!isTv && !centerControls) Spacer(Modifier.weight(1f))
                         }
                         if (isTv) {
@@ -2201,35 +2278,45 @@ internal fun LyricsViewWithPosition(
     val displayedProvider = if (isLocalLyricsProvider(provider)) stringResource(Res.string.local) else provider
     val providedByText = displayedProvider?.let { stringResource(Res.string.lyrics_provided_by, it) }
 
-    LyricsView(
-        noLyricsText = stringResource(Res.string.lyrics_not_found),
-        textSizeMultiplier = if (LocalCompactPlayerLyrics.current) 0.9f else 1f,
-        translationProgress = uiState.lyricsTranslationProgress,
-        autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
-        onShareSelection = shareLyrics,
-        lyricsProvidedBy = { providerName -> providedByText?.takeIf { providerName == displayedProvider } ?: providerName },
-        lyrics = lyrics,
-        songwriters = songwriters,
-        agents = agents,
-        provider = displayedProvider,
-        providerUrl = lyricsProviderUrl(provider, uiState.lyricsMeta?.sourceId, uiState.lyricsMeta?.lyricSource),
-        lyricsMeta = uiState.lyricsMeta,
-        lyricsCuratorUrl = lyricsCuratorUrl(provider, uiState.lyricsMeta?.lyricsCuratorId, uiState.lyricsMeta?.lyricSource),
-        currentPositionFlow = viewModel.currentPosition,
-        positionReader = viewModel::currentPositionMs,
-        playbackSpeed = viewModel.playbackSpeed.collectAsState().value,
-        timingOffsetMs = timingOffsetMs,
-        lyricsRetimed = uiState.mvLyricsRetimed,
-        isPlaying = uiState.isPlaying,
-        isVisible = LocalPlayerPositionActive.current,
-        onSeek = onSeek,
-        isLoading = isLoading,
-        textColor = textColor,
-        songId = uiState.currentSong?.id,
-        isCasting = isCasting,
-        isBuffering = isBuffering,
-        modifier = modifier,
-    )
+    val showKaraoke =
+        Settings.shared.playerType == PlayerType.LENS && !LocalIsTv.current && !isCasting &&
+            !LocalPlayerPlatform.current.isDeviceConnectActive()
+
+    Box(modifier, propagateMinConstraints = true) {
+        LyricsView(
+            noLyricsText = stringResource(Res.string.lyrics_not_found),
+            textSizeMultiplier = if (LocalCompactPlayerLyrics.current) 0.9f else 1f,
+            translationProgress = uiState.lyricsTranslationProgress,
+            autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
+            onShareSelection = shareLyrics,
+            lyricsProvidedBy = { providerName -> providedByText?.takeIf { providerName == displayedProvider } ?: providerName },
+            lyrics = lyrics,
+            songwriters = songwriters,
+            agents = agents,
+            provider = displayedProvider,
+            providerUrl = lyricsProviderUrl(provider, uiState.lyricsMeta?.sourceId, uiState.lyricsMeta?.lyricSource),
+            lyricsMeta = uiState.lyricsMeta,
+            lyricsCuratorUrl = lyricsCuratorUrl(provider, uiState.lyricsMeta?.lyricsCuratorId, uiState.lyricsMeta?.lyricSource),
+            currentPositionFlow = viewModel.currentPosition,
+            positionReader = viewModel::currentPositionMs,
+            playbackSpeed = viewModel.playbackSpeed.collectAsState().value,
+            timingOffsetMs = timingOffsetMs,
+            lyricsRetimed = uiState.mvLyricsRetimed,
+            isPlaying = uiState.isPlaying,
+            isVisible = LocalPlayerPositionActive.current,
+            onSeek = onSeek,
+            isLoading = isLoading,
+            textColor = textColor,
+            songId = uiState.currentSong?.id,
+            isCasting = isCasting,
+            isBuffering = isBuffering,
+        )
+        if (showKaraoke) {
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomEnd) {
+                LensKaraoke(color = textColor, modifier = Modifier.padding(bottom = 12.dp))
+            }
+        }
+    }
 }
 
 @Composable

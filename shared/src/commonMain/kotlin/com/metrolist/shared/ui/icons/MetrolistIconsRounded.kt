@@ -13,6 +13,20 @@ object MetrolistIconsRounded {
         )
     }
 
+    val FastForward: ImageVector by lazy {
+        materialSymbol(
+            name = "Rounded.FastForward",
+            pathData = "M100-315v-330q0-18 12-29t28-11q5 0 11 1t11 5l248 166q9 6 13.5 14.5T428-480q0 10-4.5 18.5T410-447L162-281q-5 4-11 5t-11 1q-16 0-28-11t-12-29Zm400 0v-330q0-18 12-29t28-11q5 0 11 1t11 5l248 166q9 6 13.5 14.5T828-480q0 10-4.5 18.5T810-447L562-281q-5 4-11 5t-11 1q-16 0-28-11t-12-29Z",
+        )
+    }
+
+    val FastRewind: ImageVector by lazy {
+        materialSymbol(
+            name = "Rounded.FastRewind",
+            pathData = "M798-281 550-447q-9-6-13.5-14.5T532-480q0-10 4.5-18.5T550-513l248-166q5-4 11-5t11-1q16 0 28 11t12 29v330q0 18-12 29t-28 11q-5 0-11-1t-11-5Zm-400 0L150-447q-9-6-13.5-14.5T132-480q0-10 4.5-18.5T150-513l248-166q5-4 11-5t11-1q16 0 28 11t12 29v330q0 18-12 29t-28 11q-5 0-11-1t-11-5Z",
+        )
+    }
+
     val Favorite: ImageVector by lazy {
         materialSymbol(
             name = "Rounded.Favorite",

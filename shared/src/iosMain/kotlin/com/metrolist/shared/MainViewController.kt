@@ -85,6 +85,7 @@ import com.metrolist.shared.playlist.removeStoredPlaylistCover
 import com.metrolist.shared.playlist.setStoredPlaylistCover
 import com.metrolist.shared.playlist.storeIosPlaylistCover
 import com.metrolist.shared.playlist.uploadStoredPlaylistCover
+import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.defaultOpenTabRoot
@@ -96,6 +97,7 @@ import com.metrolist.shared.state.closestContentCountry
 import com.metrolist.shared.state.contentCountryCodes
 import com.metrolist.shared.storage.IosAudioDownloadManager
 import com.metrolist.shared.storage.ResizableImageDiskCache
+import com.metrolist.shared.storage.saveLyricsForDownloads
 import com.metrolist.shared.ui.IosDisplayRegionsHost
 import com.metrolist.shared.ui.crash.CrashLogsScreen
 import com.metrolist.shared.ui.crash.CrashScreen
@@ -106,8 +108,11 @@ import com.metrolist.shared.ui.mobile.MobileApp
 import com.metrolist.shared.ui.mobile.exportIosPlaylist
 import com.metrolist.shared.ui.mobile.iosLyricsShareAction
 import com.metrolist.shared.ui.mobile.pickIosPlaylistCover
+import com.metrolist.shared.ui.mobile.rememberIosDeviceVolume
 import com.metrolist.shared.ui.mobile.rememberIosLyricsFilePicker
+import com.metrolist.shared.ui.mobile.rememberIosOutputPicker
 import com.metrolist.shared.ui.mobile.rememberVoiceOverEnabled
+import com.metrolist.shared.ui.mobile.scanIosJamCode
 import com.metrolist.shared.ui.onboarding.IosOnboarding
 import com.metrolist.shared.ui.settings.BackupRestorePage
 import com.metrolist.shared.ui.settings.BackupRestoreStatus
@@ -278,6 +283,9 @@ private fun MetrolistIOSContent() {
         }
     }
     val downloadManager = remember(database, appScope) { IosAudioDownloadManager(database, appScope) }
+    LaunchedEffect(database) {
+        withContext(Dispatchers.Default) { saveLyricsForDownloads(database, koin.get<LyricsRepository>()) }
+    }
     val playbackController =
         remember(player, appScope, database, downloadManager) {
             IosPlaybackController(
@@ -684,9 +692,12 @@ private fun MetrolistIOSContent() {
                     playbackController = playbackController,
                     listenTogetherManager = listenTogetherManager,
                     deviceConnectManager = deviceConnectManager,
+                    jamScanner = { onCode, onUnavailable -> scanIosJamCode(presenter, onCode, onUnavailable) },
                     playerServices = playerServices,
                     lyricsShareAction = { iosLyricsShareAction(it, presenter) },
                     lyricsFilePicker = { onPicked -> rememberIosLyricsFilePicker(presenter, onPicked) },
+                    deviceVolume = { rememberIosDeviceVolume(presenter) },
+                    outputPicker = { rememberIosOutputPicker(presenter) },
                     touchExplorationEnabled = rememberVoiceOverEnabled(),
                     resolveAndPlayVideo = playbackController::resolveAndPlayVideo,
                     systemLanguage = systemLocale.first,

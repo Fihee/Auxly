@@ -25,7 +25,8 @@
     private static rikka.shizuku.ShizukuRemoteProcess newProcess(java.lang.String[], java.lang.String[], java.lang.String);
 }
 
-# BeatWeave's own ONNX backend stays unused; Mix runs MixBeatModel instead.
+# ONNX Runtime's native code looks its Java classes up by name.
+-keep class ai.onnxruntime.** { *; }
 -dontwarn ai.onnxruntime.**
 
 # Inlined into toCanonicalHost, OkHttp's IDNA table lookup crashes in ART's JIT code on some phones

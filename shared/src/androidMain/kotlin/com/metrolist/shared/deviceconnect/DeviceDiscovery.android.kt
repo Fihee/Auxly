@@ -61,6 +61,7 @@ actual class DeviceDiscoveryController actual constructor(
         deviceName: String,
         port: Int,
         deviceType: DeviceConnectDeviceType,
+        jam: Boolean,
     ) {
         localDeviceId = deviceId
         val info =
@@ -68,7 +69,7 @@ actual class DeviceDiscoveryController actual constructor(
                 serviceName = "metrolist-$deviceId-$serviceInstanceId"
                 serviceType = DeviceConnectManager.SERVICE_TYPE
                 setPort(port)
-                deviceConnectDiscoveryTxtRecords(deviceId, deviceName, deviceType).forEach(::setAttribute)
+                deviceConnectDiscoveryTxtRecords(deviceId, deviceName, deviceType, jam).forEach(::setAttribute)
             }
         lateinit var listener: NsdManager.RegistrationListener
         lateinit var shutdown: AndroidNsdShutdownBarrier
@@ -333,7 +334,8 @@ actual class DeviceDiscoveryController actual constructor(
         Logger.d(TAG, "mDNS resolved ${service.serviceName} -> $host:${service.port}")
         val deviceName = deviceConnectNameFromTxtRecord { attr(service, it) }
         val deviceType = deviceConnectTypeFromTxtRecord { attr(service, it) }
-        val device = DiscoveredDevice(service.serviceName, deviceId, deviceName, host, service.port, deviceType)
+        val jam = deviceConnectJamFromTxtRecord { attr(service, it) }
+        val device = DiscoveredDevice(service.serviceName, deviceId, deviceName, host, service.port, deviceType, jam)
         synchronized(discoveryLock) {
             if (
                 !discovering ||

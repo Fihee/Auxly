@@ -723,6 +723,12 @@ class DeviceConnectCryptoTest {
         assertEquals("peer", records[DEVICE_CONNECT_DEVICE_ID_TXT_KEY])
         assertEquals("Living Room", deviceConnectNameFromTxtRecord(records::get))
         assertEquals(DeviceConnectDeviceType.ANDROID_PHONE, deviceConnectTypeFromTxtRecord(records::get))
+        assertFalse(deviceConnectJamFromTxtRecord(records::get))
+        assertTrue(
+            deviceConnectJamFromTxtRecord(
+                deviceConnectDiscoveryTxtRecords("peer", "Room", DeviceConnectDeviceType.DESKTOP, jam = true)::get,
+            ),
+        )
         val splitPairName = "a".repeat(47) + "\uD83D\uDE80"
         val completePairName = "a".repeat(46) + "\uD83D\uDE80"
         assertEquals(

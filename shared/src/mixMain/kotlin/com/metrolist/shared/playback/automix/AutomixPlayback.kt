@@ -113,6 +113,11 @@ actual object Automix {
 
     actual val isSupported: Boolean get() = platform != null
 
+    /** Holds heavy background audio work while the device is too hot for it. */
+    internal suspend fun waitWhileHot() {
+        platform?.pauseReason(true)?.first { it == null }
+    }
+
     /**
      * Renders the change from [current] to [next] into the playing song's outro. Null keeps the ordinary gapless preload:
      * nothing to blend, no local audio, or a render that finished too late.

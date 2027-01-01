@@ -7,6 +7,8 @@ import com.metrolist.shared.equalizer.EqualizerProfiles
 import com.metrolist.shared.equalizer.MAX_AUDIO_BOOST_DB
 import com.metrolist.shared.equalizer.MIN_AUDIO_PREAMP_DB
 import com.metrolist.shared.equalizer.ParametricEqualizer
+import com.metrolist.shared.karaoke.Pcm16VocalReduction
+import com.metrolist.shared.karaoke.VocalMasks
 import com.metrolist.shared.playback.automix.AUTOMIX_HANDOFF_TOLERANCE_MS
 import com.metrolist.shared.playback.automix.AutomixSplicer
 import com.metrolist.shared.playback.automix.AutomixTransition
@@ -165,8 +167,13 @@ class AudioRenderer internal constructor(
     private var closed = false
     private var tempoProcessor: AudioTempoProcessor? = null
     private val equalizer = ParametricEqualizer(sampleRate, channelCount)
+    private val vocalReduction = Pcm16VocalReduction(sampleRate, channelCount)
     private val positionClock = AudioPositionClock(audioFormat.sampleRate)
     private val silenceSkipper = PcmSilenceSkipper(sampleRate, channelCount)
+
+    /** The song this renderer plays, for its [VocalMasks] entry. */
+    @Volatile
+    internal var songId: String? = null
 
     @Volatile
     private var longSilenceActive = false
@@ -221,7 +228,8 @@ class AudioRenderer internal constructor(
                     } else {
                         null
                     }
-                val equalized = equalize(splice(data), boostDb)
+                val startSeconds = sourceFrame.toDouble() / sampleRate
+                val equalized = equalize(reduceVocals(splice(data), startSeconds), boostDb)
                 val (enabled, instant) = silenceSettings()
                 val input = silenceSkipper.process(equalized, enabled, instant, positionClock::skipSilence)
                 longSilenceActive = enabled && instant && silenceSkipper.isLongSilence
@@ -856,6 +864,35 @@ class AudioRenderer internal constructor(
         }
     }
 
+    private var vocalSamples = ShortArray(0)
+
+    /** Holds back about 100 ms while karaoke is on, so the result can be shorter or longer than [data]. */
+    private fun reduceVocals(
+        data: ByteArray,
+        startSeconds: Double,
+    ): ByteArray {
+        if (!vocalReduction.update(songId, startSeconds)) return data
+        val count = data.size / 2
+        if (vocalSamples.size < count) vocalSamples = ShortArray(count)
+        for (i in 0 until count) {
+            vocalSamples[i] = ((data[2 * i].toInt() and 0xff) or (data[2 * i + 1].toInt() shl 8)).toShort()
+        }
+        val ready = vocalReduction.process(vocalSamples, count)
+        return pcmBytes(vocalReduction.output, ready)
+    }
+
+    private fun pcmBytes(
+        samples: ShortArray,
+        count: Int,
+    ): ByteArray {
+        val bytes = ByteArray(count * 2)
+        for (i in 0 until count) {
+            bytes[2 * i] = samples[i].toByte()
+            bytes[2 * i + 1] = (samples[i].toInt() shr 8).toByte()
+        }
+        return bytes
+    }
+
     private var equalizerSamples = ShortArray(0)
     private var equalizerOutput = ByteArray(0)
 
@@ -954,6 +991,7 @@ class AudioRenderer internal constructor(
             replayOutputChunkOffset = 0
             positionSpeed = playbackSpeed
             positionClock.reset(mediaMs, lineFrame, playbackSpeed)
+            vocalReduction.reset()
             silenceSkipper.reset()
             sourceFrame = mediaMs * sampleRate / 1000
             normalizedFrom = Long.MAX_VALUE
@@ -1045,6 +1083,7 @@ class AudioRenderer internal constructor(
                 tempoProcessor?.close()
                 tempoProcessor = null
                 equalizer.reset()
+                vocalReduction.reset()
                 silenceSkipper.reset()
                 line
             }
@@ -1088,10 +1127,21 @@ class AudioRenderer internal constructor(
         return drainOutput(generation, shouldContinue)
     }
 
-    /** Samples the silence skipper and tempo filter still hold at the end of a stream. */
+    /** Samples the vocal filter, silence skipper and tempo filter still hold at the end of a stream. */
     private fun takeStreamTailLocked(): List<RenderedAudioChunk> =
         buildList {
-            val tail = silenceSkipper.drain()
+            val heldSamples = vocalReduction.finish()
+            val vocalTail = pcmBytes(vocalReduction.output, heldSamples)
+            val audible =
+                if (vocalTail.isEmpty()) {
+                    vocalTail
+                } else {
+                    val (enabled, instant) = silenceSettings()
+                    val boostDb = configuration().preampDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB)
+                    // The equalizer reuses its output array for the next chunk, which can follow before this tail is written.
+                    silenceSkipper.process(equalize(vocalTail, boostDb).copyOf(), enabled, instant, positionClock::skipSilence)
+                }
+            val tail = audible + silenceSkipper.drain()
             if (tail.isNotEmpty()) {
                 tempoProcessor?.process(tail) { add(RenderedAudioChunk(it, processorSpeed)) }
                     ?: add(RenderedAudioChunk(tail, 1f))
@@ -1129,6 +1179,7 @@ class AudioRenderer internal constructor(
             streamStartFrame = writtenFrameCount
             positionSpeed = playbackSpeed
             positionClock.reset(mediaMs, streamStartFrame, playbackSpeed)
+            vocalReduction.reset()
             silenceSkipper.reset()
             // Continue at the level already heard in the splice. The ramp carries any pending volume or gain change.
             if (automixSplicer != null) {

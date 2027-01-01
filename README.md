@@ -1,3 +1,6 @@
+> [!NOTE]
+> Auxly is a modified version of [Metrolist](https://github.com/MetrolistGroup/Metrolist) by the Metrolist contributors, changed from January 2027 onward and released under the same [GPL-3.0 license](LICENSE). The text below is from Metrolist.
+
 <div style="display: flex; gap: 1rem;">
   <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Metrolist app icon" width="200" height="200" />
   <div>

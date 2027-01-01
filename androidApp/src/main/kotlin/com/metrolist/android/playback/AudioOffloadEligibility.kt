@@ -4,6 +4,7 @@ import com.metrolist.shared.equalizer.EqualizerConfiguration
 
 internal data class AudioOffloadEligibility(
     val equalizer: EqualizerConfiguration,
+    val karaoke: Boolean,
     val normalizationGain: Float,
     val skipSilence: Boolean,
     val speed: Float,
@@ -16,7 +17,7 @@ internal data class AudioOffloadEligibility(
     val canOffload: Boolean
         get() =
             audioResourceAvailable && !outputFailed &&
-                equalizer.isIdentity &&
+                equalizer.isIdentity && !karaoke &&
                 normalizationGain <= 1f &&
                 !skipSilence &&
                 speed == 1f && pitch == 1f &&

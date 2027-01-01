@@ -37,6 +37,8 @@ import com.metrolist.shared.generated.resources.live
 import com.metrolist.shared.generated.resources.playback_position_time
 import com.metrolist.shared.playback.PendingSeekPosition
 import com.metrolist.shared.playback.interpolatePlaybackPosition
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.ui.components.LiveBadge
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
@@ -228,7 +230,8 @@ internal fun PlayerProgressSlider(
                         disabledInactiveTrackColor = inactiveColor,
                     )
                 } else {
-                    val activeColor = MaterialTheme.colorScheme.primary
+                    val activeColor =
+                        if (Settings.shared.sliderStyle == SliderStyle.LENS) textBackgroundColor else MaterialTheme.colorScheme.primary
                     val inactive = activeColor.copy(alpha = activeColor.alpha * (77f / 255f))
                     SliderDefaults.colors(
                         thumbColor = activeColor,
