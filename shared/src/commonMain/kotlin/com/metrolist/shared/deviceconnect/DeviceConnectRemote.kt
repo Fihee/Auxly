@@ -58,6 +58,9 @@ class DeviceConnectRemote(
 
     /** Whether this device controls someone else's playback as a jam guest. */
     val isJamGuest: Boolean get() = isFollowing && state.value.targetId?.let { jamRoles[it] } == JamRole.HOST
+
+    /** Whether the jam's host has answered. Until then it would ignore this guest's commands. */
+    val isJamConfirmed: Boolean get() = isJamGuest && canonical?.sessionId == state.value.sessionId
     val sessionPlaying: Boolean? get() = canonical?.takeIf { it.sessionId == state.value.sessionId }?.playback?.playing
     val queueRevision: Long? get() = canonical?.queueRevision
     val trackRevision: Long? get() = canonical?.trackRevision

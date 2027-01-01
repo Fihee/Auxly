@@ -538,9 +538,9 @@ class DeviceConnectManager
                 remote.follow(hostId)
                 // The host can turn guests away for a while, for example while it plays a file that only it has.
                 withTimeoutOrNull(JAM_RETRY_DELAY.milliseconds) {
-                    combine(_state, remote.state) { state, _ -> hostId !in state.playbackPeerIds || remote.isJamGuest }.first { it }
+                    combine(_state, remote.state) { state, _ -> hostId !in state.playbackPeerIds || remote.isJamConfirmed }.first { it }
                 }
-                if (remote.isJamGuest) {
+                if (remote.isJamConfirmed) {
                     _jam.update { it.copy(connected = true) }
                     combine(_state, remote.state) { state, _ -> hostId !in state.playbackPeerIds || !remote.isJamGuest }.first { it }
                     _jam.update { it.copy(connected = false) }
