@@ -69,10 +69,14 @@ jobs:
           export ANDROID_AVD_HOME=$PWD/avd; mkdir -p $ANDROID_AVD_HOME
           echo no | $BIN/avdmanager create avd -n tv -k "$IMG" -d tv_1080p --force; $BIN/avdmanager list avd; grep -E 'lcd|hw.keyboard|dPad' $ANDROID_AVD_HOME/tv.avd/config.ini
           export PATH=$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
-          for try in 1 2 3; do
+          $SM 'system-images;android-30;android-tv;x86' > sm.log 2>&1 || tail -3 sm.log
+          echo no | $BIN/avdmanager create avd -n tv30 -k 'system-images;android-30;android-tv;x86' -d tv_1080p --force
+          # The emulator's own graphics crash on the lyrics with Android 14 and SwiftShader, so try others.
+          for try in 'tv swangle_indirect' 'tv30 swiftshader_indirect' 'tv30 swangle_indirect'; do
+            set -- $try
             echo "TRY $try"; free -m | sed -n 2p
             adb start-server
-            nohup emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader_indirect -memory 3072 -cores 3 > emu.log 2>&1 &
+            nohup emulator -avd $1 -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu $2 -memory 3072 -cores 3 > emu.log 2>&1 &
             EMU=$!
             for w in $(seq 60); do
               sleep 5; kill -0 $EMU 2> /dev/null || break

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -121,6 +122,8 @@ private val SafeVerticalPadding = 27.dp
 private val PaneGap = 40.dp
 private val CoverGap = 16.dp
 private val MinSmallCover = 96.dp
+private val TvButtonSize = 48.dp
+private val TvButtonIconSize = 26.dp
 private const val LYRICS_MODE_INFO_FRACTION = 0.4f
 
 /**
@@ -509,7 +512,9 @@ private fun LensTvInfo(
             Modifier
                 .onSizeChanged { onControlsHeightChange(it.height) }
                 .graphicsLayer { alpha = controlsAlpha() }
-                .padding(top = 8.dp),
+                .padding(top = 8.dp)
+                // Lines the first icon, not its invisible circle, up with the text above.
+                .offset(x = (TvButtonIconSize - TvButtonSize) / 2),
         ) {
             if (canControlPlayback) {
                 Row(
@@ -641,7 +646,7 @@ private fun LensTvInfo(
                 color = color.copy(alpha = color.alpha * 0.72f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp).heightIn(min = 20.dp),
+                modifier = Modifier.padding(start = (TvButtonSize - TvButtonIconSize) / 2, top = 8.dp).heightIn(min = 20.dp),
             )
         }
     }
@@ -659,8 +664,8 @@ private fun LensTvButton(
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
     loading: Boolean = false,
-    size: Dp = 48.dp,
-    iconSize: Dp = 26.dp,
+    size: Dp = TvButtonSize,
+    iconSize: Dp = TvButtonIconSize,
     onLongClick: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }

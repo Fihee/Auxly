@@ -2,7 +2,7 @@
 # Temporary: drives the app on a virtual TV with remote keys only.
 adb() { timeout 60 $(type -P adb) "$@"; }
 P=com.metrolist.music.debug
-mkdir -p shots
+rm -rf shots; mkdir -p shots
 n=0
 focus() {
   adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o '<node[^>]*focused="true"[^>]*>' | grep -v 'package=""' |
@@ -21,8 +21,6 @@ adb shell "cat /data/local/tmp/ob.xml | run-as $P sh -c 'cat > shared_prefs/metr
 adb logcat -c
 adb shell monkey -p $P -c android.intent.category.LEANBACK_LAUNCHER 1 | tail -1
 sleep 30; shot home "$(focus)"
-key DPAD_DOWN DPAD_DOWN; sleep 2; shot home-down "$(focus)"
-key DPAD_LEFT DPAD_LEFT DPAD_LEFT; sleep 1; shot home-rail "$(focus)"
 adb shell am start -a android.intent.action.VIEW -d "https://music.youtube.com/watch?v=dQw4w9WgXcQ" $P
 sleep 30; shot after-open "$(focus)"; state
 # The mini player sits at the bottom. Reach it with Down when the big player did not open.
