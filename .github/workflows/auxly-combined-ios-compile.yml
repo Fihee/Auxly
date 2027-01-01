@@ -1,0 +1,41 @@
+name: Auxly combined iPhone code check
+
+# Temporary: compiles the shared iPhone code on the more available macOS 26 runners while the build waits for Xcode 27.
+on:
+  push:
+    branches: [claude/project-thread-ii30sf]
+    paths: ['.github/workflows/auxly-combined-ios-compile.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: Compile shared iPhone code
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      GRADLE_OPTS: >-
+        -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8"
+      ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare CI Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: auxly-ios-compile
+          persist-configuration-cache: 'false'
+
+      # Read the step's outcome in the log: a failure here sends no email.
+      - name: Compile shared iPhone code
+        id: compile
+        continue-on-error: true
+        run: ./gradlew :shared:compileKotlinIosArm64 --no-configuration-cache
+
+      - name: Report
+        run: echo "compile outcome ${{ steps.compile.outcome }}"
