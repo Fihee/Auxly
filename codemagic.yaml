@@ -1,0 +1,59 @@
+# Builds the iPhone app on Codemagic when GitHub has no free Mac.
+# There is no triggering section, so builds start only by hand and save the free minutes.
+workflows:
+  iphone-ipa:
+    name: iPhone IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      # iosApp needs the iOS 27.1 SDK or later. The last successful GitHub build used Xcode 27.3.
+      xcode: 27.3
+      vars:
+        JDK_DIR: /tmp/jdk-25
+        SENTRY_IGNORE_ERRORS: "true"
+    scripts:
+      - name: Check the iOS SDK
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          [[ "$(printf '27.1\n%s\n' "$sdk" | sort -V | head -1)" == 27.1 ]] || {
+            echo "The iOS 27.1 SDK or later is required, found $sdk" >&2
+            exit 1
+          }
+
+      - name: Get submodules
+        script: git submodule update --init --recursive
+
+      # Codemagic has no JDK 25. Keep the archive in step with .github/actions/setup-jdk/action.yml.
+      - name: Install JDK 25
+        script: |
+          set -euo pipefail
+          archive=/tmp/jdk-25.tar.gz
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_aarch64_mac_hotspot_25.0.5.1_2.tar.gz"
+          echo "248353ea41be39d5d2c1c67c7ce0ae4d1668966aacd0c5308464bc1be42f677b  $archive" | shasum -a 256 -c -
+          mkdir -p "$JDK_DIR"
+          tar -xzf "$archive" -C "$JDK_DIR" --strip-components 1
+          "$JDK_DIR/Contents/Home/bin/java" -version
+
+      - name: Compile iOS release framework
+        script: |
+          set -euo pipefail
+          export JAVA_HOME="$JDK_DIR/Contents/Home"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          # The free M2 machine has 8 GB of memory.
+          export GRADLE_OPTS='-Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8"'
+          CONFIGURATION=Release ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
+
+      # SideStore signs the app again on the phone, so no Apple account is needed here.
+      - name: Build iOS IPA
+        script: |
+          set -euo pipefail
+          export JAVA_HOME="$JDK_DIR/Contents/Home"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          # The free M2 machine has 8 GB of memory.
+          export GRADLE_OPTS='-Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8"'
+          ./scripts/build_ios.sh --ipa
+    artifacts:
+      - dist/Metrolist.ipa
