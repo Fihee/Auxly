@@ -666,8 +666,15 @@ internal fun TabletPlayerContent(
                                             text = vintagePlayerControlsText(),
                                             buttonSize = if (compactHeight || narrowTransport) 56.dp else 88.dp,
                                             iconSize = if (compactHeight || narrowTransport) 42.dp else 68.dp,
-                                            playButtonSize = primaryControlSize,
-                                            playIconSize = if (compactHeight) 48.dp else 84.dp,
+                                            playButtonSize =
+                                                if (narrowTransport &&
+                                                    !compactWidth
+                                                ) {
+                                                    minOf(primaryControlSize, 64.dp)
+                                                } else {
+                                                    primaryControlSize
+                                                },
+                                            playIconSize = if (compactHeight || (narrowTransport && !compactWidth)) 48.dp else 84.dp,
                                             spacing = if (narrowTransport) 8.dp else 40.dp,
                                             isPlaying = isPlaying,
                                             isLoading = isPlaybackLoading && LocalPlayerContentActive.current,
