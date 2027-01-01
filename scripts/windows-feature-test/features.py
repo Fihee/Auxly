@@ -91,7 +91,7 @@ if PART == "player":
         quiet = sound(2)
         app.key("SPACE", 2)
         loud = sound(2)
-        check(quiet["db"] < -75 and loud["db"] > -60, f"paused {quiet['db']} dB, playing {loud['db']} dB")
+        check(quiet["silent"] > 0.95 and loud["db"] > -60, f"paused {quiet['db']} dB, playing {loud['db']} dB")
         return f"paused {quiet['db']} dB, playing {loud['db']} dB"
 
     @step("f43 full player opens")
@@ -131,12 +131,17 @@ if PART == "player":
 
     @step("f16 shuffle and repeat buttons")
     def _():
-        app.click("Shuffle", exact=False)
-        print(app.find("Shuffle", exact=False))
-        app.click("Repeat", exact=False)
-        print(app.find("Repeat", exact=False))
+        here = dict(exact=False, pick=lambda n: n.y > 500 and n.x < 1200 and n.w == 48)
+        app.click("Shuffle", **here)
+        on = app.find("Shuffle", **here)
+        app.click("Repeat", **here)
+        again = app.find("Repeat", **here)
+        print(on, again)
         shot("shuffle-repeat", width=900)
-        app.click("Shuffle", exact=False)
+        app.click("Shuffle", **here)
+        off = app.find("Shuffle", **here)
+        check("selected" in on.states and "selected" not in off.states, f"{on} {off}")
+        check("selected" in again.states, str(again))
 
     @step("f39 next and previous song")
     def _():
@@ -165,12 +170,18 @@ if PART == "player":
         app.click("Equalizer")
         time.sleep(2)
         shot("equalizer")
-        app.dump(None, 120)
-        app.key("ESCAPE", 1.5)
+        app.click("MetroEQ")
+        time.sleep(3)
+        shot("metroeq")
+        app.dump(None, 200)
+        app.key("ESCAPE", 1)
+        app.key("ESCAPE", 1)
+        if not app.find("Equalizer"):
+            app.key("T", 2)
 
     @step("f34 song menu and sleep timer")
     def _():
-        app.click("More options", exact=False)
+        app.click("More options", pick=lambda n: n.x < 1100 and n.y > 450)
         time.sleep(1)
         shot("menu")
         app.dump(None, 120)
@@ -180,10 +191,16 @@ if PART == "player":
         app.dump(None, 60)
         app.key("ESCAPE", 1)
 
+    app.key("ESCAPE", 1)
+    shot("after-sleep", width=700)
+    if PART == "player" and app.find("Queue", role="label"):
+        app.key("Q", 1)
     for w, h in ((1900, 1030), (1100, 700), (800, 900), (640, 600)):
         @step(f"f43 player at {w}x{h}")
         def _(w=w, h=h):
             size(w, h)
+            if not app.find("Equalizer"):
+                app.key("T", 2)
             shot(f"size-{w}x{h}", (0, 0, w, h), 760)
             return str(app.windows()[main_window()])
     size(1600, 900)
@@ -191,6 +208,13 @@ if PART == "player":
     shot("after-close", width=800)
 
 if PART == "lyrics":
+    def mic():
+        """The mic over the lyrics in front, not the one in the closed side panel."""
+        n = app.find("Karaoke", pick=lambda n: n.y < 800)
+        check(n, "no singer's mic over the lyrics")
+        app.call("click", *n.center)
+        time.sleep(1)
+
     @step("f44 lyrics panel in the full player")
     def _():
         app.key("0", 1)
@@ -222,10 +246,10 @@ if PART == "lyrics":
     @step("f44 karaoke removes the voice")
     def _():
         before = heard()
-        app.click("Karaoke")
+        mic()
         time.sleep(1)
         shot("karaoke-on")
-        levels = app.find("Vocal level", exact=False)
+        levels = app.find("Vocal level", exact=False, wait=4)
         print(levels)
         check(levels, "no vocal level bar")
         x, y0, y1 = levels.center[0], levels.y + 4, levels.y + levels.h - 3
@@ -250,22 +274,22 @@ if PART == "lyrics":
 
     @step("f02 sound keeps going when karaoke turns on")
     def _():
-        app.click("Karaoke")
+        mic()
         time.sleep(1)
         app.key("4", 2)
-        app.click("Karaoke")
+        mic()
         d = sound(6)
         check(d["silent"] < 0.05, f"gaps {d}")
         return str(d)
 
     @step("f23 romanization and lyrics of a Korean song")
     def _():
-        app.click("Karaoke")
-        for _ in range(3):
-            if app.find(KOREAN["title"], exact=False, pick=lambda n: n.x < 800):
-                break
-            app.click("Next")
-            time.sleep(4)
+        mic()
+        app.key("ESCAPE", 2)
+        app.click("Downloaded", role="label", pick=lambda n: n.w > 400 and 270 < n.y < 280)
+        app.key("T", 3)
+        if not app.find("Karaoke", pick=lambda n: n.y < 800):
+            app.key("L", 2)
         time.sleep(10)
         app.key("3", 3)
         shot("korean")
@@ -276,21 +300,50 @@ if PART == "lyrics":
         shot("settings-romanization")
         app.dump(None, 60)
         app.click("Show romanization", exact=False)
-        time.sleep(1.5)
-        shot("romanization-page")
-        app.dump(None, 90)
+        time.sleep(1)
+        app.click("Show romanization", exact=False, last=True, pick=lambda n: n.x > 480)
+        time.sleep(1)
+        shot("romanization-page", width=800)
+        app.key("ESCAPE", 1)
+        if app.find("Search settings", exact=False) or app.find("Syllable romanization", exact=False):
+            app.key("ESCAPE", 1)
+        time.sleep(8)
+        app.key("3", 3)
+        shot("romanized")
 
     @step("f12 light and dark")
     def _():
-        app.key("ESCAPE", 1)
-        app.key("ESCAPE", 1)
-        shot("before-theme")
+        app.key("ESCAPE", 2)
+        shot("before-theme", width=700)
         app.key("CONTROL+COMMA", 2)
+        if not app.find("Theme mode", exact=False):
+            app.click("Appearance", exact=False, last=True)
         for mode in ("Dark", "Light"):
             app.click("Theme mode", exact=False)
             app.click(mode, last=True)
             time.sleep(1.5)
             shot("theme-" + mode)
+        app.key("ESCAPE", 1)
+
+    @step("f21 lyrics and music without internet")
+    def _():
+        subprocess.run(["powershell", "-NoProfile", "-Command",
+                        "New-NetFirewallRule -DisplayName auxly-offline -Direction Outbound -Action Block -Program '" + command[0] + "'"], check=True, capture_output=True)
+        time.sleep(4)
+        app.click("Library")
+        time.sleep(2)
+        shot("offline-library", width=800)
+        app.click("Downloaded", role="label", pick=lambda n: n.w > 400 and 400 < n.y < 420)
+        time.sleep(4)
+        d = sound(3)
+        app.key("T", 3)
+        if not app.find("Karaoke", pick=lambda n: n.y < 800):
+            app.key("L", 2)
+        time.sleep(3)
+        app.key("3", 3)
+        shot("offline-lyrics")
+        check(d["db"] > -60, f"no sound offline {d}")
+        return f"sound {d['db']} dB"
 
 if PART == "jam":
     @step("f44 start a jam from the people button")
@@ -366,7 +419,7 @@ if PART == "jam":
         guest.click("Play", last=True)
         time.sleep(2.5)
         again = sound(2)
-        check(paused["db"] < -75 and again["db"] > -60, f"{before['db']} -> {paused['db']} -> {again['db']}")
+        check(paused["silent"] > 0.95 and again["db"] > -60, f"{before['db']} -> {paused['db']} -> {again['db']}")
         return f"{before['db']} -> {paused['db']} -> {again['db']} dB"
 
     @step("f25 guest adds a song")
@@ -447,7 +500,7 @@ if PART == "mini":
         app.click("Play", window=name())
         time.sleep(2)
         loud = sound(2)
-        check(quiet["db"] < -75 and loud["db"] > -60, f"{quiet} {loud}")
+        check(quiet["silent"] > 0.95 and loud["db"] > -60, f"{quiet} {loud}")
         return f"paused {quiet['db']} dB, playing {loud['db']} dB"
 
     @step("f40 opacity setting fades the mini player")
@@ -489,7 +542,11 @@ if PART == "mini":
         app.call("move", m["x"] + 60, m["y"] + 40)
         time.sleep(1)
         app.click("Enter focus mode", window=name())
-        time.sleep(2)
+        time.sleep(1)
+        m = mini()
+        app.call("move", m["x"] + 50, m["y"] + 90)
+        app.call("move", m["x"] + 60, m["y"] + 100)
+        time.sleep(1.5)
         shot("mini-focus")
         app.click("Exit focus mode", window=name())
         time.sleep(1)

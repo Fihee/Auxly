@@ -68,6 +68,13 @@ jobs:
           Start-Sleep 5
           Restart-Service audiosrv -Force
           Start-Sleep 3
+          # Auxly skips Hyper-V adapters, and this computer has no other. Give it a plain one for the jam.
+          choco install devcon.portable -y --no-progress | Select-Object -Last 2
+          & (Get-Command devcon64.exe, devcon.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source install "$env:WINDIR\inf\netloop.inf" *MSLOOP
+          Start-Sleep 4
+          $lan = Get-NetAdapter | Where-Object InterfaceDescription -like "*KM-TEST*"
+          New-NetIPAddress -InterfaceIndex $lan.ifIndex -IPAddress 192.168.77.1 -PrefixLength 24 | Out-Null
+          Get-NetAdapter | Select-Object Name, InterfaceDescription, Status
           Get-CimInstance Win32_SoundDevice | Select-Object Name, Status
 
       - name: Run the test
