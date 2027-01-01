@@ -1813,8 +1813,8 @@ fun PlayerScreen(
             val hasSleepTimerButton =
                 when {
                     isFullscreen -> true
+                    playerType == PlayerType.LENS && !isTv -> false
                     useLandscapeLayout -> !landscapeLyricsExpanded
-                    playerType == PlayerType.LENS -> false
                     else -> !playerActionsAtBottom && !canvasMinimalUi && !(uiState.isLyricsVisible && uiState.isLyricsExpanded)
                 }
             LaunchedEffect(useLandscapeLayout, canExpandLandscapeLyrics, uiState.isLyricsExpanded) {
@@ -2317,13 +2317,15 @@ fun PlayerScreen(
                                     isVideoModeActive = isVideoModeActive,
                                     isVideoModeResolving = isVideoModeResolving,
                                     onShowCanvas = onShowCanvas,
+                                    lensVolume = lensVolume,
+                                    lensBottomRow = lensBottomRow,
                                 )
                             } else {
                                 LandscapePlayerContent(
                                     viewModel = viewModel,
                                     artworkOverlay = artworkOverlay,
                                     onToggleFullscreen = onToggleFullscreen,
-                                    adaptControlsToWidth = useTwoPanesOnLargePortrait,
+                                    adaptControlsToWidth = useTwoPanesOnLargePortrait || (playerType == PlayerType.LENS && !isTv),
                                     canExpandLyrics = canExpandLandscapeLyrics,
                                     showLyricsOffsetEditor = showLyricsOffsetEditor,
                                     onLyricsOffsetChange = { offset -> currentSong?.let { viewModel.setLyricsOffset(it.id, offset) } },

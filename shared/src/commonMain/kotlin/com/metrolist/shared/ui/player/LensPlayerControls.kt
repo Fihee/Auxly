@@ -81,6 +81,9 @@ internal val PlayerType.previousIcon: ImageVector
 internal val PlayerType.nextIcon: ImageVector
     get() = if (this == PlayerType.LENS) MetrolistIcons.Rounded.FastForward else MetrolistIcons.Rounded.SkipNext
 
+/** The volume bar with the space above it. */
+internal val LensVolumeHeight = 72.dp
+
 /** Changes the volume of the device the music plays on. */
 @Composable
 internal fun LensVolume(
