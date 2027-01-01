@@ -82,7 +82,7 @@ class LensRenderTest {
                                 )
                                 LensVolume(0.45f, { volume = it }, true, Color.White, Modifier.padding(top = 8.dp))
                             }
-                            LensBottomRow(true, {}, {}, {}, false, {}, {}, Color.White, PaddingValues(24.dp, 12.dp, 24.dp, 8.dp))
+                            LensBottomRow(true, {}, {}, {}, false, {}, {}, Color.White, PaddingValues(24.dp, 12.dp, 24.dp, 24.dp))
                         }
                     }
                 }
