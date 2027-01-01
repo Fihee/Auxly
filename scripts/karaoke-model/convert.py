@@ -8,6 +8,7 @@ import hashlib
 import pathlib
 import shutil
 import sys
+import tempfile
 
 import coremltools as ct
 import numpy as np
@@ -182,10 +183,14 @@ def main():
     songs = [spectrum(path) for path in sorted(pathlib.Path(sys.argv[3]).glob("*.raw"))]
     if hashlib.sha256(source.read_bytes()).hexdigest() != SHA256:
         raise SystemExit(f"{source} is not the expected model")
-    package = root / "iosMain/composeResources/files/karaoke/vocals.mlpackage"
-    shutil.rmtree(package, ignore_errors=True)
+    resources = root / "iosMain/composeResources/files/karaoke"
     model = crop(onnx.load(source), songs)
-    core_ml(model).save(str(package))
+    with tempfile.TemporaryDirectory() as folder:
+        package = pathlib.Path(folder) / "vocals.mlpackage"
+        core_ml(model).save(str(package))
+        # The app puts the files back in their folders. See CoreMlVocalModel.kt.
+        for file in ("Manifest.json", "Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin"):
+            shutil.copy(package / file, resources)
     eight_bit(model, songs, root / "jvmSharedMain/resources/karaoke/vocals.onnx")
 
 
