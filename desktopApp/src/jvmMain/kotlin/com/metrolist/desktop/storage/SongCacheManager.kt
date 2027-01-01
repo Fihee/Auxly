@@ -12,6 +12,7 @@ import com.metrolist.shared.db.upsertHistorySong
 import com.metrolist.shared.db.withDatabaseTransaction
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.unknown_artist
+import com.metrolist.shared.karaoke.SavedVocalMasks
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.CollectionMeta
 import com.metrolist.shared.model.SongItem
@@ -366,7 +367,7 @@ object SongCacheManager {
         return entry.toPlaybackResource(storedAudioReportingSong(song, database))
     }
 
-    fun getCacheSizeBytes(): Long = _cacheSizeBytes.value + AutomixCache.size(cacheRoot)
+    fun getCacheSizeBytes(): Long = _cacheSizeBytes.value + AutomixCache.size(cacheRoot) + SavedVocalMasks(cacheRoot).size()
 
     fun getCacheSizeMB(): Long = getCacheSizeBytes() / (1024 * 1024)
 
@@ -789,6 +790,7 @@ object SongCacheManager {
 
     fun clearCache() {
         val mixCleared = AutomixCache.clear(cacheRoot)
+        val karaokeCleared = SavedVocalMasks(cacheRoot).clear()
         synchronized(indexLock) {
             DirectPlaybackCache.clear(playbackCaptureDirectory())
             jobs.values.forEach { it.cancel() }
@@ -796,6 +798,7 @@ object SongCacheManager {
             removeSongsFromCache(_cachedSongs.value.mapTo(mutableSetOf()) { it.songId })
         }
         if (!mixCleared) throw IOException("Could not delete the Mix audio cache")
+        if (!karaokeCleared) throw IOException("Could not delete the karaoke cache")
     }
 
     private fun reserveCacheBytes(

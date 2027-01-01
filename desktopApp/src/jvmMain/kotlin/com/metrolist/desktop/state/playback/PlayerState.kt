@@ -58,6 +58,7 @@ import com.metrolist.shared.generated.resources.playback_error_track_unavailable
 import com.metrolist.shared.generated.resources.playback_error_unable_to_play_link
 import com.metrolist.shared.generated.resources.song_mix_title
 import com.metrolist.shared.generated.resources.sponsorblock_skipped
+import com.metrolist.shared.karaoke.SavedVocalMasks
 import com.metrolist.shared.karaoke.startKaraokeSeparation
 import com.metrolist.shared.model.AlbumTiny
 import com.metrolist.shared.model.ArtistTiny
@@ -1563,6 +1564,7 @@ object PlayerState {
         startKaraokeSeparation(
             scope,
             queue.state,
+            SavedVocalMasks(File(XdgUtils.getXdgCacheHome(), "metrolist")),
             positionMs = { withContext(Dispatchers.Main) { currentMediaPositionMs() } },
         ) { song -> MixingAnalysis.previewSource(song)?.let { MixFile(it.path) } }
         scope.launch { playbackUiVisible.collect(DiscordRpcManager::setForeground) }

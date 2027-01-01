@@ -43,7 +43,7 @@ import platform.posix.memcpy
 private const val MODEL_RESOURCE = "files/karaoke/vocals.mlpackage"
 
 // Change it with the model, so a phone does not keep the old one.
-private const val COMPILED_MODEL = "karaoke-vocals-1.mlmodelc"
+private const val COMPILED_MODEL = "karaoke-vocals-2.mlmodelc"
 
 /** Null when Core ML refuses the model. Karaoke then keeps its simpler filter. */
 internal fun openVocalModel(): VocalModel? =

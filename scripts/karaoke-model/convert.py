@@ -1,6 +1,7 @@
-"""Converts UVR_MDXNET_9482.onnx into the files the app ships. Usage: convert.py <model.onnx> <shared/src>
+"""Converts UVR_MDXNET_9482.onnx into the files the app ships. Usage: convert.py <model.onnx> <shared/src> <songs>
 
-Needs onnx, numpy and coremltools. See docs/karaoke-model.md.
+<songs> is a folder of *.raw song excerpts of 4 seconds or more, 16-bit stereo at 44.1 kHz. Different ones change the
+result a little. Needs onnx, onnxruntime, numpy and coremltools. See docs/karaoke-model.md.
 """
 
 import hashlib
@@ -11,42 +12,112 @@ import sys
 import coremltools as ct
 import numpy as np
 import onnx
+import onnxruntime as ort
 from coremltools.converters.mil import Builder as mb
-from onnx import TensorProto, helper, numpy_helper
+from onnx import helper, numpy_helper
+from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_static
+from onnxruntime.quantization.shape_inference import quant_pre_process
 
 SHA256 = "9d78f8566fa8198065214ab628be1de966a500c57786695aa4b13e2b27a7727d"
 FRAMES = 128
+TRAINED_BINS = 2048
+BINS = 896
+EIGHT_BIT_TYPES = ["Conv", "ConvTranspose", "MatMul"]
+
+# The first and last layers, which hold the full detail of the song.
+FLOAT_LAYERS = ["0", "3", "5", "7", "163", "165", "167", "177"]
 
 
-def half_precision(model):
-    """Stores the weights in 16 bits. ONNX Runtime turns them back into 32 bits when it loads the model."""
+def spectrum(path):
+    """The model's input for 2.9 seconds of a 16-bit stereo 44.1 kHz file without a header, from its second second."""
+    hop, transform = 1024, 6144
+    samples = np.fromfile(path, "<i2", 2 * (44100 + 127 * hop)).reshape(-1, 2)[44100:].astype(np.float32) / 32768
+    samples = np.pad(samples, ((transform // 2, transform // 2), (0, 0)), "reflect")
+    window = np.hanning(transform + 1)[:-1]
+    frames = np.stack([samples[i * hop : i * hop + transform] * window[:, None] for i in range(FRAMES)])
+    bins = np.fft.rfft(frames, axis=1)[:, : TRAINED_BINS]
+    bins[:, :3] = 0
+    parts = [bins[..., 0].real, bins[..., 0].imag, bins[..., 1].real, bins[..., 1].imag]
+    return np.stack(parts).transpose(0, 2, 1)[None].astype(np.float32)
+
+
+def crop(model, songs):
+    """Keeps the lowest BINS of the frequencies, which halves the work.
+
+    The layers that mix all frequencies lose their upper inputs. The average of what those held takes their place.
+    """
     graph = model.graph
+    weights = {i.name: numpy_helper.to_array(i) for i in graph.initializer}
     for value in (graph.input[0], graph.output[0]):
-        dims = value.type.tensor_type.shape.dim
-        dims[0].Clear()
-        dims[0].dim_value = 1
-        dims[3].Clear()
-        dims[3].dim_param = "frames"
-    weights, casts = [], []
-    for weight in graph.initializer:
-        array = numpy_helper.to_array(weight)
-        if array.dtype == np.float32 and array.size > 64:
-            weights.append(numpy_helper.from_array(array.astype(np.float16), weight.name + "_half"))
-            casts.append(helper.make_node("Cast", [weight.name + "_half"], [weight.name], to=TensorProto.FLOAT))
-        else:
-            weights.append(weight)
-    nodes = casts + list(graph.node)
+        for dim, size in zip(value.type.tensor_type.shape.dim, (1, 4, TRAINED_BINS, FRAMES)):
+            dim.Clear()
+            dim.dim_value = size
+    mixing = [node for node in graph.node if node.op_type == "MatMul"]
+    probe = onnx.ModelProto.FromString(model.SerializeToString())
+    probe.graph.output.extend(helper.make_empty_tensor_value_info(node.input[0]) for node in mixing)
+    session = ort.InferenceSession(probe.SerializeToString())
+    average = [0] * len(mixing)
+    for song in songs:
+        for i, value in enumerate(session.run([node.input[0] for node in mixing], {"input": song})):
+            average[i] += value.mean((0, 2)) / len(songs)
+    nodes = []
+    for node in graph.node:
+        nodes.append(node)
+        if node.op_type != "MatMul":
+            continue
+        weight = weights[node.input[1]]
+        inputs, outputs = weight.shape
+        if inputs < outputs:
+            weights[node.input[1]] = weight[:, : outputs * BINS // TRAINED_BINS]
+            continue
+        kept = inputs * BINS // TRAINED_BINS
+        weights[node.input[1]] = weight[:kept]
+        offset, output = node.input[1] + "_offset", node.output[0]
+        weights[offset] = (average[mixing.index(node)][:, kept:] @ weight[kept:])[None, :, None].astype(np.float32)
+        node.output[0] = output + "_heard"
+        nodes.append(helper.make_node("Add", [output + "_heard", offset], [output], name=node.name + "_offset"))
     del graph.initializer[:], graph.node[:], graph.value_info[:]
-    graph.initializer.extend(weights)
     graph.node.extend(nodes)
+    graph.initializer.extend(numpy_helper.from_array(np.ascontiguousarray(w), name) for name, w in weights.items())
+    for value in (graph.input[0], graph.output[0]):
+        value.type.tensor_type.shape.dim[2].dim_value = BINS
     onnx.checker.check_model(model)
     return model
+
+
+def eight_bit(model, songs, target):
+    """Stores the weights and runs most layers in 8 bits. The layers in FLOAT_LAYERS would lose too much."""
+    prepared = str(target) + ".tmp"
+    onnx.save(model, prepared)
+    quant_pre_process(prepared, prepared, skip_symbolic_shape=True)
+    graph = onnx.load(prepared).graph
+    layers = {node.name.split("_")[-1]: node.name for node in graph.node if node.op_type in EIGHT_BIT_TYPES}
+
+    class Songs(CalibrationDataReader):
+        remaining = iter(songs)
+
+        def get_next(self):
+            song = next(self.remaining, None)
+            return None if song is None else {"input": song[:, :, :BINS]}
+
+    quantize_static(
+        prepared,
+        str(target),
+        Songs(),
+        quant_format=QuantFormat.QDQ,
+        per_channel=True,
+        activation_type=QuantType.QUInt8,
+        weight_type=QuantType.QInt8,
+        nodes_to_exclude=[layers[number] for number in FLOAT_LAYERS],
+        op_types_to_quantize=EIGHT_BIT_TYPES,
+    )
+    pathlib.Path(prepared).unlink()
 
 
 def core_ml(model):
     weights = {i.name: numpy_helper.to_array(i).astype(np.float32) for i in model.graph.initializer}
 
-    @mb.program(input_specs=[mb.TensorSpec(shape=(1, 4, 2048, FRAMES))], opset_version=ct.target.iOS15)
+    @mb.program(input_specs=[mb.TensorSpec(shape=(1, 4, BINS, FRAMES))], opset_version=ct.target.iOS15)
     def program(input):
         values = {"input": input}
         for node in model.graph.node:
@@ -84,7 +155,8 @@ def core_ml(model):
             elif node.op_type == "Transpose":
                 y = mb.transpose(x=x, perm=attributes["perm"])
             elif node.op_type == "Add":
-                y = mb.add(x=x, y=values[node.input[1]])
+                other = node.input[1]
+                y = mb.add(x=x, y=weights[other] if other in weights else values[other])
             elif node.op_type == "Mul":
                 y = mb.mul(x=x, y=values[node.input[1]])
             else:
@@ -107,12 +179,14 @@ def core_ml(model):
 
 def main():
     source, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+    songs = [spectrum(path) for path in sorted(pathlib.Path(sys.argv[3]).glob("*.raw"))]
     if hashlib.sha256(source.read_bytes()).hexdigest() != SHA256:
         raise SystemExit(f"{source} is not the expected model")
     package = root / "iosMain/composeResources/files/karaoke/vocals.mlpackage"
     shutil.rmtree(package, ignore_errors=True)
-    core_ml(onnx.load(source)).save(str(package))
-    onnx.save(half_precision(onnx.load(source)), root / "jvmSharedMain/resources/karaoke/vocals.onnx")
+    model = crop(onnx.load(source), songs)
+    core_ml(model).save(str(package))
+    eight_bit(model, songs, root / "jvmSharedMain/resources/karaoke/vocals.onnx")
 
 
 if __name__ == "__main__":
