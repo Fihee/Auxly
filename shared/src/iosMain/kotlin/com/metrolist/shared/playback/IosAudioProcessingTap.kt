@@ -6,6 +6,7 @@ import com.metrolist.shared.equalizer.EqualizerProfiles
 import com.metrolist.shared.equalizer.MAX_AUDIO_BOOST_DB
 import com.metrolist.shared.equalizer.MIN_AUDIO_PREAMP_DB
 import com.metrolist.shared.equalizer.ParametricEqualizer
+import com.metrolist.shared.karaoke.Karaoke
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
@@ -75,6 +76,15 @@ internal class IosAudioTapState(
                 configuration = it
             }
         }
+
+    @Volatile private var vocalReduction = Karaoke.reduction
+    private val vocalReductionJob =
+        scope.launch {
+            snapshotFlow { Karaoke.reduction }.collect {
+                vocalReduction = it
+            }
+        }
+    var vocalFilter: IosVocalFilter? = null
     private val pitchUnitLock = SynchronizedObject()
     private var prepared = false
     private var preparedGeneration = 0L
@@ -106,6 +116,22 @@ internal class IosAudioTapState(
 
     fun currentConfiguration() = configuration
 
+    /** Reads the song for the tap, with the voice lowered while karaoke is on. */
+    fun readSource(
+        tap: MTAudioProcessingTapRef?,
+        frames: Int,
+        buffers: CPointer<AudioBufferList>,
+        framesOut: CPointer<CMItemCountVar>,
+        flagsOut: CPointer<MTAudioProcessingTapFlagsVar>,
+    ): Int {
+        val filter = vocalFilter
+        return if (filter != null && filter.update(vocalReduction)) {
+            filter.read(tap, frames, buffers, framesOut, flagsOut)
+        } else {
+            MTAudioProcessingTapGetSourceAudio(tap, frames.toLong(), buffers, flagsOut, null, framesOut)
+        }
+    }
+
     fun preparePitchUnit(
         tap: MTAudioProcessingTapRef?,
         processingFormat: CPointer<AudioStreamBasicDescription>,
@@ -132,7 +158,7 @@ internal class IosAudioTapState(
         if (createNow) {
             val created =
                 IosPitchAudioUnit.create(processingFormat, frames) { count, buffers, framesOut, flagsOut ->
-                    MTAudioProcessingTapGetSourceAudio(tap, count.toLong(), buffers, flagsOut, null, framesOut)
+                    readSource(tap, count, buffers, framesOut, flagsOut)
                 }
             var published = false
             var updateAvailability = false
@@ -182,7 +208,7 @@ internal class IosAudioTapState(
                                 format.mChannelsPerFrame = channels
                                 format.mFormatFlags = flags
                                 IosPitchAudioUnit.create(format.ptr, frames) { count, buffers, framesOut, flagsOut ->
-                                    MTAudioProcessingTapGetSourceAudio(tap, count.toLong(), buffers, flagsOut, null, framesOut)
+                                    readSource(tap, count, buffers, framesOut, flagsOut)
                                 }
                             }
                         synchronized(pitchUnitLock) {
@@ -241,6 +267,9 @@ internal class IosAudioTapState(
 
     fun close() {
         configurationJob.cancel()
+        vocalReductionJob.cancel()
+        vocalFilter?.close()
+        vocalFilter = null
         pitchJob.cancel()
         releasePitchUnit()
     }
@@ -363,6 +392,8 @@ private fun prepareIosAudioTap(
     state.supportsFloat32 = format.mBitsPerChannel == 32u && format.mFormatFlags and kAudioFormatFlagIsFloat != 0u
     state.samples = FloatArray(frames * channels)
     state.equalizer = ParametricEqualizer(state.sampleRate, channels, frames)
+    state.vocalFilter?.close()
+    state.vocalFilter = if (state.supportsFloat32 && channels == 2) IosVocalFilter(format, frames) else null
     val details =
         mapOf(
             "tapSampleRate" to format.mSampleRate.toString(),
@@ -384,6 +415,8 @@ private fun unprepareIosAudioTap(tap: MTAudioProcessingTapRef?) {
     val state = audioTapState(tap) ?: return
     state.releasePitchUnit()
     state.pitchAvailable.value = false
+    state.vocalFilter?.close()
+    state.vocalFilter = null
     state.sampleRate = 0
     state.channelCount = 0
     state.maxFrames = 0
@@ -406,6 +439,7 @@ private fun processIosAudioTap(
     val state = audioTapState(tap) ?: return
     val pitchUnit = if (state.pitchUnitFailed) null else state.pitchUnit
     val pitch = state.pitch.value
+    if (processingFlags and kMTAudioProcessingTapFlag_StartOfStream != 0u) state.vocalFilter?.reset()
     val status: OSStatus =
         if (pitchUnit != null) {
             val resetStatus = if (pitch != 1f && processingFlags and kMTAudioProcessingTapFlag_StartOfStream != 0u) pitchUnit.reset() else 0
@@ -417,7 +451,7 @@ private fun processIosAudioTap(
                 pitchUnit.render(numberFrames.toInt(), buffers, pitch, framesOut, sourceFlags)
             }
         } else {
-            MTAudioProcessingTapGetSourceAudio(tap, numberFrames, buffers, sourceFlags, null, framesOut)
+            state.readSource(tap, numberFrames.toInt(), buffers, framesOut, sourceFlags)
         }
     if (status != 0) {
         if (pitchUnit != null) {

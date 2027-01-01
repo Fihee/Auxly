@@ -6258,6 +6258,13 @@
     <string name="settings_player_control_summary">Show this control in the expanded player</string>
     <string name="settings_mini_player_progress_summary">Show playback progress around the mini player's artwork</string>
     <string name="settings_normalization_summary">Balance volume between songs to avoid large changes</string>
+    <!-- Translators: Switch that lowers the singer's voice so the listener can sing along. -->
+    <string name="karaoke">Karaoke</string>
+    <string name="karaoke_desc">Lower the singer\u0027s voice in stereo songs. Turns off when the app closes</string>
+    <!-- Translators: Slider for how loud the singer's voice stays while karaoke is on. -->
+    <string name="karaoke_vocal_level">Vocal level</string>
+    <!-- Translators: Value of the karaoke vocal level slider. %1$d is the percentage; %2$s is the percent symbol. -->
+    <string name="karaoke_vocal_level_value">%1$d%2$s</string>
     <string name="settings_loudness_target_summary">Set the target loudness when audio normalization is on</string>
     <string name="settings_stop_on_close_summary">Stop playback when Metrolist is swiped out of recent apps. On Android TV, playback also pauses when you leave the app.</string>
     <string name="settings_screen_awake_summary">Choose whether the player or lyrics keep the display awake</string>

@@ -228,6 +228,7 @@ val EqualizerCurrentProfileJsonKey = "equalizerCurrentProfileJson"
 val EqualizerActiveProfileIdKey = "equalizerActiveProfileId"
 val EqualizerEnabledKey = "equalizerEnabled"
 val AudioBoostDbKey = "audioBoostDb"
+val KaraokeVocalLevelKey = "karaokeVocalLevel"
 
 val MusicVideoCacheJsonKey = "musicVideoCacheJson"
 val MusicVideoQualityKey = "musicVideoQuality"

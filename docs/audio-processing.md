@@ -30,6 +30,12 @@ Keep speed and pitch independent. Android uses the software path when pitch requ
 
 Pitch changes must reach both players during a crossfade. HLS cannot apply pitch-changing presets. Device Connect sends pitch only to peers advertising support; see [compatibility](device-connect.md#compatibility-and-queues).
 
+## Karaoke
+
+`Karaoke` holds the switch, which lasts until the app closes, and the saved voice level. `VocalReducer` lowers the lead vocal with signal processing instead of an AI model, so it adds no download. It cuts only what both channels share between about 130 Hz and 9.5 kHz. A voice mixed to one side, a wide chorus or reverb stays audible, centered instruments in that range drop with the voice, and a mono song gets a weaker cut. The method and tuning come from OpenMusix.
+
+The filter reads about 70 ms ahead and returns every frame exactly once. Android and desktop hold that audio back with `Pcm16VocalReduction` after the Mix splice and before EQ, and drain it at the end of a stream. On iOS, `PulledVocalReduction` reads ahead inside the tap, below the pitch unit, so sound and position stay aligned. Karaoke disables Android offload and requires the iOS tap, so the first use reloads the item there. Mono or multichannel output and iOS HLS fallback play unchanged. While karaoke is off, players pass their buffers through without copying.
+
 ## Silence and recovery
 
 Android and desktop detect sustained silence before compressing it. Preserve the removed-frame accounting in playback clocks. Android instant silence skipping uses a separate detector and seek path; disabling it must stop detection work without changing ordinary PCM output.

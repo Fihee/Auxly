@@ -21,6 +21,7 @@ import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.menu_love_song
 import com.metrolist.shared.generated.resources.menu_unlove_song
 import com.metrolist.shared.generated.resources.unlike
+import com.metrolist.shared.karaoke.Karaoke
 import com.metrolist.shared.listentogether.PlaybackReadiness
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.artworkExplicitness
@@ -665,12 +666,12 @@ class MusicPlayer internal constructor(
         }
         scope.launch {
             combine(
-                snapshotFlow { EqualizerProfiles.configuration.isIdentity },
+                snapshotFlow { EqualizerProfiles.configuration.isIdentity to Karaoke.enabled },
                 snapshotFlow { Settings.shared.audioNormalization to Settings.shared.loudnessLevel },
                 _playbackPitch,
                 AudioSpectrumMeter.hasConsumers,
-            ) { eqIdentity, normalization, pitch, meterActive ->
-                listOf(eqIdentity, normalization, pitch, meterActive)
+            ) { effects, normalization, pitch, meterActive ->
+                listOf(effects, normalization, pitch, meterActive)
             }.distinctUntilChanged().collect {
                 ensureAudioTapIfNeeded()
             }
@@ -911,6 +912,7 @@ class MusicPlayer internal constructor(
                 normalizationGain = gain,
                 pitch = _playbackPitch.value,
                 spectrumMeterActive = AudioSpectrumMeter.hasConsumers.value,
+                karaoke = Karaoke.enabled,
             )
     }
 
