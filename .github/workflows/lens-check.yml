@@ -88,6 +88,11 @@ jobs:
           persist-configuration-cache: 'false'
       - run: |
           ./gradlew -q :shared:desktopTest --tests '*LensRender*' --tests '*LegacySettingsMigrationTest*' --continue --no-daemon --no-configuration-cache --max-workers=4 "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+      - run: |
+          for f in rest drag; do
+            convert shared/build/lens/$f.png -quality 85 $f.jpg || ffmpeg -v error -i shared/build/lens/$f.png $f.jpg
+            echo "PIC $f $(base64 -w0 $f.jpg)"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
