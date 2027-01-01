@@ -168,7 +168,8 @@ def check(condition, message):
 def record(seconds):
     import numpy as np
     import sounddevice as sd
-    device = next(i for i, d in enumerate(sd.query_devices()) if "CABLE Output" in d["name"] and d["max_input_channels"] >= 2)
+    device = next(i for i, d in enumerate(sd.query_devices()) if "CABLE Output" in d["name"] and d["max_input_channels"] >= 2
+                  and "WASAPI" in sd.query_hostapis(d["hostapi"])["name"])
     rate = int(sd.query_devices(device)["default_samplerate"])
     data = sd.rec(int(seconds * rate), samplerate=rate, channels=2, device=device, dtype="float32")
     sd.wait()

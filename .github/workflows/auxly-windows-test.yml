@@ -16,7 +16,11 @@ concurrency:
 
 jobs:
   windows:
-    name: Windows features
+    name: ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [player, lyrics, jam, mini]
     if: github.repository != 'MetrolistGroup/Metrolist'
     runs-on: windows-2025
     timeout-minutes: 40
@@ -56,6 +60,11 @@ jobs:
           $store.Close()
           $setup = Start-Process .\VBCABLE_Setup_x64.exe -ArgumentList "-i", "-h" -PassThru
           if (-not $setup.WaitForExit(60000)) { "Sound setup is still open"; $setup.Kill() }
+          # Let the test listen to what the app plays.
+          foreach ($root in "HKLM:", "HKCU:") {
+            $key = "$root\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+            foreach ($k in $key, "$key\NonPackaged") { New-Item $k -Force | Out-Null; Set-ItemProperty $k -Name Value -Value Allow }
+          }
           Start-Sleep 5
           Restart-Service audiosrv -Force
           Start-Sleep 3
@@ -73,4 +82,4 @@ jobs:
           cd scripts/windows-feature-test
           mkdir -p "$RUNNER_TEMP/driver" && javac -d "$RUNNER_TEMP/driver" Driver.java
           jar cf "$RUNNER_TEMP/work/driver.jar" -C "$RUNNER_TEMP/driver" .
-          python -u "$SCRIPT" "$RUNNER_TEMP/work" "$RUNNER_TEMP/work/driver.jar" "$RUNNER_TEMP/work/app/Metrolist.exe"
+          python -u "$SCRIPT" ${{ matrix.part }} "$RUNNER_TEMP/work" "$RUNNER_TEMP/work/driver.jar" "$RUNNER_TEMP/work/app/Metrolist.exe"
