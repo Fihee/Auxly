@@ -62,6 +62,7 @@ import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.player.DeviceVolume
 import com.metrolist.shared.ui.player.PlayerArtworkCrossfade
 import com.metrolist.shared.ui.player.PlayerPlatform
+import com.metrolist.shared.ui.player.sleepTimerContentDescription
 import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.viewmodels.LyricsUiState
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -341,10 +342,12 @@ internal class MobilePlayerPlatform(
                                     showDescription = false,
                                 ),
                                 tempoPitchMenuAction(varispeed = Settings.shared.varispeed) { showTempoPitch = true },
-                                playerSession?.takeIf { canUseSleepTimer }?.let {
+                                playerSession?.takeIf { canUseSleepTimer }?.let { session ->
+                                    val sleepTimer by session.sleepTimerState.collectAsState()
                                     PlayerMenuAction(
                                         icon = MetrolistIcons.Outlined.Bedtime,
                                         title = stringResource(Res.string.sleep_timer),
+                                        description = if (sleepTimer.isActive) sleepTimerContentDescription(sleepTimer) else null,
                                         onClick = { showSleepTimer = true },
                                     )
                                 },
