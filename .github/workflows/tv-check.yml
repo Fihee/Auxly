@@ -25,6 +25,9 @@ jobs:
         with:
           packages: ''
       - uses: ./.github/actions/desktop-ffmpeg
+        continue-on-error: true
+        with:
+          platform: linux-x86_64
       - name: Compile for desktop
         run: |
           set +e
