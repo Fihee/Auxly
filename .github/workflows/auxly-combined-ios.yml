@@ -15,9 +15,14 @@ concurrency:
 
 jobs:
   ios:
-    name: iPhone IPA
+    name: iPhone IPA (${{ matrix.mac }})
     if: github.repository != 'MetrolistGroup/Metrolist'
-    runs-on: xcode-27
+    # Free ARM Macs are often full, so the build waits in three lines. The first one to finish is enough.
+    runs-on: ${{ matrix.mac }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [xcode-27, macos-26, macos-15]
     timeout-minutes: 120
     env:
       # The free macOS runner has 7 GB of memory.
@@ -31,33 +36,22 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      # iosApp needs the iOS 27.1 SDK, and the image default may be an older 27.x release.
+      # Xcode 26 also builds the app: iosApp.swift leaves out the iPhone Duo code there.
       - name: Select newest Xcode
         shell: bash
         run: |
           set -euo pipefail
-          newest=""
-          newest_version=0
-          for app in /Applications/Xcode*.app; do
-            version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
-            echo "$app $version"
-            if [[ "$(printf '%s\n%s\n' "$newest_version" "$version" | sort -V | tail -1)" == "$version" ]]; then
-              newest="$app"
-              newest_version="$version"
-            fi
-          done
+          newest=$(for app in /Applications/Xcode_*.app; do
+            [[ "$app" == *beta* ]] && continue
+            echo "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist") $app"
+          done | sort -V | tail -1 | cut -d' ' -f2)
           sudo xcode-select --switch "$newest/Contents/Developer"
           xcodebuild -version
-          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
-          [[ "$(printf '27.1\n%s\n' "$sdk" | sort -V | head -1)" == 27.1 ]] || {
-            echo "The iOS 27.1 SDK or later is required, found $sdk" >&2
-            exit 1
-          }
 
       - name: Prepare CI Gradle
         uses: ./.github/actions/prepare-ci-gradle
         with:
-          cache-scope: auxly-ios
+          cache-scope: auxly-ios-${{ matrix.mac }}
           persist-configuration-cache: 'false'
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
@@ -73,7 +67,7 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Auxly-iPhone
+          name: Auxly-iPhone-${{ matrix.mac }}
           path: dist/Metrolist.ipa
           if-no-files-found: error
           retention-days: 14
