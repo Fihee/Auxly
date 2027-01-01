@@ -1,6 +1,6 @@
 name: Auxly Windows test build
 
-# Temporary: packages the combined test branch (with my fixes) on GitHub's free runners. Not meant for main.
+# Temporary: packages the combined branch with my newest fixes. Not meant for main.
 on:
   push:
     branches: [claude/project-thread-94mk48]

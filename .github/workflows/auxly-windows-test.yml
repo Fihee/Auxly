@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [lyrics]
+        part: [player, lyrics, jam, mini]
     if: github.repository != 'MetrolistGroup/Metrolist'
     runs-on: windows-2025
     timeout-minutes: 40
