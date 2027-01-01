@@ -150,8 +150,8 @@ if [[ "$mode" == "ipa" ]]; then
   cp -R "$app_bundle" "$payload_dir/"
   
   # ESign 5.0.2 extracted only the entries in the first 32 KiB of the central directory (#6727). -X leaves out timestamps
-  # and owner IDs to stay below that.
-  (cd "$build_dir" && zip -qrX "$dist_dir/Metrolist.ipa" Payload)
+  # and owner IDs, and -D the folder entries, to stay below that. Installers create the folders from the file paths.
+  (cd "$build_dir" && zip -qrXD "$dist_dir/Metrolist.ipa" Payload)
   unzip -tq "$dist_dir/Metrolist.ipa"
   central_directory_size="$(tail -c 22 "$dist_dir/Metrolist.ipa" | od -An -tu4 -j12 -N4 | tr -d '[:space:]')"
   if (( central_directory_size > 32768 )); then
