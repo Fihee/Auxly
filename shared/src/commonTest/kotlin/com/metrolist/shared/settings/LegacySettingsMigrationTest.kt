@@ -445,7 +445,7 @@ class LegacySettingsMigrationTest {
             )
         repeat(2) {
             val settings = Settings(StrictTypedSettings(backing))
-            assertEquals(PlayerBackgroundStyle.SOLID, settings.playerBackgroundStyle)
+            assertEquals(Settings(MapSettings()).playerBackgroundStyle, settings.playerBackgroundStyle)
             assertFalse(backing.hasKey("playerBackgroundStyle"))
             assertEquals(ThemeMode.DARK, settings.themeMode)
             assertEquals(LibraryFilterType.PLAYLISTS, settings.libraryFilter)

@@ -488,7 +488,7 @@ class Settings(
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     internal var expressiveMiniPlayerBackgroundStyle by preference(ExpressiveMiniPlayerBackgroundStyleKey, "DEFAULT")
     var miniPlayerContentBlur by preference(MiniPlayerContentBlurKey, false)
-    var playerThumbnailStyle by preference(PlayerThumbnailStyle.COMPACT)
+    var playerThumbnailStyle by preference(if (usesLensPlayerByDefault) PlayerThumbnailStyle.FULLSCREEN else PlayerThumbnailStyle.COMPACT)
     var castEnabled by preference(CastEnabledKey, true)
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
@@ -497,8 +497,10 @@ class Settings(
 
     val isPlayerCastButtonVisible: Boolean
         get() = (castEnabled || deviceConnectEnabled) && showPlayerCastButton
-    var playerBackgroundStyle by preference(PlayerBackgroundStyle.SOLID)
-    var sliderStyle by preference(SliderStyle.DEFAULT)
+    var playerBackgroundStyle by preference(
+        if (usesLensPlayerByDefault) PlayerBackgroundStyle.BLURRED_ARTWORK else PlayerBackgroundStyle.SOLID,
+    )
+    var sliderStyle by preference(if (usesLensPlayerByDefault) SliderStyle.LENS else SliderStyle.DEFAULT)
     var sliderTrackThicknessDp by preference(SliderTrackThicknessDpKey, 5f)
     var playbackSpeed by preference(PlaybackSpeedKey, 1f)
     var playbackPitch by preference(PlaybackPitchKey, 1f)
@@ -548,7 +550,7 @@ class Settings(
     var equalizerActiveProfileId by preference(EqualizerActiveProfileIdKey, "")
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
-    var playerType by preference(PlayerType.MODERN)
+    var playerType by preference(if (usesLensPlayerByDefault) PlayerType.LENS else PlayerType.MODERN)
     var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
     var useRoundedRectPlayButton by preference(false)
     var playerActionsAtBottom by preference(PlayerActionsAtBottomKey, false)
@@ -605,6 +607,24 @@ class Settings(
                 else -> style
             }
         }
+
+    /** Classic and Lens are drawn for specific styles, so choosing one also sets those. Each can still be changed afterwards. */
+    fun selectPlayerType(type: PlayerType) {
+        playerType = type
+        when (type) {
+            PlayerType.CLASSIC -> {
+                monochromePlayerControls = true
+            }
+
+            PlayerType.LENS -> {
+                playerThumbnailStyle = PlayerThumbnailStyle.FULLSCREEN
+                playerBackgroundStyle = PlayerBackgroundStyle.BLURRED_ARTWORK
+                sliderStyle = SliderStyle.LENS
+            }
+
+            PlayerType.MODERN, PlayerType.VINTAGE -> {}
+        }
+    }
 
     fun displayedMiniPlayerBackground(type: MiniPlayerType): MiniPlayerBackground {
         val style = miniPlayerBackground(type)

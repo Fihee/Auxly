@@ -59,6 +59,7 @@ import com.metrolist.shared.ui.menu.rememberDeleteUploadAction
 import com.metrolist.shared.ui.menu.songMediaMenuModel
 import com.metrolist.shared.ui.menu.tempoPitchMenuAction
 import com.metrolist.shared.ui.playback.LocalPlaybackController
+import com.metrolist.shared.ui.player.DeviceVolume
 import com.metrolist.shared.ui.player.PlayerArtworkCrossfade
 import com.metrolist.shared.ui.player.PlayerPlatform
 import com.metrolist.shared.ui.settings.SettingsPageId
@@ -79,6 +80,8 @@ internal class MobilePlayerPlatform(
     private val shareLyrics: @Composable (PlayerViewModel) -> ((String) -> Unit)?,
     private val lyricsFilePicker: @Composable ((ByteArray?) -> Unit) -> () -> Unit,
     private val deviceConnect: DeviceConnectManager? = null,
+    private val deviceVolume: @Composable () -> DeviceVolume?,
+    private val outputPicker: @Composable () -> (() -> Unit)?,
     supportsCasting: Boolean,
 ) : PlayerPlatform {
     @Composable
@@ -160,6 +163,47 @@ internal class MobilePlayerPlatform(
     }
 
     @Composable
+    override fun rememberDeviceVolume(): DeviceVolume? = deviceVolume()
+
+    @Composable
+    override fun rememberOutputPicker(): (() -> Unit)? = outputPicker()
+
+    @Composable
+    override fun Equalizer(onDismiss: () -> Unit) {
+        val controller = LocalPlaybackController.current
+        val playbackState by controller.state.collectAsState()
+        val inRoom by listenTogether.isInRoom.collectAsState()
+        EqualizerDialog(
+            onDismiss = onDismiss,
+            isAudioProcessingAvailable = playbackState.isAudioProcessingAvailable,
+            metroEqContent = { close, searchAutoEq ->
+                MetroEqSheet(
+                    onDismiss = close,
+                    initialAutoEqSearch = searchAutoEq,
+                    varispeed = Settings.shared.varispeed,
+                    isAudioProcessingAvailable = playbackState.isAudioProcessingAvailable,
+                ) { onBack ->
+                    Column {
+                        if (!playbackState.isPitchProcessingAvailable) {
+                            Text(stringResource(Res.string.playback_pitch))
+                            Text(stringResource(Res.string.unavailable))
+                        }
+                        TempoPitchControls(
+                            speed = playbackState.playbackSpeed,
+                            pitch = playbackState.playbackPitch,
+                            onSpeedChange = controller::setPlaybackSpeed,
+                            onPitchChange = if (playbackState.isPitchProcessingAvailable) controller::setPlaybackPitch else null,
+                            speedEnabled = !inRoom,
+                            varispeed = Settings.shared.varispeed,
+                            onDone = onBack,
+                        )
+                    }
+                }
+            },
+        )
+    }
+
+    @Composable
     override fun PlayerMenu(
         viewModel: PlayerViewModel,
         hasSleepTimerButton: Boolean,
@@ -194,34 +238,7 @@ internal class MobilePlayerPlatform(
             return
         }
         if (showEqualizer) {
-            EqualizerDialog(
-                onDismiss = onDismiss,
-                isAudioProcessingAvailable = playbackState.isAudioProcessingAvailable,
-                metroEqContent = { close, searchAutoEq ->
-                    MetroEqSheet(
-                        onDismiss = close,
-                        initialAutoEqSearch = searchAutoEq,
-                        varispeed = Settings.shared.varispeed,
-                        isAudioProcessingAvailable = playbackState.isAudioProcessingAvailable,
-                    ) { onBack ->
-                        Column {
-                            if (!playbackState.isPitchProcessingAvailable) {
-                                Text(stringResource(Res.string.playback_pitch))
-                                Text(stringResource(Res.string.unavailable))
-                            }
-                            TempoPitchControls(
-                                speed = playbackState.playbackSpeed,
-                                pitch = playbackState.playbackPitch,
-                                onSpeedChange = controller::setPlaybackSpeed,
-                                onPitchChange = if (playbackState.isPitchProcessingAvailable) controller::setPlaybackPitch else null,
-                                speedEnabled = !inRoom,
-                                varispeed = Settings.shared.varispeed,
-                                onDone = onBack,
-                            )
-                        }
-                    }
-                },
-            )
+            Equalizer(onDismiss)
             return
         }
         PopupVisibility(visible = showTempoPitch) {

@@ -640,7 +640,7 @@ internal fun TabletPlayerContent(
                                 Spacer(modifier = Modifier.height(if (compactHeight) 4.dp else 8.dp))
 
                                 if (!isListenTogetherGuest) {
-                                    if (playerType == PlayerType.VINTAGE || playerType == PlayerType.CLASSIC) {
+                                    if (playerType != PlayerType.MODERN) {
                                         VintagePlayerControls(
                                             playPauseFocusRequester = playPauseFocusRequester,
                                             text = vintagePlayerControlsText(),
@@ -657,7 +657,16 @@ internal fun TabletPlayerContent(
                                             onSkipNext = transport::skipNext,
                                             onLongSkipPrevious = transport::skipToPreviousTrack,
                                             onLongSkipNext = transport::skipToNextTrack,
-                                            sideButtonColor = playerAccentContentColor(),
+                                            sideButtonColor =
+                                                if (playerType ==
+                                                    PlayerType.LENS
+                                                ) {
+                                                    textBackgroundColor
+                                                } else {
+                                                    playerAccentContentColor()
+                                                },
+                                            previousIcon = playerType.previousIcon,
+                                            nextIcon = playerType.nextIcon,
                                             modifier = Modifier.fillMaxWidth(),
                                         )
                                     } else {
@@ -1125,7 +1134,7 @@ internal fun LandscapePlayerContent(
             }
         val rightPaneWidth = controlWidth - paneStartGap - paneEndGap
         val isClassic = playerType == PlayerType.CLASSIC
-        val isVintage = playerType == PlayerType.VINTAGE
+        val isVintage = playerType == PlayerType.VINTAGE || playerType == PlayerType.LENS
 
         val overflowButton: @Composable () -> Unit = {
             FilledIconButton(
@@ -1906,7 +1915,16 @@ internal fun LandscapePlayerContent(
                                                 onSkipNext = transport::skipNext,
                                                 onLongSkipPrevious = transport::skipToPreviousTrack,
                                                 onLongSkipNext = transport::skipToNextTrack,
-                                                sideButtonColor = playerAccentContentColor(),
+                                                sideButtonColor =
+                                                    if (playerType ==
+                                                        PlayerType.LENS
+                                                    ) {
+                                                        textBackgroundColor
+                                                    } else {
+                                                        playerAccentContentColor()
+                                                    },
+                                                previousIcon = playerType.previousIcon,
+                                                nextIcon = playerType.nextIcon,
                                                 modifier = Modifier.fillMaxWidth(),
                                             )
                                         }

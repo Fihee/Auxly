@@ -1288,6 +1288,8 @@ fun PlayerScreen(
             (wantsPlayback && !castState.isConnected && (isPlaybackLoading || playbackResource == null))
     var showDeviceConnectSheet by remember { mutableStateOf(false) }
     val openCastDialog = platform.rememberCastDialogLauncher { showDeviceConnectSheet = true }
+    val outputPicker = platform.rememberOutputPicker()
+    val playsOnOtherDevice = castState.isConnected || platform.isDeviceConnectActive()
     val isVideoModeActive by playerConnection?.isVideoModeActive?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
         ?: remember { mutableStateOf(false) }
     val isVideoModeResolving by playerConnection?.isVideoModeResolving?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
@@ -1304,6 +1306,7 @@ fun PlayerScreen(
             )
 
     var showPlayerMenu by remember { mutableStateOf(false) }
+    var showEqualizer by remember { mutableStateOf(false) }
     var showSongDetails by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showLyricsMenu by remember { mutableStateOf(false) }
@@ -1370,7 +1373,7 @@ fun PlayerScreen(
     val playerType = Settings.shared.playerType
     val onTopCollapse = onClose.takeIf { showTopCollapseButton }
     // Opt-in layout that moves the top bar actions into the bottom controls.
-    val playerActionsAtBottom = Settings.shared.playerActionsAtBottom && playerType != PlayerType.CLASSIC
+    val playerActionsAtBottom = Settings.shared.playerActionsAtBottom && !playerType.hasOwnBottomRow
     val onBottomCollapse = onClose.takeIf { playerActionsAtBottom && (showCollapseButton || showTopCollapseButton) }
     val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN
     val prefersTallCover = usesFullscreenThumbnail && !isLandscape
@@ -1783,6 +1786,7 @@ fun PlayerScreen(
                 when {
                     isFullscreen -> true
                     useLandscapeLayout -> !landscapeLyricsExpanded
+                    playerType == PlayerType.LENS -> false
                     else -> !playerActionsAtBottom && !canvasMinimalUi && !(uiState.isLyricsVisible && uiState.isLyricsExpanded)
                 }
             LaunchedEffect(useLandscapeLayout, canExpandLandscapeLyrics, uiState.isLyricsExpanded) {
@@ -3299,6 +3303,16 @@ fun PlayerScreen(
                                                 buttonColor = playerInactiveControlContainerColor(),
                                                 onButtonColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                             )
+                                        } else if (playerType == PlayerType.LENS && !uiState.isLyricsVisible) {
+                                            LensTitleActions(
+                                                isLiked = isLiked,
+                                                onToggleLike = {
+                                                    hapticManager.toggle(!isLiked)
+                                                    toggleDisplayedLike()
+                                                },
+                                                onShowPlayerMenu = { showPlayerMenu = true },
+                                                color = textBackgroundColor,
+                                            )
                                         } else {
                                             PlayerActionRow(
                                                 isLyricsVisible = uiState.isLyricsVisible,
@@ -3409,7 +3423,7 @@ fun PlayerScreen(
                                                     )
                                                 }
 
-                                                PlayerType.VINTAGE -> {
+                                                PlayerType.VINTAGE, PlayerType.LENS -> {
                                                     VintagePlayerControls(
                                                         playPauseFocusRequester = playPauseFocusRequester,
                                                         text = vintagePlayerControlsText(),
@@ -3423,7 +3437,16 @@ fun PlayerScreen(
                                                         onSkipNext = transport::skipNext,
                                                         onLongSkipPrevious = transport::skipToPreviousTrack,
                                                         onLongSkipNext = transport::skipToNextTrack,
-                                                        sideButtonColor = playerAccentContentColor(),
+                                                        sideButtonColor =
+                                                            if (playerType ==
+                                                                PlayerType.LENS
+                                                            ) {
+                                                                textBackgroundColor
+                                                            } else {
+                                                                playerAccentContentColor()
+                                                            },
+                                                        previousIcon = playerType.previousIcon,
+                                                        nextIcon = playerType.nextIcon,
                                                         modifier = Modifier.fillMaxWidth(),
                                                     )
                                                 }
@@ -3450,6 +3473,15 @@ fun PlayerScreen(
                                                     )
                                                 }
                                             }
+                                        }
+                                        if (playerType == PlayerType.LENS && !compactLyrics && !compactPortraitHeight) {
+                                            LensVolume(
+                                                playerVolume = volume,
+                                                onPlayerVolumeChange = { playerConnection?.setVolume(it) },
+                                                playsOnOtherDevice = playsOnOtherDevice,
+                                                color = textBackgroundColor,
+                                                modifier = Modifier.padding(top = 8.dp),
+                                            )
                                         }
                                     }
                                 }
@@ -3550,6 +3582,22 @@ fun PlayerScreen(
                                                 iconColor = playerAccentContentColor(),
                                                 labelColor = playerControlContentColor(),
                                                 modifier = Modifier.padding(bottom = navigationBarBottomPadding),
+                                            )
+                                        } else if (playerType == PlayerType.LENS) {
+                                            LensBottomRow(
+                                                isLyricsVisible = uiState.isLyricsVisible,
+                                                onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
+                                                onOpenSound = { showEqualizer = true },
+                                                onOpenOutputs =
+                                                    outputPicker ?: openCastDialog.takeIf {
+                                                        platform.supportsCasting && !isListenTogetherGuest &&
+                                                            Settings.shared.isPlayerCastButtonVisible
+                                                    },
+                                                isPlayingElsewhere = playsOnOtherDevice,
+                                                onOpenJam = onNavigateToListenTogether.takeIf { Settings.shared.listenTogetherEnabled },
+                                                onOpenQueue = ::openQueueSheet,
+                                                color = textBackgroundColor,
+                                                navigationBarBottomPadding = navigationBarBottomPadding,
                                             )
                                         } else {
                                             PlayerBottomControls(
@@ -3764,6 +3812,9 @@ fun PlayerScreen(
 
                     MaterialTheme(colorScheme = playerAppColorScheme) {
                         CompositionLocalProvider(LocalPlayerAppColorScheme provides playerAppColorScheme) {
+                            PopupVisibility(visible = showEqualizer) {
+                                platform.Equalizer(onDismiss = { showEqualizer = false })
+                            }
                             PopupVisibility(visible = showPlayerMenu) {
                                 platform.PlayerMenu(
                                     viewModel = viewModel,

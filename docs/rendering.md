@@ -50,6 +50,8 @@ Expanded-player artwork swipes show neighboring queue covers in portrait, tablet
 
 Transport buttons, seek bars, playback progress and their time labels stay left to right in RTL layouts in every player, mini-player and widget, because they follow playback time and not reading direction. Use `Arrangement.Absolute` for rows that hold them. `PlaybackProgressSlider` sets its own left-to-right direction.
 
+The Lens player type starts as the default on phones and tablets. Selecting it also sets the full-screen cover, the blurred artwork background and the fill bar seek style, which can each be changed afterwards. In portrait it has its own volume bar and bottom row; tablets and landscape only take its transport buttons so far. The volume bar changes the device volume through `PlayerPlatform.rememberDeviceVolume`, or the other device's volume while casting. iOS changes its volume only through `MPVolumeView`, which also hides the system volume display, so the view exists only while the expanded portrait player is active.
+
 ## Widget layouts
 
 `WidgetLayout.kt` in `shared` holds the buttons, groups and content each home screen widget shows, with the limits of every design. Settings stores only changed layouts. `fitting` hides buttons in reverse `WidgetControl` order when space runs out. The turntable applies that order separately to the top and bottom rows so each group stays in its chosen corner.
