@@ -1,5 +1,5 @@
 """Temporary: walks the app on a virtual TV with remote keys only and prints one RESULT line per feature."""
-import glob, os, re, subprocess, sys, time
+import os, re, sqlite3, subprocess, sys, time
 import xml.etree.ElementTree as ET
 P = 'io.github.fihee.auxly.debug'
 os.makedirs('shots', exist_ok=True)
@@ -20,8 +20,14 @@ def shot(name):
 def box(e): return list(map(int, re.findall(r'-?\d+', e.get('bounds', '[0,0][0,0]'))))
 def labels(e):
     return [v for d in e.iter() for v in (d.get('text'), d.get('content-desc')) if v]
+try:
+    import uiautomator2; U2 = uiautomator2.connect('emulator-5554')
+except Exception as e: print('U2', e); U2 = None
 def dump():
     for _ in range(3):
+        if U2:
+            try: return ET.fromstring(U2.dump_hierarchy(compressed=False))
+            except Exception as e: print('U2', repr(e)[:150])
         sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml', t=40)
         x = sh('cat /sdcard/u.xml')
         if '<hierarchy' in x:
@@ -74,9 +80,9 @@ def step(i, fn):
     try: fn()
     except SystemExit: raise
     except Exception as e: result(i, False, 'script error %r' % e)
-    if not sh('pidof ' + P).strip(): result(i, False, 'APP CLOSED'); launch()
+    if not sh('pidof ' + P).strip(): result(i, False, 'APP CLOSED')
 def launch():
-    sh('monkey -p %s -c android.intent.category.LEANBACK_LAUNCHER 1' % P); time.sleep(12)
+    sh('am force-stop ' + P); sh('monkey -p %s -c android.intent.category.LEANBACK_LAUNCHER 1' % P); time.sleep(12)
 def rail(page):
     for _ in range(8):
         f = focused(dump())
@@ -85,128 +91,205 @@ def rail(page):
     ok = go(page, 10)
     if ok: key('DPAD_CENTER', wait=5)
     return ok
-def home():
-    for _ in range(6):
-        if find(dump(), 'Library') and find(dump(), 'Home'): return
-        key('BACK', wait=2)
-        if P not in sh('dumpsys activity activities | grep -m1 ResumedActivity'): launch()
+RICK, SHAPE, IDOL = "dQw4w9WgXcQ", "JGwWNGJdvx8", "ZRtdQ81jPUQ"
+def seed():
+    """Adds three downloads the way the app's own import does, because YouTube refuses to stream to data centers."""
+    base = 'https://librosa.org/data/audio/'
+    songs = ((RICK, 'Never Gonna Give You Up', 'Rick Astley', "Karissa_Hobbs_-_Let's_Go_Fishin'.ogg"), (SHAPE, 'Shape of You', 'Ed Sheeran', 'Kevin_MacLeod_-_Vibe_Ace.ogg'), (IDOL, 'アイドル', 'YOASOBI', '147793__setuniman__sweet-waltz-0i-22mi.hq.ogg'))
+    D = '/data/user/0/' + P; files = []
+    sh('am force-stop ' + P)
+    for f in ('song.db', 'song.db-wal', 'song.db-shm'):
+        b = adb('exec-out', 'run-as', P, 'cat', 'databases/' + f, raw=True)
+        if f == 'song.db': print('DB', len(b), b[:15])
+        if len(b) > 200: open(f, 'wb').write(b)
+    db = sqlite3.connect('song.db'); now = int(time.time() * 1000)
+    sh('run-as %s mkdir -p files/downloads' % P)
+    for i, (v, t, a, f) in enumerate(songs):
+        subprocess.run(['curl', '-fsSL', '--retry', '3', '-o', 's%d.ogg' % i, base + f])
+        r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-stream_loop', '3', '-i', 's%d.ogg' % i, '-t', '200', '-vn', '-map_metadata', '-1', '-ac', '2', '-ar', '48000', '-c:a', 'libopus', '-b:a', '128k', v + '.opus'], capture_output=True, text=True)
+        size = os.path.getsize(v + '.opus'); print('SONG', v, size, r.stderr[-200:])
+        adb('push', v + '.opus', '/data/local/tmp/' + v); sh("chmod 644 /data/local/tmp/%s; cat /data/local/tmp/%s | run-as %s sh -c 'cat > files/downloads/%s.opus'" % (v, v, P, v))
+        th = 'https://i.ytimg.com/vi/%s/hqdefault.jpg' % v
+        db.execute('INSERT OR REPLACE INTO song (id,title,duration,thumbnailUrl,liked,totalPlayTime,isDownloaded,dateDownload) VALUES (?,?,?,?,0,0,1,?)', (v, t, 200, th, now))
+        db.execute('INSERT OR REPLACE INTO artist (id,name,lastUpdateTime) VALUES (?,?,?)', ('LA' + v, a, now))
+        db.execute('INSERT OR REPLACE INTO song_artist_map (songId,artistId,position) VALUES (?,?,0)', (v, 'LA' + v))
+        db.execute('INSERT OR REPLACE INTO cached_audio (songId,title,artist,thumbnailUrl,filePath,mimeType,fileSize,cachedAt,lastAccessedAt,cacheLocation,kind) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                   (v, t, a, th, D + '/files/downloads/%s.opus' % v, 'audio/ogg', size, now, now, 'DOWNLOAD_INTERNAL', 'DOWNLOAD'))
+    db.commit(); print('CHECKPOINT', db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchall()); db.close()
+    adb('push', 'song.db', '/data/local/tmp/song.db'); sh("chmod 644 /data/local/tmp/song.db; run-as %s rm -f databases/song.db-wal databases/song.db-shm; cat /data/local/tmp/song.db | run-as %s sh -c 'cat > databases/song.db'" % (P, P))
+    print(sh('run-as %s ls -l databases files/downloads' % P))
+def rail(page):
+    for _ in range(8):
+        f = focused(dump())
+        if f is not None and box(f)[0] < 20 and box(f)[2] < 260: break
+        key('DPAD_LEFT', wait=.6)
+    ok = go(page, 10)
+    if ok: key('DPAD_CENTER', wait=5)
+    return ok
+def play(title='Never Gonna Give You Up'):
+    """Library, Downloaded, song: all with the remote."""
+    launch(); a = rail('Library'); b = go('Downloaded(, chip)?', 14)
+    if b: key('DPAD_CENTER', wait=4)
+    c = go(title, 14, 'DPAD_DOWN')
+    if c: key('DPAD_CENTER', wait=8)
+    print('  play', a, b, c, state()); return c and state()[0] == 'PLAYING'
 def player():
-    """Opens the player for the song that plays, and pauses it so that its buttons stay."""
-    home()
-    if state()[0] == 'PLAYING': key('MEDIA_PAUSE', wait=2)
-    go('.*Never Gonna Give You Up.*', 8); key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', wait=.5)
-    key('DPAD_CENTER', wait=4)
-    return has('Play|Pause') and has('Queue')
+    """Opens the player from the small player under the menu, and pauses so that the buttons stay."""
+    if has('Queue') and has('More options') and has('Lyrics'): return True
+    if state()[0] == 'PLAYING': key('MEDIA_PAUSE', wait=1)
+    for _ in range(8):
+        f = focused(dump())
+        if f is not None and box(f)[0] < 20 and box(f)[2] < 260: break
+        key('DPAD_LEFT', wait=.6)
+    for _ in range(6):
+        if near(focused(dump()), 'Never Gonna.*|Shape of You.*|アイドル.*|Play|Pause|Open player.*'): break
+        key('DPAD_DOWN', wait=.6)
+    print('  small player', name(focused(dump()))); key('DPAD_CENTER', wait=4)
+    ok = has('Queue') and has('Lyrics')
+    if not ok: shot('no-player'); print('  PLAYER NOT OPEN', screen())
+    if state()[0] == 'PLAYING': key('MEDIA_PAUSE', wait=1)
+    return ok
+def fresh():
+    launch(); return player()
 
-adb('install', '-r', sys.argv[1], t=300)
-for p in ('POST_NOTIFICATIONS', 'RECORD_AUDIO', 'NEARBY_WIFI_DEVICES', 'ACCESS_LOCAL_NETWORK', 'ACCESS_FINE_LOCATION'): sh('pm grant %s android.permission.%s' % (P, p))
+def f_home():
+    r = dump(); shot('home'); result('home', len(labels(r)) > 10, 'focus ' + name(focused(r)) + ' | ' + screen(r)[:400])
+    key('DPAD_RIGHT', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', wait=.8); shot('home-down'); print('  focus', name(focused(dump())))
+def f_play():
+    ok = play(); shot('after-play'); p = player(); shot('player'); a = screen()[:120]
+    n = go('Next', 6)
+    if n: key('DPAD_CENTER', wait=4)
+    shot('next'); b = screen()[:120]; result('f45', ok and p and n and a != b, str(state()) + ' | ' + b)
+def f_lyrics():
+    player(); ok = go('Lyrics', 12)
+    if ok: key('DPAD_CENTER', wait=10)
+    shot('lyrics'); key('DPAD_RIGHT', 'DPAD_RIGHT', 'DPAD_RIGHT', 'DPAD_RIGHT', 'DPAD_RIGHT', 'DPAD_RIGHT'); key('DPAD_DOWN', 'DPAD_DOWN'); shot('lyrics-lines'); line = name(focused(dump())); p0 = state()
+    key('DPAD_CENTER', wait=3); p1 = state(); key('MEDIA_PLAY', wait=6); shot('lyrics-playing'); key('MEDIA_PAUSE', wait=1)
+    key('BACK', wait=2); f = focused(dump()); result('f22', ok and p0 != p1, 'line %s %s to %s, after Back %s' % (line, p0, p1, name(f)))
+def f_karaoke():
+    player()
+    if not go('Karaoke', 12): return result('f07', False, 'mic not reached')
+    key('DPAD_CENTER', wait=8); shot('karaoke-on'); bar = go('Vocal level', 4)
+    print('  bar', name(focused(dump()))); key(*['DPAD_RIGHT'] * 6, wait=.5); shot('karaoke-bar'); print('  bar', name(focused(dump()))); key(*['DPAD_LEFT'] * 6, wait=.5)
+    back = go('Karaoke', 4); mic = go('Phone mic', 3)
+    if mic:
+        key('DPAD_CENTER', wait=6); shot('phone-mic'); r = dump(); qr = bool(find(r, 'QR code for using.*')); f = focused(r); key('BACK', wait=3); gone = not has('QR code for using.*'); shot('phone-mic-closed')
+        result('f08', qr and f is not None and gone, 'focus %s, closed %s, after %s' % (name(f), gone, name(focused(dump()))))
+    else: result('f08', False, 'button not reached')
+    key('MEDIA_PLAY', wait=10); s = state(); shot('karaoke-playing'); print(sh('top -b -n 1 -m 5 | tail -5')); key('MEDIA_PAUSE', wait=2); off = go('Karaoke', 6)
+    if off: key('DPAD_CENTER', wait=3)
+    gone = not has('Vocal level'); shot('karaoke-off'); result('f07', bar and back and off and gone and s[0] == 'PLAYING', 'bar %s back %s off %s %s' % (bar, back, gone, s)); key('BACK', wait=2)
+def f_jam():
+    player()
+    if not go('Jam', 12): return result('f47', False, 'button not reached')
+    key('DPAD_CENTER', wait=4); shot('jam-menu'); print('  focus', name(focused(dump())))
+    if not go('Start a jam', 8): return result('f47', False, 'start not reached')
+    key('DPAD_CENTER', wait=8); shot('jam-host'); qr = has('QR code for joining.*'); print('  ', screen()); end = go('End jam', 8)
+    if end: key('DPAD_CENTER', wait=4)
+    key('BACK', wait=2); shot('jam-closed'); f = focused(dump()); result('f47', qr and end and f is not None, 'qr %s end %s focus after %s' % (qr, end, name(f)))
+def f_queue():
+    player()
+    if not go('Queue', 12): return result('f16-queue', False, 'not reached')
+    key('DPAD_CENTER', wait=4); shot('queue'); key('DPAD_RIGHT', wait=1); f0 = name(focused(dump())); ed = go('Queue|Edit.*', 6, 'DPAD_DOWN')
+    if ed: key('DPAD_CENTER', wait=4)
+    shot('queue-full'); print('  ', screen()); sf = go('.*[Ss]huffle.*', 12, 'DPAD_UP')
+    if sf: key('DPAD_CENTER', wait=2)
+    rp = go('.*[Rr]epeat.*', 8, 'DPAD_UP')
+    if rp: key('DPAD_CENTER', wait=2)
+    shot('queue-after'); result('f16-queue', ed and sf and rp, '%s | %s %s %s' % (f0, ed, sf, rp)); key('BACK', 'BACK', wait=2)
+def menu(item, i, after):
+    if not player(): fresh()
+    if not go('More options', 12): return result(i, False, 'menu not reached')
+    key('DPAD_CENTER', wait=3)
+    if not go(item, 26): shot('menu-' + i); key('BACK', wait=2); return result(i, False, 'not in menu')
+    key('DPAD_CENTER', wait=4); after()
+def page(i, n):
+    r = dump(); shot(n); f = focused(r); print('  focus', name(f), '|', screen(r)); return f
+def f_timer():
+    def a():
+        page('f34', 'sleep-timer'); ok = go('15.*|10 min.*|30.*|Start.*|End of.*', 10)
+        if ok: key('DPAD_CENTER', wait=2)
+        st = go('Start.*|Set.*|Save|OK|Done', 10)
+        if st: key('DPAD_CENTER', wait=3)
+        shot('sleep-timer-set'); print('  ', screen()); fresh(); go('More options', 12); key('DPAD_CENTER', wait=3); run = go('Sleep timer.*', 26); shot('sleep-timer-running'); result('f34', ok and run, 'focus ' + name(focused(dump()))); key('BACK', wait=2)
+    menu('Sleep timer.*', 'f34', a)
+def f_eq():
+    def a():
+        f = page('f15', 'equalizer'); m = go('MetroEQ', 6)
+        if m: key('DPAD_CENTER', wait=3); page('f15', 'metroeq')
+        key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_RIGHT', 'DPAD_RIGHT'); page('f15', 'metroeq-moved'); result('f15', f is not None, name(focused(dump())))
+    menu('.*Equalizer.*', 'f15', a)
+def f_together():
+    def a():
+        f = page('f35', 'listen-together'); h = go('Host a room|Host|Create.*|Connect', 14); result('f35', f is not None and h, 'focus ' + name(focused(dump()))); key('BACK', wait=2)
+    menu('Listen Together', 'f35', a)
+def f_offline():
+    play(); player(); go('Lyrics', 12); key('DPAD_CENTER', wait=15); shot('online-lyrics')
+    sh('cmd connectivity airplane-mode enable'); time.sleep(3); print('  net', sh('ping -c1 -W2 8.8.8.8 | tail -2'))
+    ok = play(); shot('offline-play'); result('f33', ok, 'plays a download in airplane mode ' + str(state())); player(); shot('offline-player')
+    if go('Karaoke', 12): key('DPAD_CENTER', wait=5)
+    shot('offline-karaoke'); t = screen(); result('f21', bool(re.search('gonna|strangers', t, re.I)), t[:300]); key('MEDIA_PLAY', wait=8); result('f05', has('Vocal level') and state()[0] == 'PLAYING', str(state())); key('MEDIA_PAUSE')
+    sh('cmd connectivity airplane-mode disable'); time.sleep(15)
+def f_menu():
+    fresh(); go('More options', 12); key('DPAD_CENTER', wait=3); seen = []
+    for k in range(24):
+        f = name(focused(dump())); seen.append(f); key('DPAD_DOWN', wait=.5)
+        if k in (0, 8, 16): shot('menu-%d' % k)
+        if len(seen) > 3 and len(set(seen[-3:])) == 1: break
+    result('menu', len(set(seen)) > 6, ' ; '.join(dict.fromkeys(re.sub(r'\[.*', '', x) for x in seen)))
+def f_search():
+    launch(); ok = rail('Search'); shot('search'); inp = go('Search songs.*', 8, 'DPAD_UP')
+    if inp: key('DPAD_CENTER', wait=3)
+    shot('search-keyboard'); sh('input text "ben%sand%sben"'); time.sleep(3); shot('search-typed'); key('ENTER', wait=8); shot('search-results'); print('  focus', name(focused(dump())), screen()[:400])
+    hit = go('.*Ben ?& ?Ben.*', 14); shot('search-hit')
+    if hit: key('DPAD_CENTER', wait=8)
+    shot('search-open'); result('search', ok and inp and hit, 'focus ' + name(focused(dump())) + ' | ' + screen()[:200])
+def f_recognize():
+    launch(); rail('Search'); ok = go('Recognize music', 14)
+    if ok: key('DPAD_CENTER', wait=6)
+    shot('recognize'); f = focused(dump()); result('f37', ok and f is not None, name(f) + ' ' + screen()[:250])
+def settings(*names):
+    launch(); key('DPAD_RIGHT', wait=.8)
+    if not go('Profile', 14, 'DPAD_UP'): return False
+    key('DPAD_CENTER', wait=4); shot('profile')
+    for n in ('Settings',) + names:
+        if not go(n, 40): shot('lost-' + re.sub(r'\W', '', n)); return False
+        key('DPAD_CENTER', wait=4)
+    return True
+def f_crossfade():
+    ok = settings('Player and audio'); shot('settings-audio'); c = ok and go('Crossfade.*', 45)
+    if c: key('DPAD_CENTER', wait=3)
+    shot('crossfade'); result('f16-crossfade', c, name(focused(dump())))
+def f_theme():
+    ok = settings('Appearance.*', 'Theme', 'Theme mode'); f = page('f12', 'theme-mode'); l = ok and go('Light.*', 8)
+    if l: key('DPAD_CENTER', wait=4)
+    shot('light'); launch(); shot('light-home'); result('f12', ok and l, name(f))
+def f_romanize():
+    ok = settings('Lyrics', 'Romanization', 'Show romanization'); shot('romanization'); play('アイドル'); player(); go('Lyrics', 12); key('DPAD_CENTER', wait=12); shot('romanized'); t = screen(); result('f23', ok and bool(re.search('[ぁ-んァ-ン]', t)), t[:400])
+def f_backup():
+    ok = settings('Storage.*', 'Backup.*'); f = page('f38', 'backup'); result('f38', ok and f is not None, name(f))
+def f_signin():
+    launch(); key('DPAD_RIGHT', wait=.8); go('Profile', 14, 'DPAD_UP'); key('DPAD_CENTER', wait=4); ok = go('Sign in.*|Log ?in.*', 10)
+    if ok: key('DPAD_CENTER', wait=12)
+    f = page('f32', 'sign-in'); result('f32-signin', ok, name(f))
+def f_playlist():
+    launch(); rail('Library'); ok = go('New playlist|Create playlist', 14)
+    if ok: key('DPAD_CENTER', wait=3)
+    shot('new-playlist'); sh('input text "TV%stest"'); time.sleep(2); c = go('Create.*|Save|OK|Done', 8)
+    if c: key('DPAD_CENTER', wait=4)
+    shot('playlist-made'); result('f32-playlist', has('TV test'), 'button %s create %s' % (ok, c))
+def f_speed():
+    print(sh('dumpsys meminfo %s | grep -E "TOTAL PSS|Native Heap  |Graphics:"' % P)[:400])
+PARTS = dict(player=(('home', f_home), ('f45', f_play), ('f22', f_lyrics), ('f07', f_karaoke), ('f47', f_jam), ('queue', f_queue)),
+             menus=(('f45', f_play), ('menu', f_menu), ('f34', f_timer), ('f15', f_eq), ('f35', f_together), ('offline', f_offline)),
+             pages=(('search', f_search), ('f37', f_recognize), ('f16', f_crossfade), ('f32', f_playlist), ('f32', f_signin), ('f38', f_backup), ('f23', f_romanize), ('f12', f_theme)))
+
+print(adb('install', '-r', '-g', sys.argv[2], t=300))
 sh("run-as %s mkdir -p shared_prefs" % P)
 open('ob.xml', 'w').write('<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><boolean name="completed_v1" value="true" /></map>\n')
 adb('push', 'ob.xml', '/data/local/tmp/ob.xml')
 sh("cat /data/local/tmp/ob.xml | run-as %s sh -c 'cat > shared_prefs/metrolist_onboarding.xml'" % P)
-adb('logcat', '-c'); launch(); time.sleep(20)
-
-def f_home():
-    r = dump(); shot('home'); result('home', len(labels(r)) > 10, 'focus ' + name(focused(r)) + ' ' + screen(r)[:200])
-    key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_RIGHT', 'DPAD_RIGHT', wait=.7); shot('home-down'); print('  focus', name(focused(dump())))
-def f_play():
-    sh('am start -a android.intent.action.VIEW -d "https://music.youtube.com/watch?v=dQw4w9WgXcQ" ' + P); time.sleep(25)
-    s = state(); ok = player(); shot('player'); result('f45', s[0] == 'PLAYING' and ok, str(s))
-def f_karaoke():
-    if not go('Karaoke', 12): return result('f07', False, 'mic not reached')
-    key('DPAD_CENTER', wait=8); shot('karaoke-on'); bar = go('Vocal level', 4)
-    key(*['DPAD_RIGHT'] * 6, wait=.5); shot('karaoke-bar')
-    lines = has('Queue'); back = go('Karaoke', 4); key('MEDIA_PLAY', wait=8); s = state(); shot('karaoke-playing')
-    key('MEDIA_PAUSE', wait=2); off = go('Karaoke', 5)
-    if off: key('DPAD_CENTER', wait=3)
-    gone = not has('Vocal level'); shot('karaoke-off')
-    result('f07', bar and back and off and gone and s[0] == 'PLAYING', 'bar %s back %s off %s %s' % (bar, back, gone, s))
-    key('BACK', wait=2)
-def f_jam():
-    if not go('Jam', 12): return result('f47', False, 'button not reached')
-    key('DPAD_CENTER', wait=4); shot('jam-menu'); print('  focus', name(focused(dump())))
-    if not go('Start a jam', 8): return result('f47', False, 'start not reached')
-    key('DPAD_CENTER', wait=8); shot('jam-host'); qr = has('QR code for joining this jam'); print('  ', screen())
-    end = go('End jam', 8)
-    if end: key('DPAD_CENTER', wait=4)
-    key('BACK', wait=2); shot('jam-closed'); f = focused(dump())
-    result('f47', qr and end and f is not None, 'qr %s end %s focus after %s' % (qr, end, name(f)))
-def menu(item, i, after):
-    if not has('More options'): player()
-    if not go('More options', 12): return result(i, False, 'menu not reached')
-    key('DPAD_CENTER', wait=3)
-    if not go(item, 24): shot('menu-' + i); key('BACK', wait=2); return result(i, False, 'not in menu')
-    key('DPAD_CENTER', wait=4); after(); 
-def f_timer():
-    def a():
-        r = dump(); shot('sleep-timer'); f = focused(r); result('f34', f is not None and len(labels(r)) > 3, 'focus ' + name(f) + ' ' + screen(r)[:250]); key('BACK', wait=2); key('BACK', wait=2)
-    menu('Sleep timer.*', 'f34', a)
-def f_eq():
-    def a():
-        r = dump(); shot('equalizer'); f = focused(r); result('f15', f is not None, 'focus ' + name(f) + ' ' + screen(r)[:250]); key('BACK', wait=2)
-    menu('.*Equalizer.*', 'f15', a)
-def f_download():
-    def a():
-        time.sleep(45); home(); ok = rail('Library'); shot('library'); print('  ', screen())
-        d = go('Downloaded.*|Downloads', 14)
-        if d: key('DPAD_CENTER', wait=5)
-        shot('downloads'); there = has('.*Never Gonna Give You Up.*'); result('f33', ok and d and there, screen()[:300])
-        sh('svc wifi disable; svc data disable; cmd connectivity airplane-mode enable'); sh('am force-stop ' + P); launch(); time.sleep(8); shot('offline-home')
-        rail('Library'); go('Downloaded.*|Downloads', 14); key('DPAD_CENTER', wait=5)
-        if go('.*Never Gonna Give You Up.*', 14): key('DPAD_CENTER', wait=12)
-        s = state(); shot('offline-play'); result('f33-offline', s[0] == 'PLAYING', str(s))
-        if player() and go('Lyrics', 12):
-            key('DPAD_CENTER', wait=5); shot('offline-lyrics'); result('f21', has('.*gonna.*|.*no strangers to love.*'), screen()[:200])
-        sh('cmd connectivity airplane-mode disable; svc wifi enable; svc data enable'); time.sleep(15); key('BACK', wait=2)
-    menu('Download', 'f33', a)
-def f_search():
-    home(); ok = rail('Search'); shot('search'); print('  focus', name(focused(dump())), screen()[:200])
-    for _ in range(4):
-        f = focused(dump())
-        if f is not None and ('EditText' in f.get('class', '') or any('search' in l.lower() for l in labels(f))): break
-        key('DPAD_UP', wait=.6)
-    key('DPAD_CENTER', wait=3); sh('input text "never%sgonna%sgive%syou%sup"'); time.sleep(2); shot('search-typed'); key('ENTER', wait=6)
-    shot('search-results'); hit = go('.*Never Gonna Give You Up.*', 14)
-    result('search', ok and hit, 'focus ' + name(focused(dump())))
-def f_recognize():
-    home(); rail('Search'); ok = go('Recognize music', 14)
-    if ok: key('DPAD_CENTER', wait=6)
-    shot('recognize'); f = focused(dump()); result('f37', ok and f is not None, name(f) + ' ' + screen()[:250]); key('BACK', wait=2)
-def f_settings():
-    home(); rail('Home'); key('DPAD_RIGHT', wait=.6); ok = go('Account.*|Settings|Profile.*', 14, 'DPAD_UP')
-    if ok: key('DPAD_CENTER', wait=4)
-    shot('account')
-    if not has('Playback.*') and go('Settings', 14): key('DPAD_CENTER', wait=4)
-    shot('settings'); print('  ', screen())
-    pb = go('Playback.*', 24)
-    if pb: key('DPAD_CENTER', wait=4)
-    cf = go('Crossfade', 40)
-    if cf: key('DPAD_CENTER', wait=2)
-    shot('settings-playback'); result('f16', pb and cf, 'focus ' + name(focused(dump())))
-    key('DPAD_CENTER', wait=1); k = go('Karaoke', 20, 'DPAD_UP'); shot('settings-karaoke'); key('BACK', wait=3)
-    ap = go('Appearance.*', 24, 'DPAD_UP')
-    if ap: key('DPAD_CENTER', wait=4)
-    th = go('Theme', 20)
-    if th: key('DPAD_CENTER', wait=4)
-    tm = go('Theme mode', 20)
-    if tm: key('DPAD_CENTER', wait=3)
-    shot('theme-mode'); result('f12', tm, screen()[:200]); key('BACK', 'BACK', 'BACK', wait=2)
-def f_together():
-    def a():
-        r = dump(); shot('listen-together'); f = focused(r); result('f35', f is not None, name(f) + ' ' + screen(r)[:200])
-        if go('Start or join a jam', 10): key('DPAD_CENTER', wait=4); result('f25-page', has('Start a jam'), ''); key('BACK', wait=2)
-        key('BACK', wait=2)
-    menu('Listen Together', 'f35', a)
-def f_lyrics():
-    if not has('More options'): player()
-    ok = go('Lyrics', 12)
-    if ok: key('DPAD_CENTER', wait=8)
-    shot('lyrics'); key('DPAD_RIGHT', 'DPAD_RIGHT', 'DPAD_RIGHT', 'DPAD_RIGHT', 'DPAD_RIGHT'); key('DPAD_DOWN', 'DPAD_DOWN'); shot('lyrics-lines')
-    key('BACK', wait=2); f = focused(dump()); result('f22-open', ok and f is not None, 'after Back ' + name(f))
-def f_speed():
-    print(sh('dumpsys meminfo %s | grep -E "TOTAL PSS|Native Heap  |Graphics:"' % P)[:400])
-    print(sh('dumpsys gfxinfo %s | grep -E "Total frames|Janky frames:|percentile"' % P)[:500])
-for i, fn in (('home', f_home), ('f45', f_play), ('f22', f_lyrics), ('f07', f_karaoke), ('f47', f_jam), ('f34', f_timer), ('f15', f_eq), ('f35', f_together),
-              ('f33', f_download), ('search', f_search), ('f37', f_recognize), ('f16', f_settings), ('speed', f_speed)): step(i, fn)
+adb('logcat', '-c'); launch(); time.sleep(15); seed(); launch(); time.sleep(8)
+for i, fn in PARTS[sys.argv[1]] + (('speed', f_speed),): step(i, fn)
 print('==== CRASHES'); print(adb('logcat', '-d', '-b', 'crash')[-5000:])
-print('==== ERRORS'); print('\n'.join(l[:260] for l in adb('logcat', '-d', '*:E').split('\n') if re.search('metrolist|auxly|Karaoke|onnx', l, re.I))[-5000:])
+print('==== ERRORS'); print('\n'.join(l[:260] for l in adb('logcat', '-d', '*:W').split('\n') if re.search('karaoke|onnx|ExoPlayer|FATAL|ANR in|SQLite|download', l, re.I))[-5000:])

@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   tv:
-    name: Build and try on a virtual TV
+    name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -17,11 +17,18 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: ./.github/actions/prepare-ci-gradle
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: apk
+        with:
+          path: androidApp/build/outputs/apk
+          key: tv-check-apk-${{ hashFiles('androidApp/**', 'shared/**', 'opusDecoder/**', 'gradle/**', '*.kts') }}
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: ./.github/actions/prepare-ci-gradle
         with:
           cache-scope: auxly-android
           persist-configuration-cache: 'false'
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           packages: ''
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -36,6 +43,7 @@ jobs:
             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Android Debug,O=Android,C=US"
       # Findings are in the log. The job stays green so that a finding sends no failure email.
       - name: Build
+        if: steps.apk.outputs.cache-hit != 'true'
         run: |
           set +e
           ./gradlew :androidApp:assembleStandardDebug --no-daemon --no-configuration-cache --max-workers=4 \
@@ -50,6 +58,29 @@ jobs:
           path: androidApp/build/outputs/apk/standard/debug/*.apk
           if-no-files-found: warn
           retention-days: 14
+  try:
+    needs: tv
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [player, menus, pages]
+    name: Try ${{ matrix.part }}
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Auxly-Google-TV
+          path: androidApp/build/outputs/apk
+      - continue-on-error: true
+        run: |
+          (sudo apt-get update -q; sudo apt-get install -y -q ffmpeg) > apt.log 2>&1 || tail -3 apt.log
+          python3 -m venv /tmp/v; /tmp/v/bin/pip install -q uiautomator2 pillow 2>&1 | tail -2
       - name: Virtual TV
         timeout-minutes: 60
         continue-on-error: true
@@ -84,7 +115,7 @@ jobs:
             done
             sleep 20
             if timeout 20 adb shell pm path android; then
-              timeout 2700 python3 -u .github/tv-check/tour.py "$APK" && break
+              timeout 2700 /tmp/v/bin/python -u .github/tv-check/tour.py $PART "$APK" && break
             fi
             tail -15 emu.log; kill -9 $EMU; sleep 5
           done
