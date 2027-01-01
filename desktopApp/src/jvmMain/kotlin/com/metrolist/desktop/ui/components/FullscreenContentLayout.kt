@@ -69,6 +69,7 @@ import com.metrolist.shared.model.lyricsCuratorUrl
 import com.metrolist.shared.model.lyricsProviderUrl
 import com.metrolist.shared.repository.isLocalLyricsProvider
 import com.metrolist.shared.settings.PlayerBackgroundStyle
+import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.lyrics.LyricsOffsetEditor
 import com.metrolist.shared.ui.components.lyrics.LyricsSelectionState
@@ -104,6 +105,7 @@ fun FullscreenContentLayout(
         val coverWidth = bleedingArtworkWidth(maxWidth, availableHeight)
         val sideScale = sideBySidePlayerScale(maxWidth, availableHeight)
         val lyricsPaneWidth = maxWidth / 2f
+        val isLens = Settings.shared.playerType == PlayerType.LENS
         Box(
             modifier =
                 Modifier
@@ -146,13 +148,25 @@ fun FullscreenContentLayout(
                         modifier = Modifier.weight(1f).fillMaxHeight().padding(end = 40.dp * scale * lyricsFraction),
                         contentAlignment = Alignment.Center,
                     ) {
-                        PlayerCoreContent(
-                            currentTrack = currentTrack,
-                            availableHeight = availableHeight,
-                            scale = scale,
-                            sideBySideFraction = 1f - lyricsFraction,
-                            toggleWindowFullscreen = toggleWindowFullscreen,
-                        )
+                        if (isLens) {
+                            LensPlayerContent(
+                                currentTrack = currentTrack,
+                                availableHeight = (availableHeight - LensCornerButtonsHeight - 40.dp).coerceAtLeast(0.dp),
+                                toggleWindowFullscreen = toggleWindowFullscreen,
+                                modifier =
+                                    Modifier
+                                        .padding(top = 40.dp, bottom = LensCornerButtonsHeight)
+                                        .verticalScrollWithDrag(rememberScrollState()),
+                            )
+                        } else {
+                            PlayerCoreContent(
+                                currentTrack = currentTrack,
+                                availableHeight = availableHeight,
+                                scale = scale,
+                                sideBySideFraction = 1f - lyricsFraction,
+                                toggleWindowFullscreen = toggleWindowFullscreen,
+                            )
+                        }
                     }
 
                     if (lyricsFraction > 0.001f) {
@@ -177,7 +191,7 @@ fun FullscreenContentLayout(
                                         .width(minOf(lyricsPaneWidth, 800.dp * lyricsScale))
                                         .padding(
                                             top = 78.dp * lyricsScale,
-                                            bottom = 62.dp * lyricsScale,
+                                            bottom = maxOf(62.dp * lyricsScale, if (isLens) LensCornerButtonsHeight else 0.dp),
                                             start = 50.dp * lyricsScale,
                                             end =
                                                 50.dp * lyricsScale,
@@ -187,6 +201,12 @@ fun FullscreenContentLayout(
                             }
                         }
                     }
+                }
+                if (isLens) {
+                    LensCornerButtons(
+                        color = playerContentColor(),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 16.dp),
+                    )
                 }
             } else {
                 val viewport = remember { LayoutBoundsHolder() }
@@ -220,23 +240,36 @@ fun FullscreenContentLayout(
 
                     Spacer(Modifier.height(16.dp))
 
-                    PlayerCoreContent(
-                        currentTrack = currentTrack,
-                        availableHeight = (availableHeight - 144.dp).coerceAtLeast(0.dp),
-                        scale = scale,
-                        toggleWindowFullscreen = toggleWindowFullscreen,
-                        titleViewport = viewport,
-                        lyrics =
-                            if (lyricsReplaceArtwork && lyricsFraction > 0.001f) {
-                                {
-                                    Box(Modifier.graphicsLayer { alpha = lyricsFraction }) {
-                                        LyricsSection()
+                    if (isLens) {
+                        LensPlayerContent(
+                            currentTrack = currentTrack,
+                            availableHeight = (availableHeight - 88.dp - LensCornerButtonsHeight).coerceAtLeast(0.dp),
+                            toggleWindowFullscreen = toggleWindowFullscreen,
+                            titleViewport = viewport,
+                        )
+                        LensCornerButtons(
+                            color = playerContentColor(),
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                        )
+                    } else {
+                        PlayerCoreContent(
+                            currentTrack = currentTrack,
+                            availableHeight = (availableHeight - 144.dp).coerceAtLeast(0.dp),
+                            scale = scale,
+                            toggleWindowFullscreen = toggleWindowFullscreen,
+                            titleViewport = viewport,
+                            lyrics =
+                                if (lyricsReplaceArtwork && lyricsFraction > 0.001f) {
+                                    {
+                                        Box(Modifier.graphicsLayer { alpha = lyricsFraction }) {
+                                            LyricsSection()
+                                        }
                                     }
-                                }
-                            } else {
-                                null
-                            },
-                    )
+                                } else {
+                                    null
+                                },
+                        )
+                    }
 
                     Spacer(Modifier.height(24.dp))
 

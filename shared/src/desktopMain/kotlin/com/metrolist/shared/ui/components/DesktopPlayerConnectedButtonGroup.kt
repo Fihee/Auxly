@@ -575,7 +575,7 @@ private const val TOOLTIP_HOVER_DELAY_MILLIS = 1000L
 
 /** Material tooltip shown after a 1s hover or on keyboard focus; Escape closes it while focused. */
 @Composable
-private fun PlayerControlTooltip(
+internal fun PlayerControlTooltip(
     label: String?,
     interactionSource: MutableInteractionSource,
     focused: Boolean,

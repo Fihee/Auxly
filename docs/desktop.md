@@ -76,7 +76,7 @@ The output path follows `XDG_CONFIG_HOME` on every platform, like `settings.prop
 
 ## Keyboard shortcuts
 
-Buttons in `DesktopPlayerConnectedButtonGroup` show their name and shortcut after one second of hover or immediately on keyboard focus. A press or pointer exit hides the tooltip. Escape dismisses it while the button has focus. Volume opens its slider instead. During video playback, keyboard focus keeps the fullscreen controls visible until focus moves away or the user clicks.
+Buttons in `DesktopPlayerConnectedButtonGroup` and the Lens player's `DesktopLensButton` show their name and shortcut after one second of hover or immediately on keyboard focus. A press or pointer exit hides the tooltip. Escape dismisses it while the button has focus. Volume opens its slider instead. During video playback, keyboard focus keeps the fullscreen controls visible until focus moves away or the user clicks.
 
 The Video viewer button omits `V` outside fullscreen while the viewer is opening or video is active. In fullscreen it omits `V` until video is active. The video overlay omits `F` when leaving fullscreen because the button also closes the expanded player.
 

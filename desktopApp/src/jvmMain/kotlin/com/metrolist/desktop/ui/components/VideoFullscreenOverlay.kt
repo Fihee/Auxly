@@ -853,6 +853,12 @@ private fun FullscreenVideoControls(
                                         onUserInteract = onUserInteract,
                                     )
                                 }
+                            } else if (Settings.shared.playerType == PlayerType.LENS) {
+                                LensTransportControls(
+                                    color = Color.White,
+                                    onUserInteract = onUserInteract,
+                                    modifier = Modifier.widthIn(max = if (isWideControls) 320.dp else 240.dp),
+                                )
                             } else if (Settings.shared.playerType == PlayerType.VINTAGE) {
                                 VintagePlayerControls(
                                     text =

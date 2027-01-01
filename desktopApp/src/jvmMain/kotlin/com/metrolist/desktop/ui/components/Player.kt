@@ -522,7 +522,7 @@ private fun StandardPlayerProgress(colorScheme: ColorScheme) {
                 },
                 style = Settings.shared.sliderStyle,
                 isPlaying = isPlaying,
-                color = colorScheme.primary,
+                color = if (Settings.shared.sliderStyle == SliderStyle.LENS) colorScheme.onSurface else colorScheme.primary,
                 modifier = Modifier.weight(1f).onSizeChanged { sliderWidthPx = it.width },
                 bufferedValueProvider = {
                     if (playerDuration > 0L) {
@@ -1060,7 +1060,16 @@ private fun StandardBottomPlayerControls(
                 } else {
                     null
                 }
-            if (Settings.shared.playerType == PlayerType.VINTAGE ||
+            if (Settings.shared.playerType == PlayerType.LENS) {
+                LensTransportControls(
+                    color = colorScheme.onSurface,
+                    buttonSize = if (isCompact) 40.dp else 48.dp,
+                    iconSize = if (isCompact) 30.dp else 34.dp,
+                    playButtonSize = if (isCompact) 44.dp else 52.dp,
+                    playIconSize = if (isCompact) 32.dp else 36.dp,
+                    modifier = Modifier.widthIn(max = 220.dp),
+                )
+            } else if (Settings.shared.playerType == PlayerType.VINTAGE ||
                 Settings.shared.playerType == PlayerType.CLASSIC
             ) {
                 VintagePlayerControls(

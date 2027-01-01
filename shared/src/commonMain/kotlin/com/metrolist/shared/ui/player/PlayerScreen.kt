@@ -3376,8 +3376,8 @@ fun PlayerScreen(
                                                         copyDisplayedSongLink(onCopied)
                                                     },
                                                 )
-                                                // Narrow phones need this space for the title.
-                                                if (playerType == PlayerType.LENS && screenWidth >= 400.dp) {
+                                                // Narrower windows need this space for the title.
+                                                if (playerType == PlayerType.LENS && screenWidth >= 340.dp) {
                                                     LensMenuButton(
                                                         onClick = { showPlayerMenu = true },
                                                         color = textBackgroundColor,

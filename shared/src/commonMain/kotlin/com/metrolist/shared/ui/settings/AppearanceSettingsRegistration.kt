@@ -662,10 +662,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                 ?: PlayerThumbnailStyle.COMPACT
         val playerTypeChoices =
             buildList {
-                // The desktop player has its own layout.
-                if (host.platform != SettingsPlatform.DESKTOP) {
-                    add(SettingsChoice(PlayerType.LENS.name, stringResource(Res.string.player_type_lens)))
-                }
+                add(SettingsChoice(PlayerType.LENS.name, stringResource(Res.string.player_type_lens)))
                 add(SettingsChoice(PlayerType.MODERN.name, stringResource(Res.string.player_type_modern)))
                 add(SettingsChoice(PlayerType.VINTAGE.name, stringResource(Res.string.player_type_vintage)))
                 add(SettingsChoice(PlayerType.CLASSIC.name, stringResource(Res.string.player_type_classic)))
@@ -724,6 +721,8 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                     valueLabel = thumbnailChoices.first { it.id == selectedThumbnailStyle.name }.label,
                     choices = thumbnailChoices,
                     selectedChoiceId = selectedThumbnailStyle.name,
+                    // The desktop Lens player always shows the whole cover.
+                    enabled = host.platform != SettingsPlatform.DESKTOP || selectedPlayerType != PlayerType.LENS,
                     description = stringResource(Res.string.settings_thumbnail_shape_summary),
                 ) { selected ->
                     val style = PlayerThumbnailStyle.valueOf(selected)
