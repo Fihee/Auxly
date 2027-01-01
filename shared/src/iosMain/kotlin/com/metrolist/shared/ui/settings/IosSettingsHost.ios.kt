@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,6 +17,8 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.LayoutDirection
+import com.metrolist.shared.karaoke.mic.PhoneMic
+import com.metrolist.shared.karaoke.mic.PhoneMicRole
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.localeRegionQualifier
 import com.metrolist.shared.settings.mapIosDeviceSettings
@@ -95,7 +98,8 @@ actual fun IosPlayerVisibilityEffect(
             immersivePlayer = settings.immersivePlayer,
             hideStatusBarInLyricsFullscreen = settings.lyricsHideStatusBarInFullscreen,
         )
-    IosKeepScreenOnEffect(deviceSettings.keepScreenAwake)
+    val phoneMic by PhoneMic.state.collectAsState()
+    IosKeepScreenOnEffect(deviceSettings.keepScreenAwake || phoneMic.role == PhoneMicRole.MICROPHONE)
     val application = UIApplication.sharedApplication
     var appIsActive by remember { mutableStateOf(application.applicationState == UIApplicationState.UIApplicationStateActive) }
     DisposableEffect(application) {

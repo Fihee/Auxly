@@ -66,6 +66,7 @@ import com.metrolist.shared.generated.resources.no_device_found
 import com.metrolist.shared.generated.resources.no_other_devices_nearby
 import com.metrolist.shared.generated.resources.none
 import com.metrolist.shared.generated.resources.scrobble_connecting
+import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.DropdownMenu
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -210,6 +211,12 @@ fun ConnectedDevicesContent(
                 onClick = {
                     onClose()
                     JamWindow.open()
+                },
+            )
+            PhoneMicButton(
+                onClick = {
+                    onClose()
+                    PhoneMicWindow.open()
                 },
             )
             val pairedDevices = deviceState.pairedDevices

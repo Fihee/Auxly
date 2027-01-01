@@ -178,6 +178,7 @@ import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.subscribed_to_artist
 import com.metrolist.shared.generated.resources.youtube_session_expired_message
 import com.metrolist.shared.generated.resources.youtube_session_expired_title
+import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.listentogether.ListenTogetherRoomRole
 import com.metrolist.shared.model.AlbumItem
@@ -231,6 +232,8 @@ import com.metrolist.shared.ui.components.HomeTitle
 import com.metrolist.shared.ui.components.JamDialogHost
 import com.metrolist.shared.ui.components.JamScanner
 import com.metrolist.shared.ui.components.MiniPlayer
+import com.metrolist.shared.ui.components.PermissionAccess
+import com.metrolist.shared.ui.components.PhoneMicDialogHost
 import com.metrolist.shared.ui.components.PlaylistCollaborationDialogs
 import com.metrolist.shared.ui.components.PlaylistEditDialog
 import com.metrolist.shared.ui.components.PlaylistEditor
@@ -404,6 +407,7 @@ fun MobileApp(
     formatHistoryMonth: (Long) -> String,
     deviceConnectManager: DeviceConnectManager? = null,
     jamScanner: JamScanner? = null,
+    withMicrophone: PermissionAccess = { action, _ -> action() },
     oauthCallbackUrls: Flow<String> = emptyFlow(),
     initialSettingsPage: SettingsPageId? = null,
     loginContent: @Composable (
@@ -764,7 +768,7 @@ fun MobileApp(
 
     LaunchedEffect(oauthCallbackUrls) {
         oauthCallbackUrls.collect { callback ->
-            if (JamWindow.offer(callback)) return@collect
+            if (JamWindow.offer(callback) || PhoneMicWindow.offer(callback)) return@collect
             PlaylistCollaboration.offerInvite(callback)
             val link = resolveMobileDeepLink(callback)
             if (account.handleDiscordCallback(callback)) return@collect
@@ -945,6 +949,7 @@ fun MobileApp(
             DeviceConnectPairingHost(deviceState, manager::approvePairing, manager::rejectPairing)
             JamDialogHost(manager, platformContext = Unit, scan = jamScanner)
         }
+        PhoneMicDialogHost(scan = jamScanner, withMicrophone = withMicrophone)
         NavigationContentProvider(
             LocalNavigationContainerState provides containers,
             LocalPlaybackController provides playbackController,

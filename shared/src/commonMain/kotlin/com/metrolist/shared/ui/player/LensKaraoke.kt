@@ -23,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,8 +58,12 @@ import com.metrolist.shared.generated.resources.karaoke
 import com.metrolist.shared.generated.resources.karaoke_vocal_level
 import com.metrolist.shared.generated.resources.karaoke_vocal_level_value
 import com.metrolist.shared.generated.resources.percent_symbol
+import com.metrolist.shared.generated.resources.phone_mic
 import com.metrolist.shared.karaoke.Karaoke
+import com.metrolist.shared.karaoke.mic.PhoneMic
+import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -93,6 +98,25 @@ fun LensKaraoke(
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         if (enabled) {
+            val phoneMic by PhoneMic.state.collectAsState()
+            val connected = phoneMic.connectedTo != null
+            IconButton(
+                onClick = PhoneMicWindow::open,
+                modifier =
+                    Modifier
+                        .padding(bottom = 8.dp)
+                        .size(48.dp)
+                        .background(color.copy(alpha = color.alpha * if (connected) 0.92f else 0.26f), CircleShape)
+                        .focusedPlayerBorder(CircleShape, color = color)
+                        .semantics { selected = connected },
+            ) {
+                Icon(
+                    MetrolistIcons.Outlined.PhoneMic,
+                    contentDescription = stringResource(Res.string.phone_mic),
+                    tint = if (connected) onFill else color,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
             Text(
                 text = levelText,
                 color = color,
