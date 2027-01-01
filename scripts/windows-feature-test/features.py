@@ -5,46 +5,54 @@ import sys
 import time
 from pathlib import Path
 
+import seed
 from harness import *
 
 PART = sys.argv[1]
 work, driver = Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve()
 command = sys.argv[4:]
+SONGS = seed.prepare(work)
+FIRST, SECOND, KOREAN = SONGS[0], SONGS[1], SONGS[2]
+seed.install(SONGS, work / "profile-main")
 app = App("main", command, work, driver, 7801)
 print("ready", app.wait_ready())
 time.sleep(18)
-MAIN = next(iter(app.windows()))
-print("window title:", MAIN)
+MINI = "Miniplayer"
+
+
+def main_window(a=None):
+    return next(k for k in (a or app).windows() if k != MINI)
 
 
 def size(w, h, x=0, y=0, a=None, title=None):
-    (a or app).call("resize", title or MAIN, x, y, w, h)
+    (a or app).call("resize", title or main_window(a), x, y, w, h)
     time.sleep(1.5)
 
 
-def play(query, a=None, button="Play"):
+def search(query, a=None):
     a = a or app
     a.key("CONTROL+K", 1.2)
     a.key("CONTROL+A", 0.3)
     a.call("paste", query)
     time.sleep(1)
     a.key("ENTER", 7)
-    a.click(button, window=MAIN, wait=10)
+
+
+def playing(a=None):
+    return any(n.name.startswith("Pause") or n.desc.startswith("Pause") for n in (a or app).nodes())
 
 
 def wait_playing(seconds=45):
     started = time.time()
     while time.time() - started < seconds:
-        if any(n.name.startswith("Pause") or n.desc.startswith("Pause") for n in app.nodes()):
+        if playing():
             return round(time.time() - started, 1)
         time.sleep(0.5)
     raise AssertionError(f"still not playing after {seconds} seconds")
 
 
 def position(a=None):
-    """The seek bar as a share of the song, or its raw accessible value."""
-    n = (a or app).find("Playback position", exact=False)
-    return n
+    return (a or app).find("Playback position", exact=False)
 
 
 def sound(seconds=3):
@@ -56,13 +64,21 @@ def sound(seconds=3):
 size(1600, 900)
 
 
-@step("f39 search a song and play it")
+@step("f39 play a downloaded song from the library")
 def _():
-    play("Ben&Ben Kathang Isip")
-    t = wait_playing()
-    time.sleep(6)
+    app.click("Library")
+    time.sleep(3)
+    shot("library")
+    app.dump(limit=70) if PART == "player" else None
+    app.click("Downloaded", exact=False, pick=lambda n: n.y > 100)
+    time.sleep(3)
+    shot("downloads")
+    app.dump(limit=70) if PART == "player" else None
+    app.click(FIRST["title"], exact=False, pick=lambda n: n.y > 200)
+    t = wait_playing(20)
+    time.sleep(4)
     shot("bar")
-    app.dump("", 200) if PART == "player" else None
+    app.dump(limit=90) if PART == "player" else None
     d = sound()
     check(d["db"] > -60, f"the app says it plays, but no sound came out: {d}")
     return f"started after {t} s, sound {d['db']} dB"
@@ -82,7 +98,7 @@ if PART == "player":
     def _():
         app.key("T", 4)
         shot("player-wide")
-        app.dump("", 200)
+        app.dump(None, 200)
         check(app.find("Equalizer"), "the Lens buttons are not there")
 
     @step("f39 volume bar")
@@ -124,7 +140,6 @@ if PART == "player":
 
     @step("f39 next and previous song")
     def _():
-        before = app.find("Kathang Isip", exact=False)
         app.click("Next")
         time.sleep(9)
         wait_playing()
@@ -142,7 +157,7 @@ if PART == "player":
         app.click("Queue")
         time.sleep(2)
         shot("queue")
-        app.dump("", 120)
+        app.dump(None, 120)
         app.click("Queue")
 
     @step("f15 equalizer changes the sound")
@@ -150,7 +165,7 @@ if PART == "player":
         app.click("Equalizer")
         time.sleep(2)
         shot("equalizer")
-        app.dump("", 120)
+        app.dump(None, 120)
         app.key("ESCAPE", 1.5)
 
     @step("f34 song menu and sleep timer")
@@ -158,11 +173,11 @@ if PART == "player":
         app.click("More options", exact=False)
         time.sleep(1)
         shot("menu")
-        app.dump("", 120)
+        app.dump(None, 120)
         app.click("Sleep timer", exact=False)
         time.sleep(1.5)
         shot("sleep")
-        app.dump("", 60)
+        app.dump(None, 60)
         app.key("ESCAPE", 1)
 
     for w, h in ((1900, 1030), (1100, 700), (800, 900), (640, 600)):
@@ -170,7 +185,7 @@ if PART == "player":
         def _(w=w, h=h):
             size(w, h)
             shot(f"size-{w}x{h}", (0, 0, w, h), 760)
-            return str(app.windows()[MAIN])
+            return str(app.windows()[main_window()])
     size(1600, 900)
     app.key("ESCAPE", 2)
     shot("after-close", width=800)
@@ -183,7 +198,7 @@ if PART == "lyrics":
         app.click("Lyrics")
         time.sleep(9)
         shot("lyrics")
-        app.dump("", 200)
+        app.dump(None, 200)
         check(app.find("Karaoke"), "no singer's mic over the lyrics")
 
     @step("f44 word by word lyrics")
@@ -201,17 +216,12 @@ if PART == "lyrics":
         app.key(key, 2.5)
         return record(seconds)
 
-    def voice_band(data, rate):
-        import numpy as np
-        mid = (data[:, 0] + data[:, 1]) / 2
-        f = np.abs(np.fft.rfft(mid * np.hanning(len(mid)))) ** 2
-        hz = np.fft.rfftfreq(len(mid), 1 / rate)
-        band = lambda a, b: round(10 * float(np.log10(f[(hz >= a) & (hz < b)].mean() + 1e-12)), 1)
-        return {"bass 40-150": band(40, 150), "voice 300-3400": band(300, 3400), "high 8k-14k": band(8000, 14000)}
+    def heard():
+        return seed.parts_heard(at("5")[0], FIRST)
 
     @step("f44 karaoke removes the voice")
     def _():
-        before = voice_band(*at("5"))
+        before = heard()
         app.click("Karaoke")
         time.sleep(1)
         shot("karaoke-on")
@@ -225,18 +235,18 @@ if PART == "lyrics":
         time.sleep(8)
         at("5", 2)
         time.sleep(4)
-        removed = voice_band(*at("5"))
+        removed = heard()
         shot("karaoke-0")
         app.call("drag", x, y1, x, y0 - 20)
         time.sleep(1)
         print(app.find("Vocal level", exact=False))
-        full = voice_band(*at("5"))
+        full = heard()
         shot("karaoke-100")
         print("    before ", before, "\n    at 0%  ", removed, "\n    at 100%", full)
         for line in [l for l in app.log_text().splitlines() if re.search("araoke|onnx|ocal", l)][-15:]:
             print("   ", line[:300])
-        check(removed["voice 300-3400"] < before["voice 300-3400"] - 3, f"voice band {before} -> {removed}")
-        return f"voice band {before['voice 300-3400']} -> {removed['voice 300-3400']} dB at 0%, {full['voice 300-3400']} at 100%; bass {before['bass 40-150']} -> {removed['bass 40-150']}"
+        check(removed[0] < before[0] - 9 and removed[1] > before[1] - 3, f"[voice, music] {before} -> {removed}")
+        return f"[voice, music] before {before}, at 0% {removed}, at 100% {full} dB"
 
     @step("f02 sound keeps going when karaoke turns on")
     def _():
@@ -251,22 +261,36 @@ if PART == "lyrics":
     @step("f23 romanization and lyrics of a Korean song")
     def _():
         app.click("Karaoke")
-        app.key("T", 2)
-        play("IU Through the Night")
-        wait_playing()
-        app.key("T", 3)
-        if not app.find("Karaoke"):
-            app.key("L", 2)
+        for _ in range(3):
+            if app.find(KOREAN["title"], exact=False, pick=lambda n: n.x < 800):
+                break
+            app.click("Next")
+            time.sleep(4)
         time.sleep(10)
         app.key("3", 3)
         shot("korean")
+        app.key("CONTROL+COMMA", 2)
+        app.click("Search settings", exact=False)
+        app.call("paste", "romanization")
+        time.sleep(2)
+        shot("settings-romanization")
+        app.dump(None, 60)
+        app.click("Show romanization", exact=False)
+        time.sleep(1.5)
+        shot("romanization-page")
+        app.dump(None, 90)
 
     @step("f12 light and dark")
     def _():
-        app.key("T", 1)
+        app.key("ESCAPE", 1)
+        app.key("ESCAPE", 1)
+        shot("before-theme")
         app.key("CONTROL+COMMA", 2)
-        shot("settings")
-        app.dump("", 120)
+        for mode in ("Dark", "Light"):
+            app.click("Theme mode", exact=False)
+            app.click(mode, last=True)
+            time.sleep(1.5)
+            shot("theme-" + mode)
 
 if PART == "jam":
     @step("f44 start a jam from the people button")
@@ -278,7 +302,7 @@ if PART == "jam":
         app.click("Start a jam")
         time.sleep(6)
         shot("jam-host")
-        app.dump("", 60)
+        app.dump(None, 60)
         app.click("Copy link")
         time.sleep(1)
         global LINK
@@ -323,14 +347,14 @@ if PART == "jam":
         guest.click("Join", last=True)
         ok = guest.find("You control the music", exact=False, wait=20)
         shot("jam-joined")
-        guest.dump("", 60)
+        guest.dump(None, 60)
         check(ok, "the guest did not get in with the link")
 
     @step("f25 guest pauses, resumes and skips the host's music")
     def _():
         guest.key("ESCAPE", 1)
         if guest.find("You control the music", exact=False):
-            guest.click("Close", last=True)
+            guest.key("ESCAPE", 1)
         if app.find("End jam"):
             app.key("ESCAPE", 1)
         shot("jam-both")
@@ -347,7 +371,8 @@ if PART == "jam":
 
     @step("f25 guest adds a song")
     def _():
-        play("IV of Spades Mundo", guest)
+        search("IV of Spades Mundo", guest)
+        guest.click("Play", pick=lambda n: 120 < n.y - 60 < 400)
         time.sleep(6)
         shot("jam-added")
         app.key("Q", 3)
@@ -360,13 +385,17 @@ if PART == "jam":
 if PART == "mini":
     def mini():
         w = app.windows()
-        return next((v for k, v in w.items() if k != MAIN), None)
+        return w.get(MINI)
 
     def name():
-        return next(k for k in app.windows() if k != MAIN)
+        return MINI
 
     @step("f40 mini player opens")
     def _():
+        if not app.find("Miniplayer", exact=False):
+            app.click("More options", last=True)
+            shot("more")
+            app.dump(None, 120)
         app.click("Miniplayer", exact=False)
         time.sleep(3)
         print(app.windows())
@@ -432,15 +461,16 @@ if PART == "mini":
         time.sleep(1)
         app.key("CONTROL+COMMA", 2.5)
         shot("settings")
-        app.dump(MAIN, 90)
-        app.click("Appearance", exact=False, window=MAIN)
-        time.sleep(1.5)
-        shot("settings-appearance")
-        app.dump(MAIN, 120)
-        app.click("Miniplayer", exact=False, window=MAIN, last=True)
+        app.dump(main_window(), 90)
+        app.click("Search settings", exact=False)
+        app.call("paste", "opacity")
+        time.sleep(2)
+        shot("settings-search")
+        app.dump(main_window(), 60)
+        app.click("Opacity", exact=False, window=main_window(), pick=lambda n: n.y > 130)
         time.sleep(1.5)
         shot("settings-mini")
-        app.dump(MAIN, 120)
+        app.dump(main_window(), 120)
         s = app.find("Opacity", exact=False, role="slider") or app.find("Opacity", exact=False)
         print(s)
         before = np.asarray(ImageGrab.grab(box)).astype(int)

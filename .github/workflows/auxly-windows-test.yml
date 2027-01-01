@@ -77,7 +77,7 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: |
-          python -m pip install -q pillow numpy sounddevice
+          python -m pip install -q pillow numpy sounddevice ytmusicapi imageio-ffmpeg
           python -c "import sounddevice; print(sounddevice.query_devices())"
           cd scripts/windows-feature-test
           mkdir -p "$RUNNER_TEMP/driver" && javac -d "$RUNNER_TEMP/driver" Driver.java
