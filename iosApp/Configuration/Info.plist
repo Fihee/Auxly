@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>Metrolist</string>
+    <string>Auxly</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -47,8 +47,10 @@
         <string>_sendspin._tcp.</string>
         <string>_sendspin-server._tcp.</string>
     </array>
+    <key>NSCameraUsageDescription</key>
+    <string>Metrolist uses the camera to scan the code of a jam you want to join.</string>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Metrolist uses the local network to find nearby devices for casting and Device Connect.</string>
+    <string>Auxly uses the local network to find nearby devices for casting and Device Connect.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -81,7 +83,7 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Metrolist uses the microphone to recognize music playing nearby.</string>
+    <string>Auxly uses the microphone to recognize music playing nearby.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key>

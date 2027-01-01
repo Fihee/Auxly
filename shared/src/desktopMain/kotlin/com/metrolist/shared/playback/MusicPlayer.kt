@@ -2838,6 +2838,7 @@ class MusicPlayer(
             pendingRecoveryResources.remove(this)
             activeDirectRenewals.remove(this)
         }
+        songId = resource.videoId
         return playbackCompleteStream(resource)?.let { input ->
             prepareStream(input, resource.maximumDirectInputSize(), startPaused, outputFormat)
         } ?: resource.sabrInputStream()?.let { input ->

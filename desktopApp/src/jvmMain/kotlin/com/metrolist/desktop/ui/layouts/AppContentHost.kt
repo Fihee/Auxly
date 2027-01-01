@@ -75,6 +75,7 @@ import com.metrolist.shared.generated.resources.listen_together_guest_solo
 import com.metrolist.shared.playback.ffmpeg.LinuxAudioOutput
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
+import com.metrolist.shared.ui.components.JamDialogHost
 import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.SendspinPairingHost
@@ -143,6 +144,7 @@ fun AppContentHost(
         onApprovePairing = DesktopDeviceConnect.manager::approvePairing,
         onRejectPairing = DesktopDeviceConnect.manager::rejectPairing,
     )
+    JamDialogHost(DesktopDeviceConnect.manager, platformContext = Unit)
     var pendingPlaybackRequest by remember { mutableStateOf<ListenTogetherPlaybackRequest?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {

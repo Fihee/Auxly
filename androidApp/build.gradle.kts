@@ -368,7 +368,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.metrolist.music"
+        applicationId = "io.github.fihee.auxly"
         minSdk = 24
         targetSdk = 37
         versionCode = 158
@@ -485,6 +485,8 @@ android {
 
         jniLibs {
             useLegacyPackaging = true
+            // 32-bit phones are too slow for the karaoke model, so they keep the simpler filter and the smaller APK.
+            excludes += setOf("lib/armeabi-v7a", "lib/x86", "lib/x86_64").map { "$it/libonnxruntime*.so" }
             keepDebugSymbols +=
                 setOf(
                     "**/libandroidx.graphics.path.so",
@@ -631,6 +633,7 @@ dependencies {
     implementation(libs.materialKolor)
     implementation(libs.shimmer)
     implementation(libs.compose.reorderable)
+    implementation(libs.zxing.android.embedded)
 
     implementation(libs.timber)
     implementation(libs.coroutines.guava)

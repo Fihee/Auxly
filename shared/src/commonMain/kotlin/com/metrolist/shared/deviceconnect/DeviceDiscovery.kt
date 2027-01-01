@@ -13,27 +13,36 @@ package com.metrolist.shared.deviceconnect
 internal const val DEVICE_CONNECT_DEVICE_ID_TXT_KEY = "deviceId"
 internal const val DEVICE_CONNECT_DEVICE_NAME_TXT_KEY = "deviceName"
 internal const val DEVICE_CONNECT_DEVICE_TYPE_TXT_KEY = "deviceType"
+private const val DEVICE_CONNECT_JAM_TXT_KEY = "jam"
+private const val DEVICE_CONNECT_JAM_TXT_VALUE = "1"
 private const val DEVICE_CONNECT_DISCOVERY_NAME_MAX_CHARS = 48
 
 internal fun deviceConnectDiscoveryTxtRecords(
     deviceId: String,
     deviceName: String,
     deviceType: DeviceConnectDeviceType,
+    jam: Boolean = false,
 ): Map<String, String> =
-    mapOf(
-        DEVICE_CONNECT_DEVICE_ID_TXT_KEY to deviceId,
-        DEVICE_CONNECT_DEVICE_NAME_TXT_KEY to
+    buildMap {
+        put(DEVICE_CONNECT_DEVICE_ID_TXT_KEY, deviceId)
+        put(
+            DEVICE_CONNECT_DEVICE_NAME_TXT_KEY,
             sanitizeDeviceName(deviceName)
                 .take(DEVICE_CONNECT_DISCOVERY_NAME_MAX_CHARS)
                 .dropLastWhile(Char::isHighSurrogate),
-        DEVICE_CONNECT_DEVICE_TYPE_TXT_KEY to deviceType.wireName,
-    )
+        )
+        put(DEVICE_CONNECT_DEVICE_TYPE_TXT_KEY, deviceType.wireName)
+        if (jam) put(DEVICE_CONNECT_JAM_TXT_KEY, DEVICE_CONNECT_JAM_TXT_VALUE)
+    }
 
 internal fun deviceConnectNameFromTxtRecord(valueFor: (String) -> String?): String =
     sanitizeDeviceName(valueFor(DEVICE_CONNECT_DEVICE_NAME_TXT_KEY).orEmpty())
 
 internal fun deviceConnectTypeFromTxtRecord(valueFor: (String) -> String?): DeviceConnectDeviceType =
     DeviceConnectDeviceType.fromWireName(valueFor(DEVICE_CONNECT_DEVICE_TYPE_TXT_KEY))
+
+internal fun deviceConnectJamFromTxtRecord(valueFor: (String) -> String?): Boolean =
+    valueFor(DEVICE_CONNECT_JAM_TXT_KEY) == DEVICE_CONNECT_JAM_TXT_VALUE
 
 expect class DeviceDiscoveryController(
     context: Any,
@@ -46,6 +55,7 @@ expect class DeviceDiscoveryController(
         deviceName: String,
         port: Int,
         deviceType: DeviceConnectDeviceType = DeviceConnectDeviceType.UNKNOWN,
+        jam: Boolean = false,
     )
 
     suspend fun unregisterService()
@@ -67,4 +77,6 @@ data class DiscoveredDevice(
     val host: String,
     val port: Int,
     val deviceType: DeviceConnectDeviceType = DeviceConnectDeviceType.UNKNOWN,
+    /** Whether the device hosts a jam that people nearby can ask to join. */
+    val jam: Boolean = false,
 )

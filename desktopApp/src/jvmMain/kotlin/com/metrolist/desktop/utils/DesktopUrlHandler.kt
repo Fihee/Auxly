@@ -17,6 +17,8 @@ import com.metrolist.desktop.state.playback.ListenTogetherState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.window.runOnDesktopUiThread
 import com.metrolist.innertubex.utils.YouTubeUrlParser
+import com.metrolist.shared.deviceconnect.JamWindow
+import com.metrolist.shared.deviceconnect.isJamLink
 import com.metrolist.shared.musiclink.parseExternalMusicLink
 import com.metrolist.shared.playlist.PlaylistCollaboration
 import com.metrolist.shared.settings.Settings
@@ -64,7 +66,7 @@ object DesktopUrlHandler {
         if (rawInput.isNullOrBlank()) return false
         val normalized = normalizeUrl(rawInput) ?: return false
         if (parseDiscordLoginCallback(normalized) != null) return true
-        if (isListenTogetherUrl(normalized)) return true
+        if (isListenTogetherUrl(normalized) || isJamLink(normalized)) return true
         return parseYouTubePodcastId(normalized) != null || parseYouTubeUrl(normalized) != null ||
             parseExternalMusicLink(normalized) != null
     }
@@ -120,6 +122,7 @@ object DesktopUrlHandler {
 
     private fun executeOpenUrl(url: String) {
         ComposeTrayManager.showWindow()
+        if (JamWindow.offer(url)) return
         PlaylistCollaboration.offerInvite(url)
         if (parseDiscordLoginCallback(url) != null && DesktopDiscordLogin.flow.handleCallback(url)) return
 

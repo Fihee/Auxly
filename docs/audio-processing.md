@@ -30,6 +30,12 @@ Keep speed and pitch independent. Android uses the software path when pitch requ
 
 Pitch changes must reach both players during a crossfade. HLS cannot apply pitch-changing presets. Device Connect sends pitch only to peers advertising support; see [compatibility](device-connect.md#compatibility-and-queues).
 
+## Karaoke
+
+`Karaoke` holds the switch, which lasts until the app closes, and the saved voice level, where 0 removes the voice and 1 leaves the song unchanged. An AI model separates the voice in the background; see [Karaoke model](karaoke-model.md). `VocalReducer` lowers the voice's share of every note. Where the playing position is not separated yet, as after turning karaoke on or a seek, the song plays unchanged and the voice then leaves over about 300 ms. If nothing is ready after four seconds, and in songs over ten minutes, podcasts or on a device that is too slow, it cuts what both channels share between about 130 Hz and 9.5 kHz instead. That method comes from OpenMusix. It needs no preparation but leaves more of the voice and damages the music more. The change between the two fades over about 200 ms. `Karaoke.isPreparing` is true until the playing position is separated.
+
+The filter reads about 100 ms ahead and returns every frame exactly once. Android and desktop hold that audio back with `Pcm16VocalReduction` after the Mix splice and before EQ, and drain it at the end of a stream. On iOS, `PulledVocalReduction` reads ahead inside the tap, below the pitch unit, so sound and position stay aligned. Each player passes the song ID and the position of every chunk, which the filter uses to find its place in the mask. Karaoke disables Android offload and requires the iOS tap, so the first use reloads the item there. Mono or multichannel output and iOS HLS fallback play unchanged. While karaoke is off, players pass their buffers through without copying.
+
 ## Silence and recovery
 
 Android and desktop detect sustained silence before compressing it. Preserve the removed-frame accounting in playback clocks. Android instant silence skipping uses a separate detector and seek path; disabling it must stop detection work without changing ordinary PCM output.

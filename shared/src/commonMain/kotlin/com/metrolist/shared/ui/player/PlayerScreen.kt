@@ -181,6 +181,7 @@ import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.constants.QueuePeekHeight
+import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.album_art
@@ -1800,7 +1801,7 @@ fun PlayerScreen(
                     onOpenSound = { showEqualizer = true },
                     onOpenOutputs = openOutputs,
                     isPlayingElsewhere = playsOnOtherDevice,
-                    onOpenJam = onNavigateToListenTogether.takeIf { Settings.shared.listenTogetherEnabled },
+                    onOpenJam = JamWindow::open,
                     onOpenQueue = ::openQueueSheet,
                     color = textBackgroundColor,
                     contentPadding = contentPadding,
