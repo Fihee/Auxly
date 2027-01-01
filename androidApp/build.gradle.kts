@@ -633,6 +633,7 @@ dependencies {
     implementation(libs.materialKolor)
     implementation(libs.shimmer)
     implementation(libs.compose.reorderable)
+    implementation(libs.zxing.android.embedded)
 
     implementation(libs.timber)
     implementation(libs.coroutines.guava)

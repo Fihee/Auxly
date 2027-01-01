@@ -170,6 +170,7 @@ import com.metrolist.android.LocalPlaylistAdder
 import com.metrolist.android.LocalStartupPresentation
 import com.metrolist.android.MainActivity
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
+import com.metrolist.android.deviceconnect.AndroidJamDialogHost
 import com.metrolist.android.extensions.findActivity
 import com.metrolist.android.listentogether.AndroidListenTogetherManager
 import com.metrolist.android.playback.AndroidApiDownloads
@@ -254,6 +255,7 @@ import com.metrolist.shared.constants.modernMiniPlayerHeight
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.isHistoryPlaylistId
 import com.metrolist.shared.deviceconnect.DeviceConnectPairingHost
+import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_login
 import com.metrolist.shared.generated.resources.action_not_now
@@ -506,6 +508,7 @@ fun MetrolistApp(
             onApprovePairing = AndroidDeviceConnect.manager::approvePairing,
             onRejectPairing = AndroidDeviceConnect.manager::rejectPairing,
         )
+        AndroidJamDialogHost()
         val initialStartRoute = remember { resolveAndPersistStartupScreen() }
         val topLevelRoutes = remember { setOf(Screen.Home, Screen.Search, Screen.Library, Screen.EasterEgg) }
         val navigationState =
@@ -1279,6 +1282,10 @@ fun MetrolistApp(
                             playerConnection.playFromSearch(
                                 voiceSearchRequest(intent.getStringExtra(SearchManager.QUERY).orEmpty(), intent.extras),
                             )
+                            onIncomingIntentConsumed(intent)
+                            return@LaunchedEffect
+                        }
+                        if (JamWindow.offer(intent.dataString)) {
                             onIncomingIntentConsumed(intent)
                             return@LaunchedEffect
                         }

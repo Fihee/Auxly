@@ -86,6 +86,7 @@ actual class DeviceDiscoveryController actual constructor(
         deviceName: String,
         port: Int,
         deviceType: DeviceConnectDeviceType,
+        jam: Boolean,
     ) {
         require(port in 1..65535)
         dispatch_async(dispatch_get_main_queue()) {
@@ -93,7 +94,7 @@ actual class DeviceDiscoveryController actual constructor(
             stopRegistration()
             val records =
                 buildMap<Any?, NSData> {
-                    for ((key, value) in deviceConnectDiscoveryTxtRecords(deviceId, deviceName, deviceType)) {
+                    for ((key, value) in deviceConnectDiscoveryTxtRecords(deviceId, deviceName, deviceType, jam)) {
                         val bytes = value.encodeToByteArray()
                         put(
                             key,
@@ -261,7 +262,7 @@ private class Resolver(
         val port = sender.port.toInt()
         if (host == null || port !in 1..65535) return retry()
         stop()
-        onDone(DiscoveredDevice(service.serviceName, service.deviceId, service.deviceName, host, port, service.deviceType))
+        onDone(DiscoveredDevice(service.serviceName, service.deviceId, service.deviceName, host, port, service.deviceType, service.jam))
     }
 
     @ObjCSignatureOverride
@@ -291,6 +292,7 @@ private data class BonjourService(
     val deviceId: String,
     val deviceName: String,
     val deviceType: DeviceConnectDeviceType,
+    val jam: Boolean,
 )
 
 // Added results have no old side and removed results have no new side; the native copy calls need nonnull.
@@ -315,6 +317,7 @@ private fun bonjourService(result: nw_browse_result_t): BonjourService? {
         deviceId = deviceId,
         deviceName = deviceConnectNameFromTxtRecord { txtRecordValue(txt, it) },
         deviceType = deviceConnectTypeFromTxtRecord { txtRecordValue(txt, it) },
+        jam = deviceConnectJamFromTxtRecord { txtRecordValue(txt, it) },
     )
 }
 

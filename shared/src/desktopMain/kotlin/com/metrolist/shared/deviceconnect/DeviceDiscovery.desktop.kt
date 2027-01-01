@@ -66,9 +66,10 @@ actual class DeviceDiscoveryController actual constructor(
         deviceName: String,
         port: Int,
         deviceType: DeviceConnectDeviceType,
+        jam: Boolean,
     ) {
         localDeviceId = deviceId
-        val properties = deviceConnectDiscoveryTxtRecords(deviceId, deviceName, deviceType)
+        val properties = deviceConnectDiscoveryTxtRecords(deviceId, deviceName, deviceType, jam)
         Logger.i(LOG_TAG, "mDNS register metrolist-$deviceId-$serviceInstanceId port=$port.")
         val register: (JmDNS) -> Unit = { jmDns ->
             jmDns.registerService(
@@ -281,6 +282,7 @@ actual class DeviceDiscoveryController actual constructor(
                             host = host,
                             port = info.port,
                             deviceType = deviceConnectTypeFromTxtRecord(info::getPropertyString),
+                            jam = deviceConnectJamFromTxtRecord(info::getPropertyString),
                         )
                     Logger.d(LOG_TAG, "mDNS resolved ${event.name} -> $host:${info.port} (deviceId=$deviceId)")
                     val changed =
