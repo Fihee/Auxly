@@ -59,6 +59,9 @@ jobs:
           ./gradlew :androidApp:assembleStandardDebug --no-daemon --no-configuration-cache --max-workers=4 \
             "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
 
+      - name: Settings tests on the Android target
+        run: ./gradlew -q :shared:testAndroidHostTest --rerun --tests '*LegacySettingsMigrationTest*' --no-daemon --no-configuration-cache --max-workers=4 "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
       - name: List APKs
         run: find androidApp/build/outputs/apk -name '*.apk' -exec ls -l {} +
 
