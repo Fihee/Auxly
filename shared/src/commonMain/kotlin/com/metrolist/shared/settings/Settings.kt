@@ -344,6 +344,7 @@ class Settings(
             settings.removeExisting(WrappedCardDismissedYearKey)
             settings.putBoolean(WrappedCardV141ResetKey, true)
         }
+        keepStylesOfChosenPlayer(settings)
         settings.getFloatOrNull(SliderTrackThicknessDpKey)?.let { thickness ->
             if (thickness !in 2f..10f) settings.putFloat(SliderTrackThicknessDpKey, thickness.coerceIn(2f, 10f))
         }
@@ -610,6 +611,13 @@ class Settings(
 
     /** Classic and Lens are drawn for specific styles, so choosing one also sets those. Each can still be changed afterwards. */
     fun selectPlayerType(type: PlayerType) {
+        if (type == playerType) return
+        if (playerType == PlayerType.LENS && type != PlayerType.LENS) {
+            if (playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN) playerThumbnailStyle = PlayerThumbnailStyle.COMPACT
+            if (playerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK) playerBackgroundStyle = PlayerBackgroundStyle.SOLID
+            if (sliderStyle == SliderStyle.LENS) sliderStyle = SliderStyle.DEFAULT
+            if (lyricsTextPosition == "LEFT") lyricsTextPosition = "CENTER"
+        }
         playerType = type
         when (type) {
             PlayerType.CLASSIC -> {
@@ -620,6 +628,7 @@ class Settings(
                 playerThumbnailStyle = PlayerThumbnailStyle.FULLSCREEN
                 playerBackgroundStyle = PlayerBackgroundStyle.BLURRED_ARTWORK
                 sliderStyle = SliderStyle.LENS
+                lyricsTextPosition = "LEFT"
             }
 
             PlayerType.MODERN, PlayerType.VINTAGE -> {}
@@ -764,7 +773,7 @@ class Settings(
     var lyricsActiveByRealTiming by preference(LyricsActiveByRealTimingKey, false)
     var lyricsProgressiveBlur by preference(LyricsProgressiveBlurKey, false)
 
-    var lyricsTextPosition by preference("CENTER")
+    var lyricsTextPosition by preference(if (usesLensPlayerByDefault) "LEFT" else "CENTER")
     var activeLyricsTextPosition by preference(ActiveLyricsTextPositionKey, "CENTER")
     var lyricsShareImageStyle by preference(LyricsShareImageStyleKey, "")
     var lyricsAutoScroll by preference(true)
@@ -1544,7 +1553,11 @@ class Settings(
                 .filter(::isSupported)
                 .mapTo(mutableSetOf(), PortableSetting::key)
         val replacedKeys = miniPlayerButtonKeysReplacedBy(supportedKeys)
-        importSettings(normalized, backupExcludedKeys, backupCredentialKeys + ArtistNameAliasesJsonKey + replacedKeys)
+        importSettings(
+            normalized,
+            backupExcludedKeys,
+            backupCredentialKeys + ArtistNameAliasesJsonKey + replacedKeys + lensStyleKeysReplacedBy(normalized, settings),
+        )
     }
 
     fun restoreBackupSettingsSnapshot(snapshot: PortableSettings) {
@@ -1587,6 +1600,7 @@ class Settings(
             entries["themeMode"] = PortableSetting("themeMode", SettingType.INT, ThemeMode.PURE_BLACK.ordinal.toString())
         }
         settings.applyBatch(entries.values.toList(), removedKeys)
+        keepStylesOfChosenPlayer(settings)
         flush()
         preferenceRefreshers.values.forEach { it() }
     }

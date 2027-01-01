@@ -104,7 +104,8 @@ internal class MobilePlayerPlatform(
     override fun isDeviceConnectActive(): Boolean {
         val manager = deviceConnect ?: return false
         val state by manager.remote.state.collectAsState()
-        return state.sessionId != null
+        // The device that makes the sound has a session too.
+        return state.sessionId != null && manager.remote.isFollowing
     }
 
     @Composable

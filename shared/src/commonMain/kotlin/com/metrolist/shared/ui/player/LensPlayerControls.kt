@@ -5,9 +5,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -30,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,7 +61,10 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The volume that the device's own buttons change, as opposed to the gain the app applies to its audio. */
 @Stable
@@ -73,6 +80,9 @@ internal val PlayerType.previousIcon: ImageVector
 
 internal val PlayerType.nextIcon: ImageVector
     get() = if (this == PlayerType.LENS) MetrolistIcons.Rounded.FastForward else MetrolistIcons.Rounded.SkipNext
+
+/** The volume bar with the space above it. */
+internal val LensVolumeHeight = 72.dp
 
 /** Changes the volume of the device the music plays on. */
 @Composable
@@ -109,8 +119,16 @@ private fun LensVolumeBar(
     // Devices round the volume to a few steps. The bar stays where the finger left it until the volume changes again.
     var chosen by remember { mutableStateOf<Float?>(null) }
     var changing by remember { mutableStateOf(false) }
+    // A tap starts and ends a change at once, so the releases are counted.
+    var releases by remember { mutableIntStateOf(0) }
     val currentVolume by rememberUpdatedState(volume)
     LaunchedEffect(volume) { if (!changing) chosen = null }
+    // The system can refuse or limit a change, for example to protect hearing. iOS reports the new volume a moment later.
+    LaunchedEffect(releases) {
+        delay(500.milliseconds)
+        if (changing) return@LaunchedEffect
+        if (abs((chosen ?: return@LaunchedEffect) - currentVolume) > ROUNDING_TOLERANCE) chosen = null
+    }
     val sliderState = rememberSliderState(value = volume.coerceIn(0f, 1f))
     LaunchedEffect(sliderState) {
         snapshotFlow { chosen ?: currentVolume }.collect { sliderState.value = it.coerceIn(0f, 1f) }
@@ -138,7 +156,10 @@ private fun LensVolumeBar(
                     chosen = it
                     onVolumeChange(it)
                 },
-                onValueChangeFinished = { changing = false },
+                onValueChangeFinished = {
+                    changing = false
+                    releases++
+                },
                 interactionSource = interactionSource,
                 thumb = { Spacer(Modifier.size(0.dp)) },
                 track = { state -> FillBar(fraction = { state.value }, color = color, touched = touched, animate = !reducedMotion) },
@@ -147,6 +168,9 @@ private fun LensVolumeBar(
         }
     }
 }
+
+// More than half a step on phones, whose music volume has 15 steps or more.
+private const val ROUNDING_TOLERANCE = 0.05f
 
 /** The star and the menu beside the song title. */
 @Composable
@@ -157,31 +181,41 @@ internal fun LensTitleActions(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = rememberMetrolistHaptics()
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    // The touch targets reach 4 dp past their circles, which line up with the seek bar below.
+    Row(modifier = modifier.offset(x = 4.dp)) {
         LensIconButton(
             icon = if (isLiked) MetrolistIcons.Filled.Star else MetrolistIcons.Outlined.Star,
             label = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
             color = color,
             filledAlpha = 0.16f,
-            buttonSize = 40.dp,
+            circleSize = 40.dp,
             iconSize = 20.dp,
             onClick = onToggleLike,
         )
-        LensIconButton(
-            icon = MetrolistIcons.Default.MoreHoriz,
-            label = stringResource(Res.string.more_options),
-            color = color,
-            filledAlpha = 0.16f,
-            buttonSize = 40.dp,
-            iconSize = 20.dp,
-            onClick = {
-                haptics.perform(HapticEvent.PRESS)
-                onShowPlayerMenu()
-            },
-            modifier = Modifier.navigationPopupSource(),
-        )
+        LensMenuButton(onClick = onShowPlayerMenu, color = color)
     }
+}
+
+@Composable
+internal fun LensMenuButton(
+    onClick: () -> Unit,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberMetrolistHaptics()
+    LensIconButton(
+        icon = MetrolistIcons.Default.MoreHoriz,
+        label = stringResource(Res.string.more_options),
+        color = color,
+        filledAlpha = 0.16f,
+        circleSize = 40.dp,
+        iconSize = 20.dp,
+        onClick = {
+            haptics.perform(HapticEvent.PRESS)
+            onClick()
+        },
+        modifier = modifier.navigationPopupSource(),
+    )
 }
 
 /** Buttons that cannot work on this device are left out by passing null. */
@@ -195,7 +229,7 @@ internal fun LensBottomRow(
     onOpenJam: (() -> Unit)?,
     onOpenQueue: () -> Unit,
     color: Color,
-    navigationBarBottomPadding: Dp,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberMetrolistHaptics()
@@ -209,8 +243,7 @@ internal fun LensBottomRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(top = 12.dp, bottom = navigationBarBottomPadding + 8.dp),
+                .padding(contentPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -266,7 +299,7 @@ private fun LensIconButton(
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
     filledAlpha: Float = 0f,
-    buttonSize: Dp = 48.dp,
+    circleSize: Dp = 48.dp,
     iconSize: Dp = 24.dp,
 ) {
     val isSelected = selected == true
@@ -285,12 +318,13 @@ private fun LensIconButton(
     IconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(shape = CircleShape),
-        colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = content),
+        colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Transparent, contentColor = content),
         modifier =
             modifier
-                .size(buttonSize)
+                .size(48.dp)
                 .focusedPlayerBorder(CircleShape, color = color)
-                .then(if (selected != null) Modifier.semantics { this.selected = selected } else Modifier),
+                .then(if (selected != null) Modifier.semantics { this.selected = selected } else Modifier)
+                .drawBehind { drawCircle(container, radius = circleSize.toPx() / 2) },
     ) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(iconSize))
     }

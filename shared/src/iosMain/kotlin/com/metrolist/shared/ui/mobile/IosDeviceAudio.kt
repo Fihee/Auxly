@@ -26,20 +26,25 @@ import platform.UIKit.UIViewController
 
 // iOS lets apps change the device volume only through the slider inside MPVolumeView, so an off-screen one does it.
 @OptIn(ExperimentalForeignApi::class)
-private class IosDeviceVolume(
-    parent: UIView,
-    scope: CoroutineScope,
-) : DeviceVolume {
+private class IosDeviceVolume : DeviceVolume {
     private val session = AVAudioSession.sharedInstance()
     private val volumeView = MPVolumeView(frame = CGRectMake(-1000.0, -1000.0, 200.0, 40.0))
 
     override var level by mutableFloatStateOf(session.outputVolume)
         private set
 
-    private val observation = IosKeyValueObservation(session, listOf("outputVolume"), scope) { level = session.outputVolume }
-
-    init {
+    /** Starts following the volume and returns the function that stops it. */
+    fun open(
+        parent: UIView,
+        scope: CoroutineScope,
+    ): () -> Unit {
+        val observation = IosKeyValueObservation(session, listOf("outputVolume"), scope) { level = session.outputVolume }
         parent.addSubview(volumeView)
+        level = session.outputVolume
+        return {
+            observation.close()
+            volumeView.removeFromSuperview()
+        }
     }
 
     override fun changeLevel(level: Float) {
@@ -47,18 +52,16 @@ private class IosDeviceVolume(
         slider.setValue(level.coerceIn(0f, 1f), animated = false)
         slider.sendActionsForControlEvents(UIControlEventValueChanged)
     }
-
-    fun close() {
-        observation.close()
-        volumeView.removeFromSuperview()
-    }
 }
 
 @Composable
 internal fun rememberIosDeviceVolume(presenter: UIViewController): DeviceVolume {
     val scope = rememberCoroutineScope()
-    val volume = remember(presenter) { IosDeviceVolume(presenter.view, scope) }
-    DisposableEffect(volume) { onDispose(volume::close) }
+    val volume = remember { IosDeviceVolume() }
+    DisposableEffect(volume, presenter) {
+        val close = volume.open(presenter.view, scope)
+        onDispose { close() }
+    }
     return volume
 }
 
@@ -68,8 +71,7 @@ internal fun rememberIosDeviceVolume(presenter: UIViewController): DeviceVolume 
 internal fun rememberIosOutputPicker(presenter: UIViewController): () -> Unit {
     val picker =
         remember(presenter) {
-            val (width, height) = presenter.view.bounds.useContents { size.width to size.height }
-            AVRoutePickerView(frame = CGRectMake(width / 2.0, height - 80.0, 1.0, 1.0)).apply {
+            AVRoutePickerView(frame = CGRectMake(0.0, 0.0, 1.0, 1.0)).apply {
                 alpha = 0.0
                 userInteractionEnabled = false
             }
@@ -79,6 +81,9 @@ internal fun rememberIosOutputPicker(presenter: UIViewController): () -> Unit {
         onDispose { picker.removeFromSuperview() }
     }
     return {
+        // An iPad points the list at this spot, which moves when the screen turns.
+        val (width, height) = presenter.view.bounds.useContents { size.width to size.height }
+        picker.layer.frame = CGRectMake(width / 2.0, height - 80.0, 1.0, 1.0)
         picker.subviews.firstNotNullOfOrNull { it as? UIButton }?.sendActionsForControlEvents(UIControlEventTouchUpInside)
     }
 }
