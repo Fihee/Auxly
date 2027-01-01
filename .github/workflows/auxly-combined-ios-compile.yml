@@ -1,6 +1,6 @@
 name: Auxly combined iPhone code check
 
-# Temporary: compiles the shared iPhone code on the more available macOS 26 runners while the build waits for Xcode 27.
+# Temporary: compiles the shared iPhone code on the less busy Intel macOS 26 runners while the build waits for Xcode 27.
 on:
   push:
     branches: [claude/project-thread-ii30sf]
@@ -12,7 +12,7 @@ permissions:
 jobs:
   compile:
     name: Compile shared iPhone code
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env:
       GRADLE_OPTS: >-
