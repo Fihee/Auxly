@@ -548,7 +548,7 @@ class Settings(
     var equalizerActiveProfileId by preference(EqualizerActiveProfileIdKey, "")
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
-    var karaokeVocalLevel by preference(KaraokeVocalLevelKey, 0f)
+    var karaokeVocalLevel by preference(KaraokeVocalLevelKey, 0.2f)
     var playerType by preference(PlayerType.MODERN)
     var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
     var useRoundedRectPlayButton by preference(false)

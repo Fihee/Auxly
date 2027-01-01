@@ -35,7 +35,7 @@ class VocalReducer(
     private val voiceBand =
         FloatArray(bins) {
             val frequency = it.toFloat() * sampleRate / size
-            MAX_CUT * smoothStep(130f, 230f, frequency) * (1f - smoothStep(6000f, 9500f, frequency))
+            smoothStep(130f, 230f, frequency) * (1f - smoothStep(6000f, 9500f, frequency))
         }
 
     // Left is packed as the real part and right as the imaginary part, so one transform covers both.
@@ -55,7 +55,10 @@ class VocalReducer(
     private var applied = 0f
     private var monoShare = INITIAL_MONO_SHARE
 
-    /** 0 leaves the song unchanged and 1 lowers the voice as far as possible. Changes fade over about 60 ms. */
+    /**
+     * 0 leaves the song unchanged and 1 lowers the voice as far as possible. Above about 0.8 the music starts to sound
+     * damaged. Changes fade over about 60 ms.
+     */
     var reduction = 0f
         set(value) {
             field = value.coerceIn(0f, 1f)
@@ -200,9 +203,6 @@ class VocalReducer(
 
     private companion object {
         const val OVERLAP = 4
-
-        // A full cut leaves holes that are heard as damage.
-        const val MAX_CUT = 0.8f
 
         // When the cut follows every moment of the voice, the music under it comes and goes and sounds choppy.
         const val FOLLOW = 0.12f
