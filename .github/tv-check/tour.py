@@ -3,7 +3,7 @@ import os, re, sqlite3, subprocess, sys, time
 import xml.etree.ElementTree as ET
 P = 'io.github.fihee.auxly.debug'
 os.makedirs('shots', exist_ok=True)
-n = 0
+n = len(os.listdir('shots')); done = open('done').read().split() if os.path.exists('done') else []
 def adb(*a, t=60, raw=False):
     try: o = subprocess.run(['adb', *a], capture_output=True, timeout=t).stdout
     except subprocess.TimeoutExpired: o = b''
@@ -47,7 +47,7 @@ def find(r, pat):
     return [e for e in r.iter('node') if any(re.fullmatch(pat, (e.get(k) or '').strip(), re.I) for k in ('text', 'content-desc'))]
 def go(pat, steps=28, scroll='DPAD_DOWN'):
     """Moves towards the label with arrow keys, one at a time, until what has the focus holds it."""
-    last = None; stuck = 0
+    last = None; stuck = 0; path = []
     for _ in range(steps):
         r = dump(); f = focused(r)
         if near(f, pat): return True
@@ -59,7 +59,10 @@ def go(pat, steps=28, scroll='DPAD_DOWN'):
             inside = fb[0] <= b[0] and fb[1] <= b[1] and fb[2] >= b[2] and fb[3] >= b[3]
             if inside: return True
             cy = (b[1]+b[3])/2; cx = (b[0]+b[2])/2
-            if cy > fb[3]: k = 'DPAD_DOWN'
+            # Only Right leaves the menu at the left, and only Left enters it.
+            if fb[0] < 20 and fb[2] < 260 and b[0] >= 200: k = 'DPAD_RIGHT'
+            elif b[2] < 200 and fb[0] >= 200: k = 'DPAD_LEFT'
+            elif cy > fb[3]: k = 'DPAD_DOWN'
             elif cy < fb[1]: k = 'DPAD_UP'
             elif cx > fb[2]: k = 'DPAD_RIGHT'
             else: k = 'DPAD_LEFT'
@@ -68,15 +71,17 @@ def go(pat, steps=28, scroll='DPAD_DOWN'):
         last = now
         if stuck == 2: k = {'DPAD_DOWN': 'DPAD_RIGHT', 'DPAD_UP': 'DPAD_LEFT', 'DPAD_RIGHT': 'DPAD_DOWN', 'DPAD_LEFT': 'DPAD_UP'}[k]
         if stuck > 4: break
-        key(k, wait=0.6)
-    print('  UNREACHED', pat, 'focus', name(focused(dump())), 'screen', screen()); return False
+        path.append(k[5] + ':' + name(f)[:18]); key(k, wait=0.6)
+    print('  PATH', ' '.join(path)); print('  UNREACHED', pat, 'focus', name(focused(dump())), 'screen', screen()); return False
 def has(pat): return bool(find(dump(), pat))
 def state():
     m = re.search(r'state=PlaybackState \{state=(\w+)\(\d+\), position=(\d+)', sh('dumpsys media_session'))
     return (m.group(1), int(m.group(2))) if m else ('NONE', 0)
 def result(i, ok, note=''): print('RESULT %s %s %s' % (i, 'PASS' if ok else 'FAIL', note), flush=True)
 def step(i, fn):
-    print('==', i, flush=True)
+    # A virtual TV can die on the way. The next one goes on after the step that killed it.
+    if fn.__name__ in done: return
+    open('done', 'a').write(fn.__name__ + '\n'); print('==', i, fn.__name__, flush=True)
     try: fn()
     except SystemExit: raise
     except Exception as e: result(i, False, 'script error %r' % e)
@@ -240,7 +245,7 @@ def f_menu():
 def f_search():
     launch(); ok = rail('Search'); shot('search'); inp = go('Search songs.*', 8, 'DPAD_UP')
     if inp: key('DPAD_CENTER', wait=3)
-    shot('search-keyboard'); sh('input text "ben%sand%sben"'); time.sleep(3); shot('search-typed'); key('ENTER', wait=8); shot('search-results'); print('  focus', name(focused(dump())), screen()[:400])
+    time.sleep(3); shot('search-keyboard'); sh('input text "ben%sand%sben"'); time.sleep(3); shot('search-typed'); key('ENTER', wait=8); shot('search-results'); print('  focus', name(focused(dump())), screen()[:400])
     hit = go('.*Ben ?& ?Ben.*', 14); shot('search-hit')
     if hit: key('DPAD_CENTER', wait=8)
     shot('search-open'); result('search', ok and inp and hit, 'focus ' + name(focused(dump())) + ' | ' + screen()[:200])
@@ -275,7 +280,7 @@ def f_signin():
 def f_playlist():
     launch(); rail('Library'); ok = go('New playlist|Create playlist', 14)
     if ok: key('DPAD_CENTER', wait=3)
-    shot('new-playlist'); sh('input text "TV%stest"'); time.sleep(2); c = go('Create.*|Save|OK|Done', 8)
+    go('Create playlist', 4); key('DPAD_CENTER', wait=5); shot('new-playlist'); sh('input text "TV%stest"'); time.sleep(2); c = go('Create.*|Save|OK|Done', 8)
     if c: key('DPAD_CENTER', wait=4)
     shot('playlist-made'); result('f32-playlist', has('TV test'), 'button %s create %s' % (ok, c))
 def f_speed():

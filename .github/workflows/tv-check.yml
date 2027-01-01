@@ -61,7 +61,7 @@ jobs:
   try:
     needs: tv
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 85
     strategy:
       fail-fast: false
       matrix:
@@ -82,7 +82,7 @@ jobs:
           (sudo apt-get update -q; sudo apt-get install -y -q ffmpeg) > apt.log 2>&1 || tail -3 apt.log
           python3 -m venv /tmp/v; /tmp/v/bin/pip install -q uiautomator2 pillow 2>&1 | tail -2
       - name: Virtual TV
-        timeout-minutes: 60
+        timeout-minutes: 70
         continue-on-error: true
         run: |
           set +e
@@ -103,7 +103,7 @@ jobs:
           $SM 'system-images;android-30;android-tv;x86' > sm.log 2>&1 || tail -3 sm.log
           echo no | $BIN/avdmanager create avd -n tv30 -k 'system-images;android-30;android-tv;x86' -d tv_1080p --force
           # The emulator's own graphics crash on the lyrics with Android 14 and SwiftShader, so try others.
-          for try in 'tv swangle_indirect' 'tv swangle_indirect' 'tv30 swiftshader_indirect'; do
+          for try in 'tv swangle_indirect' 'tv swangle_indirect' 'tv30 swangle_indirect' 'tv swangle_indirect'; do
             set -- $try
             echo "TRY $try"; free -m | sed -n 2p
             adb start-server
