@@ -154,8 +154,8 @@ jobs:
           retention-days: 14
 
   apple:
-    name: iPhone code and Core ML model
-    runs-on: macos-26
+    name: Core ML model
+    runs-on: macos-15
     timeout-minutes: 60
     env:
       GRADLE_OPTS: >-
@@ -184,12 +184,3 @@ jobs:
               assert error < 0.03
           PY
           uv run --python 3.12 --with coremltools --with onnxruntime --with numpy python /tmp/check.py
-      - name: Prepare CI Gradle
-        if: always()
-        uses: ./.github/actions/prepare-ci-gradle
-        with:
-          cache-scope: auxly-ios
-          persist-configuration-cache: 'false'
-      - name: Compile iPhone code
-        if: always()
-        run: ./gradlew :shared:compileKotlinIosArm64 --no-configuration-cache

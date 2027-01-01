@@ -27,6 +27,8 @@ import platform.CoreML.MLModel
 import platform.CoreML.MLModelConfiguration
 import platform.CoreML.MLMultiArray
 import platform.CoreML.MLMultiArrayDataTypeFloat32
+import platform.CoreML.compileModelAtURL
+import platform.CoreML.create
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
@@ -89,7 +91,7 @@ private class CoreMlVocalModel(
 ) : VocalModel {
     private val input =
         checked("allocate") {
-            MLMultiArray(
+            MLMultiArray.create(
                 shape = listOf(1, 4, VocalSeparator.MODEL_BINS, VocalSeparator.COLUMNS).map { size -> NSNumber(int = size) },
                 dataType = MLMultiArrayDataTypeFloat32,
                 error = it,
