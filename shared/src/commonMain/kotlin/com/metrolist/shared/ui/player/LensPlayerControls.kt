@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -177,7 +178,6 @@ internal fun LensTitleActions(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = rememberMetrolistHaptics()
     // The touch targets reach 4 dp past their circles, which line up with the seek bar below.
     Row(modifier = modifier.offset(x = 4.dp)) {
         LensIconButton(
@@ -189,20 +189,30 @@ internal fun LensTitleActions(
             iconSize = 20.dp,
             onClick = onToggleLike,
         )
-        LensIconButton(
-            icon = MetrolistIcons.Default.MoreHoriz,
-            label = stringResource(Res.string.more_options),
-            color = color,
-            filledAlpha = 0.16f,
-            circleSize = 40.dp,
-            iconSize = 20.dp,
-            onClick = {
-                haptics.perform(HapticEvent.PRESS)
-                onShowPlayerMenu()
-            },
-            modifier = Modifier.navigationPopupSource(),
-        )
+        LensMenuButton(onClick = onShowPlayerMenu, color = color)
     }
+}
+
+@Composable
+internal fun LensMenuButton(
+    onClick: () -> Unit,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberMetrolistHaptics()
+    LensIconButton(
+        icon = MetrolistIcons.Default.MoreHoriz,
+        label = stringResource(Res.string.more_options),
+        color = color,
+        filledAlpha = 0.16f,
+        circleSize = 40.dp,
+        iconSize = 20.dp,
+        onClick = {
+            haptics.perform(HapticEvent.PRESS)
+            onClick()
+        },
+        modifier = modifier.navigationPopupSource(),
+    )
 }
 
 /** Buttons that cannot work on this device are left out by passing null. */
@@ -216,7 +226,7 @@ internal fun LensBottomRow(
     onOpenJam: (() -> Unit)?,
     onOpenQueue: () -> Unit,
     color: Color,
-    navigationBarBottomPadding: Dp,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberMetrolistHaptics()
@@ -230,8 +240,7 @@ internal fun LensBottomRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(top = 12.dp, bottom = navigationBarBottomPadding + 8.dp),
+                .padding(contentPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

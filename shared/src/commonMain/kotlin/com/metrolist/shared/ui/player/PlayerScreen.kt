@@ -1781,6 +1781,28 @@ fun PlayerScreen(
                     launch { viewModel.adjacentGradientColors(item.id, url)?.let { adjacentGradientColors[url] = it } }
                 }
             }
+            val lensVolume: @Composable (Modifier) -> Unit = { modifier ->
+                LensVolume(
+                    playerVolume = volume,
+                    onPlayerVolumeChange = { playerConnection?.setVolume(it) },
+                    playsOnOtherDevice = playsOnOtherDevice,
+                    color = textBackgroundColor,
+                    modifier = modifier,
+                )
+            }
+            val lensBottomRow: @Composable (PaddingValues) -> Unit = { contentPadding ->
+                LensBottomRow(
+                    isLyricsVisible = uiState.isLyricsVisible,
+                    onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
+                    onOpenSound = { showEqualizer = true },
+                    onOpenOutputs = openOutputs,
+                    isPlayingElsewhere = playsOnOtherDevice,
+                    onOpenJam = onNavigateToListenTogether.takeIf { Settings.shared.listenTogetherEnabled },
+                    onOpenQueue = ::openQueueSheet,
+                    color = textBackgroundColor,
+                    contentPadding = contentPadding,
+                )
+            }
             val activeFullscreenSwipeState = fullscreenSwipeState.takeIf { swipesFullscreenBackground }
             val canExpandLandscapeLyrics = supportsLandscapeLyricsExpansion && !landscapeQueueVisible
             val landscapeOverlayControls =
@@ -2350,6 +2372,8 @@ fun PlayerScreen(
                                     onClose = onTopCollapse,
                                     showTopCollapseButton = showTopCollapseButton,
                                     overlayControls = landscapeOverlayControls,
+                                    lensVolume = lensVolume,
+                                    lensBottomRow = lensBottomRow,
                                 )
                             }
                         } else {
@@ -3481,13 +3505,7 @@ fun PlayerScreen(
                                             }
                                         }
                                         if (playerType == PlayerType.LENS && !compactLyrics && !compactPortraitHeight) {
-                                            LensVolume(
-                                                playerVolume = volume,
-                                                onPlayerVolumeChange = { playerConnection?.setVolume(it) },
-                                                playsOnOtherDevice = playsOnOtherDevice,
-                                                color = textBackgroundColor,
-                                                modifier = Modifier.padding(top = 8.dp),
-                                            )
+                                            lensVolume(Modifier.padding(top = 8.dp))
                                         }
                                     }
                                 }
@@ -3590,16 +3608,13 @@ fun PlayerScreen(
                                                 modifier = Modifier.padding(bottom = navigationBarBottomPadding),
                                             )
                                         } else if (playerType == PlayerType.LENS) {
-                                            LensBottomRow(
-                                                isLyricsVisible = uiState.isLyricsVisible,
-                                                onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
-                                                onOpenSound = { showEqualizer = true },
-                                                onOpenOutputs = openOutputs,
-                                                isPlayingElsewhere = playsOnOtherDevice,
-                                                onOpenJam = onNavigateToListenTogether.takeIf { Settings.shared.listenTogetherEnabled },
-                                                onOpenQueue = ::openQueueSheet,
-                                                color = textBackgroundColor,
-                                                navigationBarBottomPadding = navigationBarBottomPadding,
+                                            lensBottomRow(
+                                                PaddingValues(
+                                                    start = 24.dp,
+                                                    end = 24.dp,
+                                                    top = 12.dp,
+                                                    bottom = navigationBarBottomPadding + 8.dp,
+                                                ),
                                             )
                                         } else {
                                             PlayerBottomControls(
