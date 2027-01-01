@@ -71,8 +71,7 @@ internal fun rememberIosDeviceVolume(presenter: UIViewController): DeviceVolume 
 internal fun rememberIosOutputPicker(presenter: UIViewController): () -> Unit {
     val picker =
         remember(presenter) {
-            val (width, height) = presenter.view.bounds.useContents { size.width to size.height }
-            AVRoutePickerView(frame = CGRectMake(width / 2.0, height - 80.0, 1.0, 1.0)).apply {
+            AVRoutePickerView(frame = CGRectMake(0.0, 0.0, 1.0, 1.0)).apply {
                 alpha = 0.0
                 userInteractionEnabled = false
             }
@@ -82,6 +81,9 @@ internal fun rememberIosOutputPicker(presenter: UIViewController): () -> Unit {
         onDispose { picker.removeFromSuperview() }
     }
     return {
+        // An iPad points the list at this spot, which moves when the screen turns.
+        val (width, height) = presenter.view.bounds.useContents { size.width to size.height }
+        picker.layer.frame = CGRectMake(width / 2.0, height - 80.0, 1.0, 1.0)
         picker.subviews.firstNotNullOfOrNull { it as? UIButton }?.sendActionsForControlEvents(UIControlEventTouchUpInside)
     }
 }

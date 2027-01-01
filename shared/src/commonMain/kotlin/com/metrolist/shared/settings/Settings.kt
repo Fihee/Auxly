@@ -611,6 +611,7 @@ class Settings(
 
     /** Classic and Lens are drawn for specific styles, so choosing one also sets those. Each can still be changed afterwards. */
     fun selectPlayerType(type: PlayerType) {
+        if (type == playerType) return
         if (playerType == PlayerType.LENS && type != PlayerType.LENS) {
             if (playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN) playerThumbnailStyle = PlayerThumbnailStyle.COMPACT
             if (playerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK) playerBackgroundStyle = PlayerBackgroundStyle.SOLID

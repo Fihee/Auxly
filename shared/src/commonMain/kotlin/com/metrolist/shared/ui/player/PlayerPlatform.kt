@@ -37,6 +37,7 @@ interface PlayerPlatform {
     @Composable
     fun isListenTogetherGuest(): Boolean
 
+    /** Whether another connected device makes the sound. */
     @Composable
     fun isDeviceConnectActive(): Boolean
 
