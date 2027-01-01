@@ -311,7 +311,7 @@ if PART == "lyrics":
         print([n for n in app.nodes() if n.name == "Vocal level"])
         # The bar in front of the lyrics, by its place on the screen at 1600x900.
         x, y0, y1 = 1399, 655, 745
-        app.call("drag", x, y0 + 30, x, y1)
+        app.call("drag", x, y0 + 30, x, y1 + 25)
         time.sleep(1)
         shot("bar-%d" % time.time(), (1300, 600, 1500, 820))
         time.sleep(8)
