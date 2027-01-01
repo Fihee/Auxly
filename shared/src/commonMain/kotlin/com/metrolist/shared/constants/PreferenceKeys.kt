@@ -100,6 +100,7 @@ val ExpressiveMiniPlayerBackgroundStyleKey = "expressiveMiniPlayerBackgroundStyl
 val MiniPlayerContentBlurKey = "miniPlayerContentBlur"
 val GlobalLyricsOffsetMsKey = "globalLyricsOffsetMs"
 val PinMiniplayerOnHyprlandKey = "pinMiniplayerOnHyprland"
+val MiniplayerOpacityKey = "miniplayerOpacity"
 val ShowLyricsOnPlayerKey = "showLyricsOnPlayer"
 val PlayerActionsAtBottomKey = "playerActionsAtBottom"
 val MonochromePlayerControlsKey = "monochromePlayerControls"

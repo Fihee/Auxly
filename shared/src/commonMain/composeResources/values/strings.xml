@@ -4699,6 +4699,9 @@
     <string name="thumbnail">Thumbnail</string>
     <!-- Translators: Label for miniplayer in the mini player. -->
     <string name="miniplayer">Miniplayer</string>
+    <!-- Translators: Setting for how see-through the desktop miniplayer window is. 100% is solid. -->
+    <string name="miniplayer_opacity">Opacity</string>
+    <string name="miniplayer_opacity_description">Lower it to see the window behind. The miniplayer turns solid while you point at it.</string>
     <string name="pin_miniplayer_on_hyprland">Keep miniplayer visible across workspaces</string>
     <string name="pin_miniplayer_on_hyprland_description">Pin the floating window on Hyprland the next time you open the miniplayer</string>
     <!-- Translators: Empty-state message for no track playing in the mini player and player menu. -->

@@ -388,14 +388,29 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                     checked = settings.showTaskbarProgress,
                 ) { settings.showTaskbarProgress = it }
             }
-            if (host.supportsHyprlandMiniplayerPin) {
+            if (host.supportsMiniplayerOpacity || host.supportsHyprlandMiniplayerPin) {
                 group("desktopMiniplayer", stringResource(Res.string.miniplayer)) {
-                    switch(
-                        id = "pinMiniplayerOnHyprland",
-                        title = stringResource(Res.string.pin_miniplayer_on_hyprland),
-                        description = stringResource(Res.string.pin_miniplayer_on_hyprland_description),
-                        checked = settings.pinMiniplayerOnHyprland,
-                    ) { settings.pinMiniplayerOnHyprland = it }
+                    if (host.supportsMiniplayerOpacity) {
+                        val opacity = settings.miniplayerOpacity.coerceIn(30f, 100f)
+                        inlineSlider(
+                            id = "miniplayerOpacity",
+                            title = stringResource(Res.string.miniplayer_opacity),
+                            description = stringResource(Res.string.miniplayer_opacity_description),
+                            valueLabel = "${opacity.roundToInt()}${stringResource(Res.string.percent_symbol)}",
+                            value = opacity,
+                            defaultValue = settings.defaultValue(settings::miniplayerOpacity),
+                            range = 30f..100f,
+                            steps = 13,
+                        ) { settings.miniplayerOpacity = it.roundToInt().toFloat() }
+                    }
+                    if (host.supportsHyprlandMiniplayerPin) {
+                        switch(
+                            id = "pinMiniplayerOnHyprland",
+                            title = stringResource(Res.string.pin_miniplayer_on_hyprland),
+                            description = stringResource(Res.string.pin_miniplayer_on_hyprland_description),
+                            checked = settings.pinMiniplayerOnHyprland,
+                        ) { settings.pinMiniplayerOnHyprland = it }
+                    }
                 }
             }
         }
