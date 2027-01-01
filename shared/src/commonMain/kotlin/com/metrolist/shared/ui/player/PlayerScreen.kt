@@ -1492,8 +1492,11 @@ fun PlayerScreen(
         }
     val playerBackground = Settings.shared.displayedPlayerBackgroundStyle
     val playerAppColorScheme = MaterialTheme.colorScheme
+    // Without a cover, these styles show the plain surface color.
+    val backgroundNeedsCover =
+        playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK || playerBackground == PlayerBackgroundStyle.LIQUID
     val usesArtworkBackdrop =
-        playerBackground != PlayerBackgroundStyle.SOLID ||
+        (playerBackground != PlayerBackgroundStyle.SOLID && (!backgroundNeedsCover || currentSong?.displayThumbnail != null)) ||
             isCanvasBackdropVisible ||
             (usesFullscreenThumbnail && currentSong?.displayThumbnail != null && !uiState.isLyricsVisible)
     val usesAdaptiveControls = Settings.shared.monochromePlayerControls && usesArtworkBackdrop
