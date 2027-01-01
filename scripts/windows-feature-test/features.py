@@ -376,6 +376,12 @@ if PART == "lyrics":
         time.sleep(8)
         app.key("3", 3)
         shot("romanized")
+        app.key("2", 4)
+        shot("romanized-2")
+        lines = [n.name for n in app.nodes() if re.search("[\uac00-\ud7a3]", n.name) and n.w > 300]
+        print(lines[:20])
+        names = [n.name for n in app.nodes() if n.x > 800 and n.w > 100]
+        print(names[:40])
 
     @step("f12 light and dark")
     def _():
