@@ -3375,6 +3375,14 @@ fun PlayerScreen(
                                                     copyDisplayedSongLink(onCopied)
                                                 },
                                             )
+                                            // Small windows need this space for the title.
+                                            if (playerType == PlayerType.LENS && !compactLyrics) {
+                                                LensMenuButton(
+                                                    onClick = { showPlayerMenu = true },
+                                                    color = textBackgroundColor,
+                                                    modifier = Modifier.offset(x = 4.dp),
+                                                )
+                                            }
                                         }
                                     }
                                 }

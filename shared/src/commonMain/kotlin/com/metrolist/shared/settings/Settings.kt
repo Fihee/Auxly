@@ -615,6 +615,7 @@ class Settings(
             if (playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN) playerThumbnailStyle = PlayerThumbnailStyle.COMPACT
             if (playerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK) playerBackgroundStyle = PlayerBackgroundStyle.SOLID
             if (sliderStyle == SliderStyle.LENS) sliderStyle = SliderStyle.DEFAULT
+            if (lyricsTextPosition == "LEFT") lyricsTextPosition = "CENTER"
         }
         playerType = type
         when (type) {
@@ -626,6 +627,7 @@ class Settings(
                 playerThumbnailStyle = PlayerThumbnailStyle.FULLSCREEN
                 playerBackgroundStyle = PlayerBackgroundStyle.BLURRED_ARTWORK
                 sliderStyle = SliderStyle.LENS
+                lyricsTextPosition = "LEFT"
             }
 
             PlayerType.MODERN, PlayerType.VINTAGE -> {}
@@ -770,7 +772,7 @@ class Settings(
     var lyricsActiveByRealTiming by preference(LyricsActiveByRealTimingKey, false)
     var lyricsProgressiveBlur by preference(LyricsProgressiveBlurKey, false)
 
-    var lyricsTextPosition by preference("CENTER")
+    var lyricsTextPosition by preference(if (usesLensPlayerByDefault) "LEFT" else "CENTER")
     var activeLyricsTextPosition by preference(ActiveLyricsTextPositionKey, "CENTER")
     var lyricsShareImageStyle by preference(LyricsShareImageStyleKey, "")
     var lyricsAutoScroll by preference(true)
