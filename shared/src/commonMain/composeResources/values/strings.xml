@@ -6485,7 +6485,7 @@
     <!-- Translators: A jam is a shared listening session where one device plays and friends nearby control the queue. -->
     <string name="jam_title">Jam</string>
     <string name="jam_open">Start or join a jam</string>
-    <string name="jam_description">One device plays the music. Friends on the same Wi-Fi scan its code to add songs, pause and skip from their own devices.</string>
+    <string name="jam_description">One device plays the music. Friends on the same Wi-Fi join to add songs, pause and skip from their own devices.</string>
     <string name="jam_start">Start a jam</string>
     <string name="jam_scan">Scan code</string>
     <string name="jam_scan_hint">Point the camera at the code on the host's screen</string>
@@ -6493,7 +6493,19 @@
     <string name="jam_join">Join</string>
     <!-- Translators: Question shown after the user opens a jam link. -->
     <string name="jam_join_question">Join this jam? Music on this device pauses while you control the host's music.</string>
-    <string name="jam_share_hint">Friends on the same Wi-Fi can scan this code to join. Music keeps playing from this device.</string>
+    <string name="jam_share_hint">Friends on the same Wi-Fi join right away with this code. Anyone who finds the jam without it needs you to accept them.</string>
+    <!-- Translators: Heading above the jams that other devices on this network are hosting. -->
+    <string name="jam_nearby">Jams on this Wi-Fi</string>
+    <!-- Translators: %1$s is the name of the device that hosts the jam. -->
+    <string name="jam_join_nearby">Ask to join %1$s</string>
+    <!-- Translators: %1$s is the name of the host's device. -->
+    <string name="jam_waiting">Waiting for %1$s to let you in</string>
+    <!-- Translators: %1$s is a number that both people can compare on their screens. -->
+    <string name="jam_request_code">Code: %1$s</string>
+    <!-- Translators: %1$s is the name of the device that asks to join. -->
+    <string name="jam_request">%1$s wants to join</string>
+    <string name="jam_accept">Accept</string>
+    <string name="jam_decline">Decline</string>
     <string name="jam_code_description">QR code for joining this jam</string>
     <string name="jam_no_guests">Nobody has joined yet</string>
     <!-- Translators: %1$s is a list of device names. -->
@@ -6509,6 +6521,7 @@
     <string name="jam_error_start_failed">The jam could not start. Check your network and try again.</string>
     <string name="jam_error_room_active">Leave your Listen Together room before you start or join a jam.</string>
     <string name="jam_error_unreachable">The host could not be reached. Check that both devices are on the same Wi-Fi.</string>
+    <string name="jam_error_declined">The host did not let you in. You can still join with the host's code.</string>
     <string name="jam_error_ended">This jam has ended.</string>
     <string name="jam_error_camera">Metrolist cannot use the camera. Allow it in the system settings, or paste the jam link.</string>
 </resources>

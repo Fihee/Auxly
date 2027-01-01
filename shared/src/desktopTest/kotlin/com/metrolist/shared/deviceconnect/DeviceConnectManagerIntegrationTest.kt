@@ -121,7 +121,7 @@ class DeviceConnectManagerIntegrationTest {
                 )
 
                 host.stopJam()
-                assertEquals(JamError.ENDED, awaitJam { it.role == JamRole.NONE }.error)
+                assertEquals(JamError.ENDED, awaitJam { it.role == JamRole.NONE && it.error != null }.error)
                 assertFalse(host.state.value.enabled)
                 listOf(host, guest).forEach {
                     assertTrue(
@@ -140,6 +140,69 @@ class DeviceConnectManagerIntegrationTest {
                 release(host, guest, outsider)
             }
         }
+
+    @Test
+    fun nearbyGuestsNeedTheHostToLetThemIn() =
+        runBlocking {
+            val address = assumedLanAddress()
+            val hostPort = MemoryPlaybackPort(playingState())
+            val host = manager(Settings(MapSettings()), { signedIdentity("host") }, LEFT_INFO)
+            val guest = manager(Settings(MapSettings()), { signedIdentity("guest") }, RIGHT_INFO)
+            val stranger = manager(Settings(MapSettings()), { signedIdentity("host") }, IMPOSTOR_INFO)
+
+            suspend fun DeviceConnectManager.awaitJam(predicate: (JamState) -> Boolean) =
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { jam.first(predicate) }
+
+            try {
+                host.remote.attach(hostPort)
+                guest.remote.attach(MemoryPlaybackPort(DcLocalPlaybackState()))
+                host.startJam(null)
+                val nearby = NearbyJam(LEFT_ID, LEFT_INFO.deviceName, address, host.state.value.serverPort)
+
+                stranger.joinNearbyJam(nearby, null)
+                val refused = host.awaitJam { it.requests.isNotEmpty() }.requests.single()
+                assertEquals(refused.code, stranger.awaitJam { it.code.isNotEmpty() }.code)
+                assertTrue(
+                    host.state.value.jamPeerIds
+                        .isEmpty(),
+                )
+                host.answerJamRequest(refused.id, accept = false)
+                assertEquals(JamError.DECLINED, stranger.awaitJam { it.role == JamRole.NONE && it.error != null }.error)
+                // Someone who was turned away cannot keep asking.
+                stranger.joinNearbyJam(nearby, null)
+                assertEquals(JamError.DECLINED, stranger.awaitJam { it.role == JamRole.NONE && it.error != null }.error)
+                assertTrue(
+                    host.jam.value.requests
+                        .isEmpty(),
+                )
+
+                guest.joinNearbyJam(nearby, null)
+                val request = host.awaitJam { it.requests.isNotEmpty() }.requests.single()
+                assertFalse(guest.jam.value.connected)
+                host.answerJamRequest(request.id, accept = true)
+                guest.awaitJam { it.connected }
+                assertEquals(setOf(RIGHT_ID), host.state.value.jamPeerIds)
+                assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.PAUSE)))
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { hostPort.state.first { !it.playing } }
+
+                stranger.joinJam(host.jam.value.link, null)
+                stranger.awaitJam { it.connected }
+                assertTrue(
+                    host.jam.value.requests
+                        .isEmpty(),
+                )
+                host.stopJam()
+                assertEquals(JamError.ENDED, guest.awaitJam { it.role == JamRole.NONE && it.error != null }.error)
+            } finally {
+                release(host, guest, stranger)
+            }
+        }
+
+    private fun assumedLanAddress(): String {
+        val address = getLocalIpV4Address()
+        assumeNotNull(address)
+        return checkNotNull(address)
+    }
 
     @Test
     fun jamInvitesSurviveTheLinkAndRejectDamagedOrPublicAddresses() {

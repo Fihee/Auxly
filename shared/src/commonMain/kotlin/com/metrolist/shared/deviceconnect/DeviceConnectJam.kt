@@ -8,7 +8,9 @@ package com.metrolist.shared.deviceconnect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -20,6 +22,7 @@ enum class JamError {
     START_FAILED,
     ROOM_ACTIVE,
     UNREACHABLE,
+    DECLINED,
     ENDED,
 }
 
@@ -31,6 +34,27 @@ data class JamState(
     /** Whether a guest currently controls the host. */
     val connected: Boolean = false,
     val error: JamError? = null,
+    /** Devices that found this jam nearby and wait for the host to let them in. */
+    val requests: List<JamRequest> = emptyList(),
+    /** The host this guest is waiting for, or null when it is not waiting to be let in. */
+    val waitingFor: String? = null,
+    /** Matches [JamRequest.code] on the host, so that people can tell who is asking. */
+    val code: String = "",
+)
+
+data class JamRequest(
+    val id: String,
+    val name: String,
+    val code: String,
+)
+
+/** A jam that another device on this network advertises. */
+data class NearbyJam(
+    val hostId: String,
+    val name: String,
+    val host: String,
+    val port: Int,
+    internal val serviceName: String = "",
 )
 
 fun isJamLink(value: String): Boolean = value.trim().startsWith(JAM_LINK_PREFIX, ignoreCase = true)
@@ -80,6 +104,21 @@ internal class JamVisit(
     val invite: JamInvite,
 ) {
     val ended = MutableStateFlow(false)
+}
+
+/** One attempt to be let into a jam without its code. */
+internal class JamKnock(
+    val jam: NearbyJam,
+) {
+    val invite = CompletableDeferred<JamInvite?>()
+
+    @Volatile var error = JamError.UNREACHABLE
+        private set
+
+    fun refuse(reason: JamError) {
+        if (!invite.isCompleted) error = reason
+        val _ = invite.complete(null)
+    }
 }
 
 /** Opens the jam window from anywhere in the app, including links and scanned codes. */
