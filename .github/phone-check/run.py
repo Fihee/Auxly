@@ -39,7 +39,7 @@ def import_songs(d, shots=True):
 
 
 def play_downloads(d, title="Never Gonna Give You Up"):
-    d.sh(f"am force-stop {P}"); d.start(10); d.tap("Library"); time.sleep(2); d.tap("Downloaded, chip"); time.sleep(2); d.show("downloads")
+    d.sh(f"am force-stop {P}"); d.start(10); d.tap("Library"); time.sleep(2); c = d.wait("Downloaded, chip"); c and not c["sel"] and d.tap("Downloaded, chip"); time.sleep(2); d.show("downloads")
     d.tap(title, wait=4); m = d.wait_play(30); d.player(); return m
 
 
@@ -107,7 +107,7 @@ def real(d):
 def misc(d):
     step("f32 playlist", lambda: (d.tap("Library"), time.sleep(2), d.tap("New playlist"), d.tap("Create playlist"), d.shot("new-playlist"), d.tap("Playlist name"), d.sh("input text Mytest"), time.sleep(1), d.show("typed"), d.tap("Create playlist", last=True), time.sleep(3))); d.shot("playlist-made")
     def add():
-        d.open(W + RICK); d.wait_play(60); d.player(); d.tap("More options"); d.scroll_to("Add to playlist.*", 6); d.tap("Add to playlist.*"); d.shot("choose-playlist"); d.tap("Mytest"); time.sleep(3); d.shot("added"); d.sh(f"am force-stop {P}"); d.start(10); d.tap("Library"); d.tap("Mytest"); time.sleep(3); d.shot("playlist")
+        d.open(W + RICK); d.wait_play(60); d.player(); d.tap("More options"); d.scroll_to("Add to playlist.*", 6); d.tap("Add to playlist.*"); d.shot("choose-playlist"); d.tap("Mytest"); d.tap("Add"); time.sleep(3); d.shot("added"); d.sh(f"am force-stop {P}"); d.start(10); d.tap("Library"); d.tap("Mytest"); time.sleep(3); d.shot("playlist")
     step("f32 add", add)
     step("f38 backup", lambda: (settings_page(d, "Backup & import"), d.tap("Back up"), time.sleep(4), d.tap("Back up", last=True), time.sleep(4))); d.shot("backup-file"); step("save", lambda: d.tap("SAVE")); time.sleep(6); d.shot("backup-done"); print(d.sh("ls -l /sdcard/Download /sdcard/Documents"))
     def restore():
@@ -154,11 +154,19 @@ def endings(d):
 
 def timer(d):
     import_songs(d, False)
-    def one(shape, seek):
-        play_downloads(d); d.sh("logcat -c"); d.tap("Queue"); d.tap("Sleep timer.*"); d.tap(shape); d.show("chosen"); d.tap("Start"); time.sleep(2); d.shot("running"); d.key("BACK"); d.player()
+    def one(name, before, seek):
+        play_downloads(d); d.sh("logcat -c"); time.sleep(before); print("ARM AT", d.media()); d.tap("Queue"); d.tap("Sleep timer.*"); d.tap("End of song"); d.tap("Start"); time.sleep(2); d.key("BACK"); d.player()
+        if name == "play key": d.key("MEDIA_PLAY")
         if seek: d.seek(seek)
-        r = watch(d, 12); d.shot("after"); record(5, "after-timer"); log(d, "EVT"); return r
-    step("end of song", lambda: one("End of song", .88)); step("end of song, no seek", lambda: (play_downloads(d), d.seek(.7), one("End of song", None)))
+        r = watch(d, 11); d.shot("after"); record(5, "after-timer"); log(d, "EVT", 90); return r
+    step("late", lambda: one("late", 55, .88)); step("play key", lambda: one("play key", 55, .88)); step("no seek", lambda: one("no seek", 85, None))
+
+
+def romaji(d):
+    import_songs(d, False); print(play_downloads(d, "アイドル")); d.tap("Lyrics"); time.sleep(12); d.shot("before"); d.key("MEDIA_PAUSE")
+    d.key("HOME"); d.start(3); d.key("BACK"); d.key("BACK"); d.start(3); d.tap("Profile"); d.tap("Settings"); d.scroll_to("Lyrics"); d.tap("Lyrics"); d.scroll_to("Romanization"); d.tap("Romanization", last=True); d.tap("Show romanization"); d.shot("switched")
+    for _ in range(3): d.key("BACK")
+    d.show("home"); d.player(); d.shot("player"); (d.has("Karaoke") or d.tap("Lyrics")); time.sleep(6); d.shot("same-song"); d.key("MEDIA_PLAY"); time.sleep(5); d.shot("same-song-playing")
 
 
 def onboarding(d):
@@ -200,6 +208,13 @@ def together(d, g):
         g.tap("Listen Together"); g.tap("Join"); time.sleep(1); g.show("join"); g.d(className="android.widget.EditText").set_text(code or ""); time.sleep(1); g.show("code"); g.tap("Join.*", last=True); time.sleep(8)
     step("join", join); g.shot("join-sent"); d.shot("join-request"); step("approve", lambda: d.tap("Approve|Accept|Allow", last=True)); time.sleep(5); g.shot("joined-room"); d.shot("room-with-guest")
     d.key("BACK"); d.key("BACK"); d.open(W + RICK); print(d.wait_play(60)); time.sleep(10); print("HOST", d.media(), "GUEST", g.media()); g.shot("guest-hears"); log(g, "EVT|ROOM", 80); print("HOSTLOG"); log(d, "ROOM", 50); d.key("MEDIA_PAUSE"); time.sleep(4); print("PAUSED", d.media(), g.media()); d.key("MEDIA_PLAY"); time.sleep(6); print("PLAY", d.media(), g.media())
+    def again():
+        for x in (g, d): x.sh(f"pm clear {P}"); x.setup(apk)
+        d.sh("logcat -c"); d.open(W + RICK); d.wait_play(60); d.key("MEDIA_PAUSE"); d.tap("Listen Together"); d.tap("Create a room"); time.sleep(8); d.show("room2")
+        code = next((m[0] for n in d.nodes() for m in [re.findall(r"^[A-Z0-9]{5,10}$", n["t"].replace(" ", "").replace("-", ""))] if m), ""); print("CODE", code)
+        g.tap("Listen Together"); g.tap("Join"); time.sleep(1); g.d(className="android.widget.EditText").set_text(code); time.sleep(1); g.tap("Join room", last=True); time.sleep(6); d.tap("Approve|Accept|Allow", last=True); time.sleep(6)
+        d.key("MEDIA_PLAY"); time.sleep(12); g.shot("guest2"); print("SECOND", d.media(), g.media()); log(g, "ROOM", 40); log(g, "EVT", 15)
+    step("second room", again)
 
 
 a = Dev(tag="a" if job in ("jam", "together") else "")
