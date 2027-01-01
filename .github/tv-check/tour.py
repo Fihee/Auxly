@@ -47,7 +47,7 @@ def find(r, pat):
     return [e for e in r.iter('node') if any(re.fullmatch(pat, (e.get(k) or '').strip(), re.I) for k in ('text', 'content-desc'))]
 def go(pat, steps=28, scroll='DPAD_DOWN'):
     """Moves towards the label with arrow keys, one at a time, until what has the focus holds it."""
-    last = None; stuck = 0; path = []
+    last = None; stuck = 0; path = []; seen = {}
     for _ in range(steps):
         r = dump(); f = focused(r)
         if near(f, pat): return True
@@ -66,7 +66,8 @@ def go(pat, steps=28, scroll='DPAD_DOWN'):
             elif cy < fb[1]: k = 'DPAD_UP'
             elif cx > fb[2]: k = 'DPAD_RIGHT'
             else: k = 'DPAD_LEFT'
-        now = (name(f), k)
+            if seen.get((name(f), k), 0) >= 2 and not fb[0] <= cx <= fb[2]: k = 'DPAD_RIGHT' if cx > fb[2] else 'DPAD_LEFT'
+        now = (name(f), k); seen[now] = seen.get(now, 0) + 1
         stuck = stuck+1 if now == last else 0
         last = now
         if stuck == 2: k = {'DPAD_DOWN': 'DPAD_RIGHT', 'DPAD_UP': 'DPAD_LEFT', 'DPAD_RIGHT': 'DPAD_DOWN', 'DPAD_LEFT': 'DPAD_UP'}[k]
@@ -133,7 +134,7 @@ def rail(page):
     return ok
 def play(title='Never Gonna Give You Up'):
     """Library, Downloaded, song: all with the remote."""
-    launch(); a = rail('Library'); b = go('Downloaded(, chip)?', 14)
+    launch(); a = rail('Library'); b = go('Offline songs', 14)
     if b: key('DPAD_CENTER', wait=4)
     c = go(title, 14, 'DPAD_DOWN')
     if c: key('DPAD_CENTER', wait=8)
