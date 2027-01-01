@@ -142,6 +142,7 @@ import com.metrolist.shared.constants.IosCustomFontFileKey
 import com.metrolist.shared.constants.IosCustomFontNameKey
 import com.metrolist.shared.constants.IosCustomFontRevisionKey
 import com.metrolist.shared.constants.IosOnboardingCompleteKey
+import com.metrolist.shared.constants.KaraokeVocalLevelKey
 import com.metrolist.shared.constants.KeepDownloadedPlaylistsJsonKey
 import com.metrolist.shared.constants.KeepPausedOnSongChangeKey
 import com.metrolist.shared.constants.KnownUploadIdsJsonKey
@@ -551,6 +552,7 @@ class Settings(
     var equalizerActiveProfileId by preference(EqualizerActiveProfileIdKey, "")
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
+    var karaokeVocalLevel by preference(KaraokeVocalLevelKey, 0f)
     var playerType by preference(if (usesLensPlayerByDefault) PlayerType.LENS else PlayerType.MODERN)
     var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
     var useRoundedRectPlayButton by preference(false)

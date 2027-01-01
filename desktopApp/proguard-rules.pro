@@ -81,6 +81,9 @@
     public static ** valueOf(java.lang.String);
 }
 
+# ONNX Runtime's native code looks its Java classes up by name.
+-keep class ai.onnxruntime.** { *; }
+
 # JNI and reflection-backed libraries.
 # Keep JNA core and only referenced Library/Callback/Structure/Union/NativeMapped implementations.
 -keep class com.sun.jna.* { *; }

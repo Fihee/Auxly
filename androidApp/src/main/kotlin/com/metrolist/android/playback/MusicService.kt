@@ -120,6 +120,7 @@ import com.metrolist.shared.discord.resolveDiscordPlaylistName
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.playback_unable_to_play_queued_track
 import com.metrolist.shared.generated.resources.search_no_results
+import com.metrolist.shared.karaoke.startKaraokeSeparation
 import com.metrolist.shared.model.RadioQueueChip
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.canSwitchToAudioTrack
@@ -779,6 +780,7 @@ class MusicService :
                 onAdvance = { advanceQueueAfterCurrent() },
             )
         queueCoordinator.transitions = transitions
+        startKaraoke()
         videoMode =
             AndroidVideoModeController(
                 player = player,
@@ -3935,6 +3937,16 @@ class MusicService :
             audioCacheManager.automixSourceFile(song, urgent = urgent)
         }
     }
+
+    private fun startKaraoke() =
+        startKaraokeSeparation(
+            serviceScope,
+            player.queueState,
+            positionMs = { withContext(Dispatchers.Main) { player.getRealtimePositionMs() } },
+        ) { song ->
+            val playing = player.currentPlaybackResource.value?.takeIf { it.videoId == song.id && !it.hasVideo }
+            audioCacheManager.automixSourceFile(song, playing, urgent = true)
+        }
 
     /** A complete local copy of [song] with its loudness gain, for the transition editor's live preview. */
     suspend fun mixPreviewSource(song: SongItem): MixPreviewSource? {

@@ -64,6 +64,7 @@ import com.metrolist.shared.deviceconnect.DcLocalPlaybackState
 import com.metrolist.shared.deviceconnect.DeviceConnectControllerClock
 import com.metrolist.shared.equalizer.AudioSpectrumMeter
 import com.metrolist.shared.equalizer.EqualizerProfiles
+import com.metrolist.shared.karaoke.Karaoke
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.isLive
 import com.metrolist.shared.model.isPodcast
@@ -1233,7 +1234,7 @@ class ExoPlaybackPlayer(
             startup.await()
             snapshotFlow {
                 Triple(
-                    EqualizerProfiles.configuration,
+                    EqualizerProfiles.configuration to Karaoke.enabled,
                     Triple(Settings.shared.skipSilence, Settings.shared.crossfadeEnabled, isMixQueue()),
                     Settings.shared.audioNormalization to Settings.shared.loudnessLevel,
                 )
@@ -2515,6 +2516,7 @@ class ExoPlaybackPlayer(
                 (nextPlaylistIndex == C.INDEX_UNSET || nextResource.normalizationGain() <= 1f) &&
                 AudioOffloadEligibility(
                     equalizer = EqualizerProfiles.configuration,
+                    karaoke = Karaoke.enabled,
                     normalizationGain = normalizationGain,
                     skipSilence = Settings.shared.skipSilence,
                     speed = parameters.speed,

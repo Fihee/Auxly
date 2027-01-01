@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.karaoke.Karaoke
 import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.settings.KeepScreenOnMode
 import com.metrolist.shared.settings.LoudnessLevel
@@ -294,6 +295,27 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     description = stringResource(Res.string.settings_equalizer_overview),
                 )
             }
+            switch(
+                id = "karaoke",
+                title = stringResource(Res.string.karaoke),
+                description = stringResource(Res.string.karaoke_desc),
+                checked = Karaoke.enabled,
+            ) { Karaoke.enabled = it }
+            inlineSlider(
+                id = "karaokeVocalLevel",
+                title = stringResource(Res.string.karaoke_vocal_level),
+                valueLabel =
+                    stringResource(
+                        Res.string.karaoke_vocal_level_value,
+                        (Karaoke.vocalLevel * 100).roundToInt(),
+                        stringResource(Res.string.percent_symbol),
+                    ),
+                value = Karaoke.vocalLevel,
+                defaultValue = settings.defaultValue(settings::karaokeVocalLevel),
+                range = 0f..1f,
+                steps = 19,
+                enabled = Karaoke.enabled,
+            ) { Karaoke.vocalLevel = (it * 20).roundToInt() / 20f }
             switch(
                 id = "crossfadeEnabled",
                 title = stringResource(Res.string.crossfade),

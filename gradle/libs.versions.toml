@@ -8,6 +8,7 @@ componentsResources = "1.13.0"
 nucleusframework = "3.0.9"
 kotlin = "2.5.0"
 beatweave = "0.10.0"
+onnxruntime = "1.22.0"
 compose = "1.13.0"
 androidxComposeAnimation = "1.14.0-alpha03"
 androidxComposeFoundation = "1.14.0-alpha03"
@@ -62,6 +63,8 @@ jmdns = "3.6.5"
 ktlintGradle = "15.0.1"
 
 [libraries]
+onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
+onnxruntime-desktop = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
 beatweave-analysis = { module = "io.github.adrielggmotion.beatweave:analysis", version.ref = "beatweave" }
 beatweave-learned-beats = { module = "io.github.adrielggmotion.beatweave:learned-beats", version.ref = "beatweave" }
 kotlin-annotations-jvm = { module = "org.jetbrains.kotlin:kotlin-annotations-jvm", version.ref = "kotlin" }

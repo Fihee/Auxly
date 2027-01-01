@@ -224,6 +224,35 @@ val desktopIcu4j =
         }
     }
 
+// The published JAR holds the natives and debug symbols of every desktop system. Keep this one's. Windows ARM64 has none.
+val onnxRuntimeSource = configurations.create("onnxRuntimeSource") { isTransitive = false }
+dependencies.add(
+    onnxRuntimeSource.name,
+    libs.onnxruntime.desktop
+        .get()
+        .toString(),
+)
+val onnxRuntimeSourceJar = onnxRuntimeSource.elements.map { it.single().asFile }
+val desktopOnnxRuntime =
+    tasks.register<Jar>("desktopOnnxRuntime") {
+        val platform =
+            javacppPlatform
+                .replace("macosx-", "osx-")
+                .replace("windows-", "win-")
+                .replace("x86_64", "x64")
+                .replace("arm64", "aarch64")
+        inputs.property("platform", platform)
+        archiveFileName.set("onnxruntime-${libs.versions.onnxruntime.get()}-$platform.jar")
+        destinationDirectory.set(layout.buildDirectory.dir("platform-libs"))
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+        from(onnxRuntimeSourceJar.map(archiveOps::zipTree)) {
+            exclude("META-INF/MANIFEST.MF", "**/*.dSYM/**")
+            exclude { it.path.startsWith("ai/onnxruntime/native/") && !it.path.startsWith("ai/onnxruntime/native/$platform") }
+            includeEmptyDirs = false
+        }
+    }
+
 abstract class GenerateRoomMigrationTestSchemas : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -474,10 +503,12 @@ kotlin {
                 dependencies {
                     implementation(project(":listenTogetherProto"))
                     compileOnly(libs.sentry)
+                    // Android and desktop bring their own build of the same classes.
+                    compileOnly(libs.onnxruntime.desktop)
                     implementation(libs.ktor.client.logging)
                     implementation(libs.ktor.client.cio)
                     implementation(libs.beatweave.analysis)
-                    // Metrolist runs its own model, so BeatWeave's ONNX Runtime and its 28 MB of natives stay out.
+                    // Mix runs its own model in Kotlin. Karaoke brings the one ONNX Runtime version the app uses.
                     implementation(
                         libs.beatweave.learned.beats
                             .get()
@@ -512,6 +543,7 @@ kotlin {
                 implementation(libs.media3.datasource)
                 implementation(libs.media3.okhttp)
                 implementation(project(":opusDecoder"))
+                implementation(libs.onnxruntime.android)
             }
         }
         // Desktop and iOS both render through Skia.
@@ -535,6 +567,7 @@ kotlin {
                 implementation(libs.jmdns)
                 api("org.bytedeco:ffmpeg:$ffmpegVersion")
                 implementation(files(desktopFfmpegNatives))
+                implementation(files(desktopOnnxRuntime))
             }
         }
         getByName("desktopTest") {
@@ -1245,7 +1278,7 @@ tasks.register("verifyDesktopJarIntegrity") {
             check(entryNames.none { it == "romanization/mandarin.bin" || it.startsWith("com/atilika/kuromoji/") }) {
                 "Shared desktop JAR contains retired romanization assets"
             }
-            val licenseNames = listOf("glyphmind", "beatweave")
+            val licenseNames = listOf("glyphmind", "beatweave", "karaoke")
             for (name in licenseNames) {
                 val directory = licenseRoot.resolve(name)
                 val notice = directory.resolve("NOTICE.md").readText()
