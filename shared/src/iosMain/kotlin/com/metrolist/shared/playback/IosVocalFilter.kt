@@ -120,7 +120,8 @@ internal class IosVocalFilter(
                 mData = null
             }
         }
-        val status = MTAudioProcessingTapGetSourceAudio(tap, frames.toLong(), sourceBuffers, sourceFlags.ptr, sourceRange.ptr, sourceCount.ptr)
+        val status =
+            MTAudioProcessingTapGetSourceAudio(tap, frames.toLong(), sourceBuffers, sourceFlags.ptr, sourceRange.ptr, sourceCount.ptr)
         if (status != 0) return fail(status)
         val received = sourceCount.value
         if (received !in 0L..frames.toLong()) return fail(-50)

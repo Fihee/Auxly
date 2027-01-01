@@ -120,6 +120,7 @@ import com.metrolist.shared.discord.resolveDiscordPlaylistName
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.playback_unable_to_play_queued_track
 import com.metrolist.shared.generated.resources.search_no_results
+import com.metrolist.shared.karaoke.startKaraokeSeparation
 import com.metrolist.shared.model.RadioQueueChip
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.canSwitchToAudioTrack
@@ -145,7 +146,6 @@ import com.metrolist.shared.playback.QueuePlaybackRequest
 import com.metrolist.shared.playback.SleepTimerController
 import com.metrolist.shared.playback.TokenlessStreamRenewal
 import com.metrolist.shared.playback.asManuallyAddedQueueItem
-import com.metrolist.shared.karaoke.startKaraokeSeparation
 import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.playback.automix.MixPreviewSource
 import com.metrolist.shared.playback.enqueueOrStartQueue

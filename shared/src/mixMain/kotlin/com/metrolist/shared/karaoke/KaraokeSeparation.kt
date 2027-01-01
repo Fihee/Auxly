@@ -61,8 +61,12 @@ fun startKaraokeSeparation(
             try {
                 val separator = VocalSeparator(model)
                 queue
-                    .map { state -> listOfNotNull(state.entries.getOrNull(state.currentIndex), state.entries.getOrNull(state.currentIndex + 1)) }
-                    .map { entries -> entries.map { it.song } }
+                    .map { state ->
+                        listOfNotNull(
+                            state.entries.getOrNull(state.currentIndex),
+                            state.entries.getOrNull(state.currentIndex + 1),
+                        )
+                    }.map { entries -> entries.map { it.song } }
                     .distinctUntilChanged { old, new -> old.map { it.id } == new.map { it.id } }
                     .collectLatest { songs -> separateAhead(songs, separator, positionMs, source) }
             } finally {

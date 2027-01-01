@@ -399,7 +399,8 @@ private fun prepareIosAudioTap(
     state.samples = FloatArray(frames * channels)
     state.equalizer = ParametricEqualizer(state.sampleRate, channels, frames)
     state.vocalFilter?.close()
-    state.vocalFilter = if (state.supportsFloat32 && channels == 2) IosVocalFilter(format, frames, state.songId, state.songOffsetMs) else null
+    state.vocalFilter =
+        if (state.supportsFloat32 && channels == 2) IosVocalFilter(format, frames, state.songId, state.songOffsetMs) else null
     val details =
         mapOf(
             "tapSampleRate" to format.mSampleRate.toString(),
