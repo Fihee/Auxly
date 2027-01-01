@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ import com.metrolist.shared.ui.components.VintagePlayerControlsText
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
+import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -34,9 +36,14 @@ class LensRenderTest {
     @Test
     fun render() {
         var volume = 0.45f
+        val platform =
+            Proxy.newProxyInstance(
+                PlayerPlatform::class.java.classLoader,
+                arrayOf(PlayerPlatform::class.java),
+            ) { _, method, _ -> if (method.returnType == Boolean::class.javaPrimitiveType) false else null } as PlayerPlatform
         val scene =
             ImageComposeScene(780, 840, Density(2f)) {
-                MaterialTheme(darkColorScheme()) {
+                CompositionLocalProvider(LocalPlayerPlatform provides platform) { MaterialTheme(darkColorScheme()) {
                     Column(
                         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFB0563A), Color(0xFF3A2030)))),
                         verticalArrangement = Arrangement.Bottom,
@@ -75,7 +82,7 @@ class LensRenderTest {
                         }
                         LensBottomRow(true, {}, {}, {}, false, {}, {}, Color.White, 16.dp)
                     }
-                }
+                } }
             }
         val out = File("build/lens").apply { mkdirs() }
         var time = 0L

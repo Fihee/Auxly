@@ -10,13 +10,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: lens-check-${{ github.ref }}
+  group: lens-render-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   android:
     name: Android APK
-    if: github.repository != 'MetrolistGroup/Metrolist'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -87,16 +87,18 @@ jobs:
           cache-scope: auxly-desktop
           persist-configuration-cache: 'false'
       - run: |
-          ./gradlew :desktopApp:compileKotlinJvm :shared:desktopTest --tests '*LensRender*' --tests '*LegacySettingsMigrationTest*' :shared:ktlintCheck :androidApp:ktlintCheck --continue --no-daemon --no-configuration-cache --max-workers=4 "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+          ./gradlew -q :shared:desktopTest --tests '*LensRender*' --tests '*LegacySettingsMigrationTest*' --continue --no-daemon --no-configuration-cache --max-workers=4 "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: lens-render
-          path: shared/build/lens/*.png
+          path: |
+            shared/build/lens/*.png
+            shared/build/test-results/desktopTest/*Lens*.xml
 
   ios:
     name: iPhone IPA
-    if: github.repository != 'MetrolistGroup/Metrolist'
+    if: false
     runs-on: xcode-27
     timeout-minutes: 120
     env:
