@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Temporary: drives the app on a virtual TV with remote keys only.
+adb() { timeout 60 $(type -P adb) "$@"; }
 P=com.metrolist.music.debug
 mkdir -p shots
 n=0
@@ -7,10 +8,10 @@ focus() {
   adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o '<node[^>]*focused="true"[^>]*>' | grep -v 'package=""' |
     sed -E 's/.*text="([^"]*)".*content-desc="([^"]*)".*bounds="([^"]*)".*/text=\1 desc=\2 \3/' | tr '\n' ';'
 }
-shot() { n=$((n+1)); f=$(printf 'shots/%02d-%s' $n "$1"); adb exec-out screencap -p > $f.png; echo "STEP $f focus: $2"; }
+shot() { n=$((n+1)); f=$(printf 'shots/%02d-%s' $n "$1"); adb exec-out screencap -p > $f.png; echo "STEP $f focus: $2"; [ -s $f.png ] || { echo LOST; exit 1; }; }
 key() { for k in "$@"; do adb shell input keyevent $k; sleep 0.7; done; }
 state() { adb shell dumpsys media_session | grep -m3 -E 'state=PlaybackState|description=' | sed 's/^ *//' | cut -c1-220; }
-adb install -r "$1" || { echo INSTALL FAILED; exit 0; }
+adb install -r "$1" || { echo INSTALL FAILED; exit 1; }
 adb shell settings put global window_animation_scale 1
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell "run-as $P mkdir -p shared_prefs"
@@ -53,3 +54,4 @@ key DPAD_DOWN; shot after-error "$(focus)"
 key BACK; sleep 2; shot back-home "$(focus)"
 echo ==== CRASHES; adb logcat -d -b crash | tail -60
 echo ==== ERRORS; adb logcat -d '*:E' | grep -i -E 'metrolist|playback|innertube|ExoPlayer' | tail -40 | cut -c1-300
+exit 0

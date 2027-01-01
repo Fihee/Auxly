@@ -69,10 +69,27 @@ jobs:
           export ANDROID_AVD_HOME=$PWD/avd; mkdir -p $ANDROID_AVD_HOME
           echo no | $BIN/avdmanager create avd -n tv -k "$IMG" -d tv_1080p --force; $BIN/avdmanager list avd; grep -E 'lcd|hw.keyboard|dPad' $ANDROID_AVD_HOME/tv.avd/config.ini
           export PATH=$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
-          nohup emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emu.log 2>&1 &
-          sleep 20; cat emu.log | head -20; timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 emu.log; exit 0; }
-          adb shell wm size; adb shell wm density
-          bash .github/tv-check/drive.sh "$APK"
+          for try in 1 2 3; do
+            echo "TRY $try"; free -m | sed -n 2p
+            adb start-server
+            nohup emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader_indirect -memory 3072 -cores 3 > emu.log 2>&1 &
+            EMU=$!
+            for w in $(seq 60); do
+              sleep 5; kill -0 $EMU 2> /dev/null || break
+              [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+            done
+            sleep 20
+            if timeout 20 adb shell pm path android; then
+              timeout 900 bash .github/tv-check/drive.sh "$APK" && break
+            fi
+            tail -15 emu.log; kill -9 $EMU; sleep 5
+          done
+          timeout 20 adb emu kill
+          exit 0
+      - name: Screenshots
+        if: always()
+        continue-on-error: true
+        run: |
           pip install -q --break-system-packages pillow || sudo apt-get install -y -q python3-pil > /dev/null
           python3 -c '
           import glob, io, base64, os
@@ -83,5 +100,3 @@ jobs:
                   print("PIC", os.path.basename(f)[:-4], base64.b64encode(b.getvalue()).decode())
               except Exception as e: print("NOPIC", f, e)
           '
-          adb emu kill
-          exit 0
