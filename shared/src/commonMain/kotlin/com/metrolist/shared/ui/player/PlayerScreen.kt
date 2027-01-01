@@ -1290,6 +1290,10 @@ fun PlayerScreen(
     val openCastDialog = platform.rememberCastDialogLauncher { showDeviceConnectSheet = true }
     val outputPicker = platform.rememberOutputPicker()
     val playsOnOtherDevice = castState.isConnected || platform.isDeviceConnectActive()
+    val castFallback =
+        openCastDialog.takeIf { !isListenTogetherGuest && platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible }
+    // The system's list does not show the app's own cast sessions.
+    val openOutputs = if (playsOnOtherDevice) openCastDialog else outputPicker ?: castFallback
     val isVideoModeActive by playerConnection?.isVideoModeActive?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
         ?: remember { mutableStateOf(false) }
     val isVideoModeResolving by playerConnection?.isVideoModeResolving?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
@@ -3590,8 +3594,7 @@ fun PlayerScreen(
                                                 isLyricsVisible = uiState.isLyricsVisible,
                                                 onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
                                                 onOpenSound = { showEqualizer = true },
-                                                // The system's list does not show the app's own cast sessions.
-                                                onOpenOutputs = if (playsOnOtherDevice) openCastDialog else outputPicker,
+                                                onOpenOutputs = openOutputs,
                                                 isPlayingElsewhere = playsOnOtherDevice,
                                                 onOpenJam = onNavigateToListenTogether.takeIf { Settings.shared.listenTogetherEnabled },
                                                 onOpenQueue = ::openQueueSheet,

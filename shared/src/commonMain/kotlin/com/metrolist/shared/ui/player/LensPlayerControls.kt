@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -114,12 +115,14 @@ private fun LensVolumeBar(
     // Devices round the volume to a few steps. The bar stays where the finger left it until the volume changes again.
     var chosen by remember { mutableStateOf<Float?>(null) }
     var changing by remember { mutableStateOf(false) }
+    // A tap starts and ends a change at once, so the releases are counted.
+    var releases by remember { mutableIntStateOf(0) }
     val currentVolume by rememberUpdatedState(volume)
     LaunchedEffect(volume) { if (!changing) chosen = null }
     // The system can refuse or limit a change, for example to protect hearing. iOS reports the new volume a moment later.
-    LaunchedEffect(changing) {
-        if (changing) return@LaunchedEffect
+    LaunchedEffect(releases) {
         delay(500.milliseconds)
+        if (changing) return@LaunchedEffect
         if (abs((chosen ?: return@LaunchedEffect) - currentVolume) > ROUNDING_TOLERANCE) chosen = null
     }
     val sliderState = rememberSliderState(value = volume.coerceIn(0f, 1f))
@@ -149,7 +152,10 @@ private fun LensVolumeBar(
                     chosen = it
                     onVolumeChange(it)
                 },
-                onValueChangeFinished = { changing = false },
+                onValueChangeFinished = {
+                    changing = false
+                    releases++
+                },
                 interactionSource = interactionSource,
                 thumb = { Spacer(Modifier.size(0.dp)) },
                 track = { state -> FillBar(fraction = { state.value }, color = color, touched = touched, animate = !reducedMotion) },

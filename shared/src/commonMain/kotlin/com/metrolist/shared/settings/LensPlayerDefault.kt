@@ -15,9 +15,35 @@ internal fun keepStylesOfChosenPlayer(
 ) {
     val chosen = settings.getIntOrNull("playerType") ?: return
     if (!lensIsDefault || chosen == PlayerType.LENS.ordinal) return
+    earlierStyles.forEach { (key, value) -> if (!settings.hasKey(key)) settings.putInt(key, value) }
+}
+
+/** Stored Lens styles that a backup with another player would otherwise keep, because restoring leaves missing settings alone. */
+internal fun lensStyleKeysReplacedBy(
+    backup: PortableSettings,
+    settings: MultiplatformSettings,
+    lensIsDefault: Boolean = usesLensPlayerByDefault,
+): Set<String> {
+    val restored =
+        backup.entries
+            .firstOrNull { it.key == "playerType" }
+            ?.value
+            ?.toIntOrNull()
+    if (!lensIsDefault || restored == null || restored == PlayerType.LENS.ordinal) return emptySet()
+    val backupKeys = backup.entries.mapTo(mutableSetOf(), PortableSetting::key)
+    return lensStyles.filterTo(mutableMapOf()) { (key, value) -> key !in backupKeys && settings.getIntOrNull(key) == value }.keys
+}
+
+private val earlierStyles =
     mapOf(
         "playerThumbnailStyle" to PlayerThumbnailStyle.COMPACT.ordinal,
         "playerBackgroundStyle" to PlayerBackgroundStyle.SOLID.ordinal,
         "sliderStyle" to SliderStyle.DEFAULT.ordinal,
-    ).forEach { (key, value) -> if (!settings.hasKey(key)) settings.putInt(key, value) }
-}
+    )
+
+private val lensStyles =
+    mapOf(
+        "playerThumbnailStyle" to PlayerThumbnailStyle.FULLSCREEN.ordinal,
+        "playerBackgroundStyle" to PlayerBackgroundStyle.BLURRED_ARTWORK.ordinal,
+        "sliderStyle" to SliderStyle.LENS.ordinal,
+    )

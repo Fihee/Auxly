@@ -1550,7 +1550,11 @@ class Settings(
                 .filter(::isSupported)
                 .mapTo(mutableSetOf(), PortableSetting::key)
         val replacedKeys = miniPlayerButtonKeysReplacedBy(supportedKeys)
-        importSettings(normalized, backupExcludedKeys, backupCredentialKeys + ArtistNameAliasesJsonKey + replacedKeys)
+        importSettings(
+            normalized,
+            backupExcludedKeys,
+            backupCredentialKeys + ArtistNameAliasesJsonKey + replacedKeys + lensStyleKeysReplacedBy(normalized, settings),
+        )
     }
 
     fun restoreBackupSettingsSnapshot(snapshot: PortableSettings) {
