@@ -176,10 +176,10 @@ internal fun LensKaraoke(
     }
 }
 
-private const val LEVEL_STEPS = 20f
+internal const val LEVEL_STEPS = 20f
 
 /** Material Symbols only has studio and voice memo microphones. */
-private val SingerMicrophone: ImageVector by lazy {
+internal val SingerMicrophone: ImageVector by lazy {
     ImageVector
         .Builder(
             name = "SingerMicrophone",
