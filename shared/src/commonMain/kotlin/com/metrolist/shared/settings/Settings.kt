@@ -184,6 +184,7 @@ import com.metrolist.shared.constants.MetroEasterEggUnlockedKey
 import com.metrolist.shared.constants.MiniPlayerContentBlurKey
 import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
 import com.metrolist.shared.constants.MinimumTextScaleKey
+import com.metrolist.shared.constants.MiniplayerOpacityKey
 import com.metrolist.shared.constants.MixedPlaylistsJsonKey
 import com.metrolist.shared.constants.ModernMiniPlayerButtonsKey
 import com.metrolist.shared.constants.MonochromePlayerControlsKey
@@ -487,6 +488,9 @@ class Settings(
 
     var miniplayerFocusMode by preference(false)
     var pinMiniplayerOnHyprland by preference(PinMiniplayerOnHyprlandKey, false)
+
+    /** Percentage for the desktop miniplayer window. */
+    var miniplayerOpacity by preference(MiniplayerOpacityKey, 100f)
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     internal var expressiveMiniPlayerBackgroundStyle by preference(ExpressiveMiniPlayerBackgroundStyleKey, "DEFAULT")
     var miniPlayerContentBlur by preference(MiniPlayerContentBlurKey, false)

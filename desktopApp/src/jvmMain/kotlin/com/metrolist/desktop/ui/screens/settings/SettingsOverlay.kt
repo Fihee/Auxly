@@ -60,6 +60,7 @@ import com.metrolist.desktop.utils.DesktopFontManager
 import com.metrolist.desktop.utils.SentryManager
 import com.metrolist.desktop.utils.pickDesktopFile
 import com.metrolist.desktop.window.supportsHyprlandMiniplayerPin
+import com.metrolist.desktop.window.supportsWindowOpacity
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_font_active
 import com.metrolist.shared.generated.resources.app_font_checking
@@ -364,6 +365,7 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
         val canPinMiniplayer by produceState(false) {
             value = withContext(Dispatchers.IO) { supportsHyprlandMiniplayerPin() }
         }
+        val canFadeMiniplayer = remember { supportsWindowOpacity() }
         val downloadedFiles = LibraryState.downloadedFiles
         val cachedSongIds by produceState(emptySet<String>()) {
             withContext(Dispatchers.IO) {
@@ -409,6 +411,7 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                     SharedSettingsHost(
                         platform = SettingsPlatform.DESKTOP,
                         supportsHyprlandMiniplayerPin = canPinMiniplayer,
+                        supportsMiniplayerOpacity = canFadeMiniplayer,
                         audioOutputDevices = audioOutputDevices,
                         onSwitchYouTubeChannel = if (AuthState.isSignedIn) ({ UiState.showSwitchChannel = true }) else null,
                         lyricsPreview = { modifier ->
