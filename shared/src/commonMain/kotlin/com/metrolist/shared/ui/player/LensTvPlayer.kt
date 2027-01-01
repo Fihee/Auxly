@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -107,6 +108,7 @@ import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.percent_symbol
+import com.metrolist.shared.generated.resources.phone_mic
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.previous
 import com.metrolist.shared.generated.resources.queue
@@ -117,6 +119,8 @@ import com.metrolist.shared.generated.resources.unknown
 import com.metrolist.shared.generated.resources.unknown_artist
 import com.metrolist.shared.generated.resources.unlike
 import com.metrolist.shared.karaoke.Karaoke
+import com.metrolist.shared.karaoke.mic.PhoneMic
+import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.model.RepeatMode
 import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.settings.PlayerType
@@ -481,6 +485,7 @@ private fun LensTvInfo(
     val session = LocalPlayerSession.current
     val showLyrics = uiState.isLyricsVisible
     val karaokeButtonFocusRequester = remember { FocusRequester() }
+    val phoneMic by PhoneMic.state.collectAsState()
     val showKaraoke = !isCasting && !LocalPlayerPlatform.current.isDeviceConnectActive()
     val isLoading by viewModel.isPlaybackLoading.collectWhilePlayerActive()
     var focusedLabel by remember { mutableStateOf<String?>(null) }
@@ -651,6 +656,16 @@ private fun LensTvInfo(
                             if (Karaoke.enabled) viewModel.setLyricsVisible(true)
                         },
                         modifier = Modifier.focusRequester(karaokeButtonFocusRequester),
+                    )
+                }
+                if (showKaraoke && Karaoke.enabled) {
+                    LensTvButton(
+                        icon = MetrolistIcons.Outlined.PhoneMic,
+                        label = stringResource(Res.string.phone_mic),
+                        color = color,
+                        selected = phoneMic.connectedTo != null,
+                        onFocusLabel = onFocusLabel,
+                        onClick = PhoneMicWindow::open,
                     )
                 }
                 LensTvButton(
