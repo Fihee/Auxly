@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [phone, streams, lyrics, offline, appearance, playback, settings, tablet, jam, onboarding]
+        job: [fixes, voice, blend, offline, real, misc, tablet, jam, together, onboarding]
     name: Try ${{ matrix.job }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -156,6 +156,19 @@ class Dev:
         if not ok: print("PLAYER NOT OPEN")
         return ok
 
+    def seek(self, x):
+        """Taps the seek bar at a fraction of its length."""
+        n = self.find("Playback position")
+        if not n: print("NO SEEK BAR"); return
+        b = n["b"]; self.at(b[0] + (b[2] - b[0]) * x, (b[1] + b[3]) / 2); time.sleep(1)
+
+    def drag(self, label, x1, x2, ms=600):
+        b = self.find(label)["b"]; y = (b[1] + b[3]) // 2; w = b[2] - b[0]
+        self.sh(f"input swipe {b[0]+int(w*x1)} {y} {b[0]+int(w*x2)} {y} {ms}"); time.sleep(1.5)
+
+    def airplane(self, on):
+        self.sh("cmd connectivity airplane-mode " + ("enable" if on else "disable")); time.sleep(4 if on else 10)
+
     def crashes(self):
         o = self.sh("logcat -d -b crash | tail -50"); print("==CRASHES", self.tag, o or "none")
         o = self.sh(f"logcat -d '*:W' | grep -E -i 'ANR in|karaoke|playback|innertube|ExoPlayer|DeviceConnect|FATAL|lyrics|download' | grep -v -i 'strictmode' | grep -v -E '\\sat com|MediaControlGatt|MediaPlayerWrapper|PlaybackActivityMon' | tail -40 | cut -c1-260")
@@ -171,14 +184,19 @@ def step(name, f):
         traceback.print_exc(file=sys.stdout)
 
 
-def record(sec, path):
-    subprocess.run(f"timeout {sec} parec -d emu.monitor --format=s16le --rate=44100 --channels=2 > {path}.raw", shell=True)
+def record(sec, path, d=None):
+    """Records what the device plays and prints its level overall, per second and by pitch."""
     import numpy as np
-    a = np.fromfile(path + ".raw", dtype="<i2").reshape(-1, 2).astype(float) / 32768 if os.path.getsize(path + ".raw") > 8 else None
-    if a is None: print("AUDIO none"); return None
-    m = a.mean(1); f = np.abs(np.fft.rfft(m * np.hanning(len(m)))) ** 2; fr = np.fft.rfftfreq(len(m), 1 / 44100)
-    band = lambda lo, hi: round(10 * np.log10(f[(fr >= lo) & (fr < hi)].sum() / len(m) + 1e-12), 1)
-    print(f"AUDIO {os.path.basename(path)} {len(m)/44100:.1f}s rms={20*np.log10(np.sqrt((m**2).mean())+1e-9):.1f}dB low={band(30,200)} voice={band(300,3400)} high={band(5000,14000)}")
-    subprocess.run(f"ffmpeg -loglevel error -y -f s16le -ar 44100 -ac 2 -i {path}.raw -c:a libopus -b:a 48k {path}.ogg", shell=True)
-    if os.path.exists(path + ".ogg"): print("SND", os.path.basename(path), base64.b64encode(open(path + ".ogg", "rb").read()).decode(), flush=True)
+    f = f"/tmp/{path}.wav"
+    r = subprocess.run(["timeout", str(sec + 25), "/tmp/scrcpy/scrcpy", "-s", d.s if d else "emulator-5554", "--no-video", "--no-window", "--no-playback", "--no-control", "--audio-source=output",
+                        "--audio-codec=raw", f"--record={f}", f"--time-limit={sec}"], capture_output=True, text=True, env=dict(os.environ, SDL_VIDEODRIVER="dummy"))
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f, "-f", "s16le", "-ar", "44100", "-ac", "2", "-"], capture_output=True).stdout
+    if len(raw) < 1000: print("AUDIO none", (r.stdout + r.stderr)[-500:]); return None
+    a = np.frombuffer(raw, dtype="<i2").reshape(-1, 2).astype(float) / 32768
+    db = lambda x: round(20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-6), 1)
+    m = a.mean(1); p = np.abs(np.fft.rfft(m * np.hanning(len(m)))) ** 2; fr = np.fft.rfftfreq(len(m), 1 / 44100)
+    band = lambda lo, hi: round(10 * np.log10(p[(fr >= lo) & (fr < hi)].sum() / len(m) + 1e-12), 1)
+    print(f"AUDIO {path} {len(m)/44100:.1f}s level={db(a)} low={band(30,200)} voice={band(300,3400)} high={band(5000,14000)} each second", [db(a[k:k + 44100]) for k in range(0, len(a) - 4410, 44100)], flush=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", f, "-c:a", "libopus", "-b:a", "64k", f"/tmp/{path}.ogg"])
+    if os.path.exists(f"/tmp/{path}.ogg"): print("SND", path, base64.b64encode(open(f"/tmp/{path}.ogg", "rb").read()).decode(), flush=True)
     return a

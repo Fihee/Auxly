@@ -43,131 +43,93 @@ def play_downloads(d, title="Never Gonna Give You Up"):
     d.tap(title, wait=4); m = d.wait_play(30); d.player(); return m
 
 
-def stream(d, ids):
-    for i in ids:
-        step("stream " + i, lambda: (d.open(W + i, 6), d.wait_play(45), d.media()))
-        print(d.sh("logcat -d | grep -E 'StreamResol|PoToken|potoken|PlaybackClient|playability|outcome' | grep -v ' at com' | tail -25 | cut -c1-330")); d.sh("logcat -c")
+def fixes(d):
+    import_songs(d, False); print(play_downloads(d)); d.shot("light-player"); record(6, "sound")
+    step("seek from left edge", lambda: (d.drag("Playback position", .005, .6, 300), d.has("Queue"), d.media()))
+    step("volume from right edge", lambda: (d.drag("Volume", .99, .3, 300), d.has("Queue"), d.find("Volume")))
+    step("back gesture elsewhere still closes", lambda: (d.swipe(.002, .4, .6, .4, 300), d.has("Queue"))); d.player(); d.key("MEDIA_PLAY")
+    step("lyrics", lambda: d.tap("Lyrics")); time.sleep(5); d.shot("light-lyrics"); step("karaoke", lambda: d.tap("Karaoke")); time.sleep(8); d.shot("light-karaoke"); d.tap("Karaoke"); d.tap("Lyrics")
+    step("queue", lambda: d.tap("Queue")); d.shot("light-queue"); d.key("BACK"); d.player()
+    d.sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(5); d.shot("light-sideways"); d.sh("settings put system user_rotation 0"); time.sleep(5); d.player()
+    def timer():
+        d.tap("Queue"); d.tap("Sleep timer.*"); d.tap("End of song"); d.shot("timer-chosen"); d.tap("Start"); time.sleep(2); d.shot("timer-running"); d.key("BACK"); d.player(); d.key("MEDIA_PLAY"); d.seek(.93); r = []
+        for _ in range(10): r.append(d.media()); time.sleep(4)
+        return [(x["state"], x["song"], x["pos"], x.get("now")) for x in r]
+    step("f34 stops at the end of the song", timer)
+    d.sh("cmd uimode night yes"); time.sleep(4); d.player(); d.shot("dark-player")
 
 
-def probe(d):
-    print("SINKS", subprocess.run("pactl list short sinks; pactl list short sink-inputs; pactl info | grep -i default; grep -i -E 'audio|pulse' /tmp/a.log | head; emulator -help-audio | head -20", shell=True, capture_output=True, text=True).stdout)
+def bar(d, y1, y2):
+    b = d.find("Vocal level.*")["b"]; x = (b[0] + b[2]) // 2; h = b[3] - b[1]; d.sh(f"input swipe {x} {b[1]+int(h*y1)} {x} {b[1]+int(h*y2)} 800"); time.sleep(1.5)
 
 
-def phone(d):
-    import_songs(d, False)
-    print(play_downloads(d)); probe(d); record(6, "sound"); d.shot("player")
-    step("f09 next", lambda: (d.tap("Next"), d.wait_play(15), d.media())); step("f09 previous", lambda: (d.tap("Previous"), d.wait_play(15), d.media()))
-    d.shot("previous")
-    def drag(label, x1, x2, ms=600):
-        n = d.find(label, cls=None); b = n["b"]; y = (b[1] + b[3]) // 2; w = b[2] - b[0]
-        d.sh(f"input swipe {b[0]+int(w*x1)} {y} {b[0]+int(w*x2)} {y} {ms}"); time.sleep(1.5)
-    vol = lambda: re.findall(r"volume is (\d+)", d.sh("cmd media_session volume --stream 3 --get"))
-    step("f09 seek", lambda: (drag("Playback position", .1, .5), d.media())); step("seek to left edge", lambda: (drag("Playback position", .5, 0), d.has("Queue"), d.media()))
-    step("seek from left edge", lambda: (drag("Playback position", .005, .6, 300), d.has("Queue"), d.media())); d.player()
-    step("f10 volume up", lambda: (vol(), drag("Volume", .3, .98), vol(), d.has("Queue"))); step("f10 from right edge", lambda: (drag("Volume", .99, .3, 300), vol(), d.has("Queue"))); d.player()
-    step("f10 keys", lambda: (d.key("VOLUME_UP", "VOLUME_UP"), vol(), time.sleep(4), d.find("Volume")))
-    step("f11 output", lambda: d.tap("Play on")); time.sleep(3); d.shot("output"); d.key("BACK"); time.sleep(1); d.player()
-    step("menu", lambda: d.tap("More options")); d.shot("menu"); d.swipe(.5, .85, .5, .35); d.shot("menu2"); d.swipe(.5, .85, .5, .35); d.shot("menu3")
-    step("f34 timer", lambda: d.tap("Sleep timer.*")); d.shot("sleep"); d.key("BACK"); d.key("BACK") if not d.has("Queue") else None; d.player()
-    step("f15 eq", lambda: (d.tap("Equalizer"), d.tap("MetroEQ", wait=3))); d.shot("metroeq"); d.key("BACK"); time.sleep(1); d.show("eq-back"); d.key("BACK"); d.player()
-    step("f16 queue", lambda: d.tap("Queue")); d.show("queue"); step("shuffle", lambda: d.tap("Shuffle.*")); d.shot("shuffled"); step("repeat", lambda: d.tap("Repeat.*")); d.shot("repeat")
-    step("f34 queue timer", lambda: d.tap("Sleep timer.*")); d.shot("queue-sleep"); d.key("BACK"); d.key("BACK"); d.player()
-    def rotate():
-        d.sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(5); d.shot("rotated")
-        d.tap("Lyrics"); time.sleep(4); d.shot("rotated-lyrics"); d.tap("Lyrics"); d.tap("Queue"); time.sleep(3); d.shot("rotated-queue"); d.key("BACK")
-        d.sh("settings put system user_rotation 0"); time.sleep(5); d.shot("rotated-back", ui=False); return d.media()
-    step("f09 rotate", rotate); d.player()
-    def notif():
-        d.key("MEDIA_PLAY"); d.sh("cmd statusbar expand-notifications"); time.sleep(4); d.shot("notification"); a = d.media(); d.tap("Pause"); b = d.media(); d.tap("Play"); d.tap("Next.*"); time.sleep(4); c = d.media()
-        d.sh("cmd statusbar collapse; locksettings set-disabled false"); d.key("SLEEP"); time.sleep(3); d.key("WAKEUP"); time.sleep(3); d.shot("lockscreen"); d.sh("wm dismiss-keyguard"); return a, b, c
-    step("f29 notification", notif)
+def voice(d):
+    import_songs(d, False); print(play_downloads(d)); d.tap("Lyrics"); time.sleep(4)
+    part = lambda name: (d.key("MEDIA_PLAY"), d.seek(.4), record(12, name))
+    step("plain", lambda: part("plain")); step("on", lambda: (d.tap("Karaoke"), time.sleep(15), d.shot("on")))
+    step("zero", lambda: part("level-0")); step("full", lambda: (bar(d, .95, .03), d.show("full"), part("level-100"))); step("half", lambda: (bar(d, .05, .5), d.show("half"), part("level-50")))
+    step("zero past the end", lambda: (bar(d, .5, 2.5), d.show("zero"), part("level-0-again")))
+    step("cpu on", lambda: d.sh("top -b -n 2 -d 8 -m 6 | tail -7"))
+    step("start of a song with karaoke on", lambda: (d.seek(.0), record(10, "start-0")))
+    step("next song", lambda: (d.tap("Next", wait=0), record(10, "next-start"), d.media())); d.tap("Previous"); d.tap("Previous")
+    step("off", lambda: (d.tap("Karaoke"), time.sleep(2), part("off"))); step("cpu off", lambda: d.sh("top -b -n 2 -d 8 -m 6 | tail -7"))
 
 
-def streams(d):
-    stream(d, [SHAPE, RICK, IDOL, "9bZkp7q19f0", "kJQP7kiw5Fk", RICK])
-
-
-def lyrics(d):
-    import_songs(d, False); print(play_downloads(d)); probe(d)
-    step("lyrics", lambda: d.tap("Lyrics")); time.sleep(6); d.shot("lyrics"); print(d.media()); record(8, "plain")
-    step("f02 on", lambda: d.tap("Karaoke", wait=.2)); record(12, "karaoke-start"); d.shot("karaoke"); record(12, "karaoke-zero"); print(d.media())
-    def bar(y1, y2):
-        n = d.find("Vocal level.*"); b = n["b"]; x = (b[0] + b[2]) // 2; h = b[3] - b[1]; d.sh(f"input swipe {x} {b[1]+int(h*y1)} {x} {b[1]+int(h*y2)} 800"); time.sleep(1.5)
-    step("f03 100", lambda: bar(.95, .03)); d.show("100"); record(10, "level-100"); step("f03 50", lambda: bar(.05, .5)); d.show("50"); step("f03 0 past the end", lambda: bar(.5, 2.5)); d.shot("zero-again"); record(10, "level-0")
-    step("cpu", lambda: d.sh("top -b -n 2 -d 5 -m 6 | tail -7"))
-    step("next", lambda: (d.tap("Next"), d.wait_play(15), d.media())); record(10, "next-start"); d.shot("next"); step("previous", lambda: (d.tap("Previous"), d.media()))
-    step("off", lambda: d.tap("Karaoke")); record(8, "off"); print(d.media())
-    step("tap line seeks", lambda: (d.media(), d.at(d.w * .4, d.h * .42), time.sleep(3), d.media()))
-    step("expand", lambda: d.tap("Expand")); d.shot("expanded"); d.key("BACK"); step("lyrics menu", lambda: d.tap("More lyrics options")); d.shot("lyrics-menu"); d.swipe(.5, .85, .5, .35); d.shot("lyrics-menu2"); d.key("BACK")
-    settings_page(d, "Lyrics", "Romanization"); d.shot("romanization"); step("show romanization", lambda: d.tap("Show romanization")); d.shot("romanization-on")
-    step("f23 japanese", lambda: (play_downloads(d, "アイドル"), d.tap("Lyrics"), time.sleep(10))); d.shot("japanese")
+def blend(d):
+    import_songs(d, False); settings_page(d, "Player and audio"); d.scroll_to("Crossfade"); d.tap("Crossfade"); d.shot("crossfade")
+    for name in ["crossfade", "no-crossfade"]:
+        def go():
+            play_downloads(d); d.key("MEDIA_PLAY"); d.seek(.93); record(25, name); return d.media()
+        step(name, go)
+        if name == "crossfade": settings_page(d, "Player and audio"); d.scroll_to("Crossfade"); d.tap("Crossfade"); d.show("off")
+    step("volume", lambda: (play_downloads(d), d.sh("cmd media_session volume --stream 3 --set 15"), record(5, "volume-15"), d.sh("cmd media_session volume --stream 3 --set 3"), d.seek(0), record(5, "volume-3")))
 
 
 def offline(d):
-    import_songs(d, False); d.sh("cmd connectivity airplane-mode enable"); time.sleep(3)
-    print("NET", d.sh("ping -c1 -W2 8.8.8.8 | tail -2")); print(play_downloads(d)); d.shot("offline-player"); record(6, "offline")
-    step("f21 lyrics offline", lambda: d.tap("Lyrics")); time.sleep(6); d.shot("offline-lyrics"); step("f05 karaoke offline", lambda: d.tap("Karaoke")); time.sleep(6); record(10, "offline-karaoke"); d.shot("offline-karaoke")
-    d.sh("cmd connectivity airplane-mode disable"); time.sleep(8)
-    step("f33 download by menu", lambda: (d.sh("pm clear " + P), d.setup(apk), d.open(W + RICK), d.wait_play(60), d.player(), d.tap("More options"), d.swipe(.5, .85, .5, .35), d.swipe(.5, .85, .5, .35), d.shot("menu-download"), d.tap("Download"), time.sleep(50), d.shot("after-download")))
-    d.key("BACK"); d.sh("cmd connectivity airplane-mode enable"); time.sleep(3); step("f33 f21 offline", lambda: (play_downloads(d), d.tap("Lyrics"), time.sleep(6))); d.shot("downloaded-lyrics-offline"); record(6, "downloaded-offline")
+    import_songs(d, False); print(play_downloads(d)); d.tap("Lyrics"); time.sleep(50); d.key("MEDIA_PAUSE"); d.shot("online-lyrics"); d.airplane(True)
+    print("NET", d.sh("ping -c1 -W2 8.8.8.8 | tail -2")); step("viewed lyrics offline", lambda: play_downloads(d)); d.tap("Lyrics"); time.sleep(6); d.shot("viewed-offline")
+    step("f05 karaoke offline", lambda: d.tap("Karaoke")); time.sleep(8); d.seek(.4); record(10, "offline-karaoke"); d.shot("offline-karaoke")
+    step("not viewed lyrics offline", lambda: play_downloads(d, "Shape of You")); d.tap("Lyrics"); time.sleep(6); d.shot("unviewed-offline"); d.airplane(False)
+    def download():
+        d.sh("pm clear " + P); d.setup(apk); d.open(W + RICK); d.wait_play(60); d.player(); d.tap("More options"); d.scroll_to("Download", 6); d.shot("menu"); d.tap("Download"); time.sleep(70); d.shot("after")
+    step("f33 download by menu", download); d.airplane(True)
+    step("f33 offline", lambda: play_downloads(d)); d.shot("download-offline"); record(6, "download-offline"); d.tap("Lyrics"); time.sleep(6); d.shot("download-lyrics-offline")
+    step("karaoke offline", lambda: d.tap("Karaoke")); time.sleep(10); d.seek(.3); record(12, "download-karaoke-offline"); d.shot("download-karaoke-offline")
 
 
-def appearance(d):
-    settings_page(d, "Appearance"); d.shot("appearance"); 
-    for i in range(5): d.swipe(.5, .8, .5, .25, 600); d.shot(f"appearance{i+2}")
-    for mode in ["Dark", "Light"]:
-        def go(mode=mode):
-            settings_page(d, "Appearance", "Theme"); d.show("theme"); d.scroll_to("Theme mode"); d.tap("Theme mode"); d.shot("mode-" + mode); d.tap(mode + ".*"); d.key("BACK"); d.key("BACK"); d.key("BACK"); d.key("BACK"); d.start(3); d.shot("home-" + mode, ui=False)
-            d.tap("Library"); time.sleep(2); d.shot("library-" + mode, ui=False); d.tap("Search"); d.shot("search-" + mode, ui=False)
-        step("f12 " + mode, go)
-    step("f13 canvas", lambda: (d.open(W + RICK), d.wait_play(60), d.player(), time.sleep(8))); d.shot("canvas1", ui=False); time.sleep(2); d.shot("canvas2", ui=False)
+def real(d):
+    d.open(W + RICK); d.wait_play(90); d.player(); time.sleep(8); d.shot("cover1", ui=False); time.sleep(1); d.shot("cover2", ui=False); time.sleep(1); d.shot("cover3")
+    step("lyrics", lambda: d.tap("Lyrics")); time.sleep(5); part = lambda name: (d.key("MEDIA_PLAY"), d.seek(.215), record(14, name))
+    step("plain", lambda: part("rick-plain")); step("on", lambda: (d.tap("Karaoke"), time.sleep(20))); step("zero", lambda: part("rick-0")); d.shot("rick-karaoke"); step("full", lambda: (bar(d, .95, .03), part("rick-100")))
+    settings_page(d, "Appearance"); d.show("appearance"); n = d.scroll_to(".*(canvas|animated|moving).*", 8); d.shot("canvas-setting")
 
 
-def playback(d):
-    import_songs(d)
-    settings_page(d, "Player and audio"); d.shot("playback")
-    for i in range(7): d.swipe(.5, .8, .5, .25, 600); d.shot(f"playback{i+2}")
-    step("f16 crossfade", lambda: (settings_page(d, "Player and audio"), d.scroll_to("Crossfade"), d.tap("Crossfade"))); d.shot("crossfade")
-    def blend():
-        play_downloads(d); n = d.find("Playback position"); b = n["b"]; y = (b[1] + b[3]) // 2; d.sh(f"input swipe {b[0]+50} {y} {b[0]+int((b[2]-b[0])*.97)} {y} 500"); r = []
-        for _ in range(12): r.append(d.media()); time.sleep(1.5)
-        return [(x["song"], x["pos"], x.get("now")) for x in r]
-    step("f16 blend", blend)
-    def timer():
-        d.tap("Queue"); d.tap("Sleep timer.*"); d.shot("timer"); return d.has("Start.*|Set.*|OK|Done")
-    step("f34 timer", timer)
-
-
-def settings(d):
-    def search():
-        d.tap("Search"); time.sleep(1); n = next((x for x in d.nodes() if x["cls"] == "EditText"), None); print(n)
-        d.tap("Search songs, artists, podcasts"); d.d(focused=True).set_text("ben and ben"); time.sleep(4); d.shot("suggest"); d.key("ENTER"); time.sleep(8); d.shot("results"); d.tap("Artists, chip"); time.sleep(4); d.shot("artists"); d.tap("Ben&Ben", last=True); time.sleep(6); d.shot("artist")
-    step("search", search)
-    settings_page(d); d.key("BACK"); d.key("BACK"); d.key("BACK")
-    step("f32 playlist", lambda: (d.start(3), d.tap("Library"), time.sleep(2), d.tap("New playlist"), d.shot("new-playlist"), d.d(focused=True).set_text("My test"), d.tap("Create.*|Save|OK|Done"), time.sleep(3))); d.shot("playlist-made")
-    step("f38 backup", lambda: settings_page(d, "Backup & import")); d.shot("backup"); d.swipe(.5, .8, .5, .3); d.shot("backup2")
-    step("f38 create backup", lambda: (d.swipe(.5, .3, .5, .8), d.tap("Backup|Create backup|Export.*"))); d.shot("backup-dialog"); step("continue", lambda: d.tap("Continue|Create|Backup|OK", last=True)); time.sleep(3); d.shot("backup-file"); step("save", lambda: d.tap("SAVE")); time.sleep(5); d.shot("backup-done")
-    step("f36 f35 profile", lambda: (d.sh(f"am force-stop {P}"), d.start(10), d.tap("Listen Together"))); time.sleep(2); d.shot("together"); step("host", lambda: d.tap("Host a room|Host|Create.*")); time.sleep(4); d.shot("together-host")
-    step("login", lambda: (d.sh(f"am force-stop {P}"), d.start(10), d.tap("Profile"), d.tap("Sign in"), time.sleep(12))); d.shot("signin")
-    step("f37", lambda: (d.sh(f"am force-stop {P}"), d.start(10), d.tap("Recognize music"), time.sleep(3))); d.shot("recognize"); time.sleep(15); d.shot("recognize2")
-    step("f18 leftovers", lambda: settings_page(d, "About Auxly")); d.shot("about")
-    d.key("HOME"); d.swipe(.5, .8, .5, .2); time.sleep(2); d.shot("launcher")
+def misc(d):
+    step("f32 playlist", lambda: (d.tap("Library"), time.sleep(2), d.tap("New playlist"), d.tap("Create playlist"), d.shot("new-playlist"), d.d(focused=True).set_text("My test"), time.sleep(1), d.show("typed"), d.tap("Create|Save|OK|Done", last=True), time.sleep(3))); d.shot("playlist-made")
+    def add():
+        d.open(W + RICK); d.wait_play(60); d.player(); d.tap("More options"); d.scroll_to("Add to playlist.*", 6); d.tap("Add to playlist.*"); d.shot("choose-playlist"); d.tap("My test"); time.sleep(3); d.shot("added"); d.sh(f"am force-stop {P}"); d.start(10); d.tap("Library"); d.tap("My test"); time.sleep(3); d.shot("playlist")
+    step("f32 add", add)
+    step("f38 backup", lambda: (settings_page(d, "Backup & import"), d.tap("Back up"), time.sleep(4), d.tap("Back up", last=True), time.sleep(4))); d.shot("backup-file"); step("save", lambda: d.tap("SAVE")); time.sleep(6); d.shot("backup-done"); print(d.sh("ls -l /sdcard/Download /sdcard/Documents"))
+    def restore():
+        d.sh(f"pm clear {P}"); d.setup(apk); settings_page(d, "Backup & import"); d.scroll_to("Restore"); d.tap("Restore"); time.sleep(4); d.shot("restore-pick"); d.tap(".*(backup|auxly|metrolist).*", last=True); time.sleep(5); d.shot("restore-ask"); d.tap("Restore|Continue|OK", last=True, t=4); time.sleep(15); d.shot("restored", ui=False); d.start(10); d.tap("Library"); time.sleep(3); d.shot("library-after-restore")
+    step("f38 restore", restore)
+    def romanize():
+        make_songs(); import_songs(d, False); settings_page(d, "Lyrics", "Romanization"); d.tap("Show romanization"); d.show("romanization"); print(play_downloads(d, "アイドル")); d.key("MEDIA_PLAY"); d.tap("Lyrics"); time.sleep(12)
+    step("f23 romanization", romanize); d.shot("romanized")
 
 
 def tablet(d):
-    import_songs(d, False); print(play_downloads(d)); d.shot("tablet-player")
-    step("queue", lambda: d.tap("Queue")); time.sleep(2); d.shot("tablet-queue"); d.key("BACK"); d.player(); step("lyrics", lambda: d.tap("Lyrics")); time.sleep(5); d.shot("tablet-lyrics"); step("karaoke", lambda: d.tap("Karaoke")); time.sleep(3); d.shot("tablet-karaoke")
-    step("menu", lambda: d.tap("More options")); d.shot("tablet-menu"); d.key("BACK"); d.player()
+    import_songs(d, False); print(play_downloads(d)); d.shot("tablet-player"); step("seek from left edge", lambda: (d.drag("Playback position", .005, .6, 300), d.has("Queue"), d.media()))
+    step("queue", lambda: d.tap("Queue")); time.sleep(2); d.shot("tablet-queue"); d.key("BACK"); d.player(); step("lyrics", lambda: d.tap("Lyrics")); time.sleep(5); step("karaoke", lambda: d.tap("Karaoke")); time.sleep(3); d.shot("tablet-karaoke"); record(8, "tablet-karaoke")
     r = d.sh("settings get system user_rotation"); d.sh("settings put system accelerometer_rotation 0; settings put system user_rotation " + ("1" if r == "0" else "0")); time.sleep(6)
-    d.shot("turned"); step("lyrics", lambda: d.tap("Lyrics")); time.sleep(3); d.shot("turned2"); step("queue", lambda: d.tap("Queue")); time.sleep(2); d.shot("turned-queue"); d.key("BACK")
-    step("jam", lambda: d.tap("Jam.*")); d.shot("tablet-jam"); d.key("BACK"); d.key("BACK"); d.key("BACK"); d.start(4)
-    for t in ["Home", "Search", "Library"]: d.tap(t); time.sleep(3); d.shot("tablet-" + t, ui=False)
+    d.shot("turned"); step("lyrics", lambda: d.tap("Lyrics")); time.sleep(3); d.shot("turned2")
 
 
 def onboarding(d):
-    for i in range(9):
+    for i in range(10):
         d.shot(f"onboard{i}")
-        if not d.tap("Continue.*|Next|Get started|Start.*|Skip.*|Done|Finish|Not now|Allow|Let.s go|Maybe later", t=3): break
+        if not d.tap("Begin setup|Continue.*|Next|Get started|Start listening|Skip.*|Done|Finish.*|Not now|Allow|While using the app|Maybe later|I agree|Agree.*|Accept.*", t=5, last=True): break
+        time.sleep(2)
     d.shot("end")
 
 
@@ -193,11 +155,22 @@ def jam(d, g):
     step("f25 link", link); step("end", lambda: (d.tap("End.*"), time.sleep(5))); g.shot("ended")
 
 
-a = Dev(tag="a" if job == "jam" else "")
+def together(d, g):
+    """f35: a Listen Together room over the internet, with made-up names."""
+    make_songs(); import_songs(d, False); print(play_downloads(d)); d.sh(f"am force-stop {P}"); d.start(10)
+    step("host", lambda: (d.tap("Listen Together"), d.tap("Create a room"), time.sleep(8))); d.shot("room")
+    code = next((m[0] for n in d.nodes() for m in [re.findall(r"^[A-Z0-9]{5,10}$", n["t"].replace(" ", "").replace("-", ""))] if m), None); print("CODE", code)
+    def join():
+        g.tap("Listen Together"); g.tap("Join"); time.sleep(1); g.show("join"); g.d(className="android.widget.EditText").set_text(code or ""); time.sleep(1); g.show("code"); g.tap("Join.*", last=True); time.sleep(8)
+    step("join", join); g.shot("join-sent"); d.shot("join-request"); step("approve", lambda: d.tap("Approve|Accept|Allow", last=True)); time.sleep(5); g.shot("joined-room"); d.shot("room-with-guest")
+    d.key("BACK"); d.key("BACK"); d.open(W + RICK); print(d.wait_play(60)); time.sleep(10); print("HOST", d.media(), "GUEST", g.media()); g.shot("guest-hears"); d.key("MEDIA_PAUSE"); time.sleep(4); print("PAUSED", d.media(), g.media()); d.key("MEDIA_PLAY"); time.sleep(6); print("PLAY", d.media(), g.media())
+
+
+a = Dev(tag="a" if job in ("jam", "together") else "")
 try:
-    if job not in ("streams", "appearance", "settings", "onboarding"): make_songs()
-    if job == "jam":
-        b = Dev("emulator-5556", "b"); a.setup(apk); b.setup(apk); jam(a, b); b.crashes()
+    if job not in ("onboarding", "real", "misc", "together"): make_songs()
+    if job in ("jam", "together"):
+        b = Dev("emulator-5556", "b"); a.setup(apk); b.setup(apk); globals()[job](a, b); b.crashes()
     else:
         a.setup(apk, onboard=job != "onboarding"); globals()[job](a)
 finally:
