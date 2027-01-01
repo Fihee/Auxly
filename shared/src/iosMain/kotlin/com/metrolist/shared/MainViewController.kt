@@ -85,6 +85,7 @@ import com.metrolist.shared.playlist.removeStoredPlaylistCover
 import com.metrolist.shared.playlist.setStoredPlaylistCover
 import com.metrolist.shared.playlist.storeIosPlaylistCover
 import com.metrolist.shared.playlist.uploadStoredPlaylistCover
+import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.defaultOpenTabRoot
@@ -96,6 +97,7 @@ import com.metrolist.shared.state.closestContentCountry
 import com.metrolist.shared.state.contentCountryCodes
 import com.metrolist.shared.storage.IosAudioDownloadManager
 import com.metrolist.shared.storage.ResizableImageDiskCache
+import com.metrolist.shared.storage.saveLyricsForDownloads
 import com.metrolist.shared.ui.IosDisplayRegionsHost
 import com.metrolist.shared.ui.crash.CrashLogsScreen
 import com.metrolist.shared.ui.crash.CrashScreen
@@ -281,6 +283,9 @@ private fun MetrolistIOSContent() {
         }
     }
     val downloadManager = remember(database, appScope) { IosAudioDownloadManager(database, appScope) }
+    LaunchedEffect(database) {
+        withContext(Dispatchers.Default) { saveLyricsForDownloads(database, koin.get<LyricsRepository>()) }
+    }
     val playbackController =
         remember(player, appScope, database, downloadManager) {
             IosPlaybackController(
