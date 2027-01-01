@@ -367,7 +367,7 @@ if PART == "lyrics":
         time.sleep(1.5)
         shot("romanization-page", width=800)
         app.dump(None, 400)
-        app.click("Show romanization", exact=False, last=True, pick=lambda n: n.x > 560 and n.h < 200)
+        app.click("Show romanization, Show how", exact=False, last=True, pick=lambda n: n.x > 560 and n.h < 200)
         time.sleep(1)
         shot("romanization-on", width=800)
         app.key("ESCAPE", 1)
