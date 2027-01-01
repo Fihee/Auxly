@@ -73,9 +73,15 @@ jobs:
           sleep 20; cat emu.log | head -20; timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 emu.log; exit 0; }
           adb shell wm size; adb shell wm density
           bash .github/tv-check/drive.sh "$APK"
-          for f in shots/*.png; do
-            ffmpeg -v error -y -i $f -vf scale=960:-1 -q:v 5 ${f%.png}.jpg || convert $f -resize 960x -quality 80 ${f%.png}.jpg
-            echo "PIC $(basename ${f%.png}) $(base64 -w0 ${f%.png}.jpg)"
-          done
+          pip install -q --break-system-packages pillow || sudo apt-get install -y -q python3-pil > /dev/null
+          python3 -c '
+          import glob, io, base64, os
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*.png")):
+              try:
+                  b = io.BytesIO(); Image.open(f).convert("RGB").resize((960, 540)).save(b, "JPEG", quality=78)
+                  print("PIC", os.path.basename(f)[:-4], base64.b64encode(b.getvalue()).decode())
+              except Exception as e: print("NOPIC", f, e)
+          '
           adb emu kill
           exit 0

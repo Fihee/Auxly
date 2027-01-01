@@ -27,28 +27,29 @@ sleep 30; shot after-open "$(focus)"; state
 # The mini player sits at the bottom. Reach it with Down when the big player did not open.
 if [ "$(focus | grep -c -E 'Play|Pause')" = 0 ]; then key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot mini "$(focus)"; key DPAD_CENTER; sleep 3; shot mini-open "$(focus)"; fi
 state
-key DPAD_UP; sleep 1; shot player-seek "$(focus)"
-key DPAD_DOWN; shot player-play "$(focus)"
-key DPAD_DOWN; shot player-row2 "$(focus)"
-sleep 9; shot player-calm "$(focus)"; state
-key DPAD_RIGHT; sleep 12; shot calm-next "$(focus)"; state
+shot player ""
+key DPAD_UP; shot player-seek ""
+key DPAD_DOWN DPAD_DOWN; shot player-row2 "$(focus)"
+sleep 9; shot player-calm ""
 key DPAD_CENTER; sleep 1; shot controls-back "$(focus)"; state
-key DPAD_DOWN DPAD_RIGHT; shot row2-right "$(focus)"
-for i in 1 2 3 4 5 6; do f=$(focus); case "$f" in *Lyrics*) break;; esac; key DPAD_LEFT; done; echo "AT $f"
-case "$f" in *Lyrics*) ;; *) for i in 1 2 3 4 5 6; do key DPAD_RIGHT; f=$(focus); case "$f" in *Lyrics*) break;; esac; done;; esac; echo "AT $f"
-key DPAD_CENTER; sleep 6; shot lyrics "$(focus)"
-key DPAD_UP DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT; sleep 1; shot lyrics-lines "$(focus)"
-key DPAD_DOWN DPAD_DOWN; sleep 1; shot lyrics-down "$(focus)"
-sleep 9; shot lyrics-calm "$(focus)"
+key DPAD_DOWN DPAD_LEFT; shot on-lyrics "$(focus)"
+key DPAD_CENTER; sleep 7; shot lyrics "$(focus)"
+key DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT; shot lyrics-lines "$(focus)"
+key DPAD_DOWN DPAD_DOWN; shot lyrics-down "$(focus)"
+sleep 9; shot lyrics-calm ""
 key BACK; sleep 2; shot lyrics-back "$(focus)"
-key DPAD_CENTER; sleep 1
-for i in 1 2 3 4; do f=$(focus); case "$f" in *Queue*) break;; esac; [ $i = 1 ] && key DPAD_DOWN || key DPAD_RIGHT; done; echo "AT $(focus)"
+key DPAD_CENTER; sleep 1; key DPAD_DOWN; shot on-queue "$(focus)"
 key DPAD_CENTER; sleep 3; shot queue "$(focus)"
 key DPAD_RIGHT DPAD_RIGHT; sleep 1; shot queue-right2 "$(focus)"
 key DPAD_DOWN; shot queue-edit "$(focus)"
-key DPAD_UP; shot queue-up "$(focus)"
-key DPAD_CENTER; sleep 12; shot queue-played "$(focus)"; state
-key DPAD_CENTER; sleep 1; shot after-queue-controls "$(focus)"
+key DPAD_CENTER; sleep 3; shot queue-full "$(focus)"
+key BACK; sleep 2; shot queue-full-back "$(focus)"
+key DPAD_DOWN DPAD_RIGHT DPAD_RIGHT; shot on-more "$(focus)"
+key DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; sleep 2; shot menu "$(focus)"
+key BACK; sleep 2; shot menu-back "$(focus)"; state
+sleep 9; key DPAD_RIGHT; sleep 5; shot calm-next ""; state
+sleep 8; key DPAD_CENTER; sleep 1; shot calm-next-later "$(focus)"; state
+key DPAD_DOWN; shot after-error "$(focus)"
 key BACK; sleep 2; shot back-home "$(focus)"
 echo ==== CRASHES; adb logcat -d -b crash | tail -60
 echo ==== ERRORS; adb logcat -d '*:E' | grep -i -E 'metrolist|playback|innertube|ExoPlayer' | tail -40 | cut -c1-300
