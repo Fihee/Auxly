@@ -6540,4 +6540,44 @@
     <string name="jam_error_declined">The host did not let you in. You can still join with the host's code.</string>
     <string name="jam_error_ended">This jam has ended.</string>
     <string name="jam_error_camera">Metrolist cannot use the camera. Allow it in the system settings, or paste the jam link.</string>
+    <string name="phone_mic">Phone mic</string>
+    <string name="phone_mic_title">Sing with a phone</string>
+    <string name="phone_mic_open">Use a phone as the microphone</string>
+    <string name="phone_mic_description">One device plays the song and your voice. A phone on the same Wi-Fi is the microphone. Both need this app.</string>
+    <string name="phone_mic_be_speaker">Play on this device</string>
+    <string name="phone_mic_be_microphone">Use this phone as the microphone</string>
+    <string name="phone_mic_link_label">Or paste a microphone link</string>
+    <string name="phone_mic_share_hint">Scan this code with the phone you want to sing into. It must be on the same Wi-Fi.</string>
+    <string name="phone_mic_code_description">QR code for using a phone as the microphone</string>
+    <!-- Translators: %1$s is the name of the phone that is used as the microphone. -->
+    <string name="phone_mic_singing_from">Singing from %1$s</string>
+    <string name="phone_mic_connecting">Connecting to the speaker…</string>
+    <!-- Translators: %1$s is the name of the device that plays the singer's voice. -->
+    <string name="phone_mic_connected">Your voice plays on %1$s</string>
+    <string name="phone_mic_howl_hint">Keep the phone close to your mouth and away from the speaker. If you hear a whistle, lower the microphone volume.</string>
+    <string name="phone_mic_delay">Delay: %1$d ms</string>
+    <string name="phone_mic_delay_measuring">Measuring the delay with a short tone…</string>
+    <string name="phone_mic_delay_unheard">The phone did not hear the speaker. Move closer or turn the speaker up to measure the delay.</string>
+    <string name="phone_mic_delay_high">The speaker answers late. Turn on the TV's game mode, turn off surround sound, and use the TV's own or wired speakers.</string>
+    <string name="phone_mic_delay_measure">Measure again</string>
+    <string name="phone_mic_volume">Microphone volume</string>
+    <string name="phone_mic_echo">Echo</string>
+    <string name="phone_mic_reverb">Reverb</string>
+    <string name="phone_mic_bass">Bass</string>
+    <string name="phone_mic_treble">Treble</string>
+    <string name="phone_mic_source">Microphone</string>
+    <string name="phone_mic_source_desc">Bluetooth microphones are left out because they answer too late to sing with</string>
+    <string name="phone_mic_source_built_in">This phone</string>
+    <string name="phone_mic_source_headset">Wired or USB headset</string>
+    <string name="phone_mic_mute">Mute</string>
+    <string name="phone_mic_unmute">Unmute</string>
+    <string name="phone_mic_stop">Stop microphone</string>
+    <string name="phone_mic_error_permission">Allow the microphone in the system settings to sing with this phone.</string>
+    <string name="phone_mic_error_invalid_link">This is not a microphone code.</string>
+    <string name="phone_mic_error_no_network">Connect to Wi-Fi first. Both devices must be on the same network.</string>
+    <string name="phone_mic_error_no_microphone">The microphone could not start. Disconnect Bluetooth headsets and close other apps that record.</string>
+    <string name="phone_mic_error_no_speaker">This device could not play your voice. Check its sound output and try again.</string>
+    <string name="phone_mic_error_unreachable">The speaker could not be reached. Check that both devices are on the same Wi-Fi, then scan the code again.</string>
+    <string name="phone_mic_error_busy">Another phone is already the microphone.</string>
+    <string name="phone_mic_error_ended">The microphone was disconnected.</string>
 </resources>

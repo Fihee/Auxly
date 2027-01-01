@@ -9,3 +9,7 @@
 -keep class androidx.media3.decoder.SimpleDecoderOutputBuffer {
     *;
 }
+
+-keep,includedescriptorclasses class com.metrolist.opus.VoiceStream {
+    native <methods>;
+}
