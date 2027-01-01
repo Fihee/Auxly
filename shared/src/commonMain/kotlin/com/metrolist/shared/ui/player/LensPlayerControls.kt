@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.equalizer
-import com.metrolist.shared.generated.resources.listen_together
+import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.player_play_on
@@ -226,7 +226,7 @@ internal fun LensBottomRow(
     onOpenSound: () -> Unit,
     onOpenOutputs: (() -> Unit)?,
     isPlayingElsewhere: Boolean,
-    onOpenJam: (() -> Unit)?,
+    onOpenJam: () -> Unit,
     onOpenQueue: () -> Unit,
     color: Color,
     contentPadding: PaddingValues,
@@ -272,14 +272,12 @@ internal fun LensBottomRow(
                 onClick = press(onOpenOutputs),
             )
         }
-        if (onOpenJam != null) {
-            LensIconButton(
-                icon = MetrolistIcons.Outlined.Group,
-                label = stringResource(Res.string.listen_together),
-                color = color,
-                onClick = press(onOpenJam),
-            )
-        }
+        LensIconButton(
+            icon = MetrolistIcons.Outlined.Group,
+            label = stringResource(Res.string.jam_title),
+            color = color,
+            onClick = press(onOpenJam),
+        )
         LensIconButton(
             icon = MetrolistIcons.AutoMirrored.Filled.QueueMusic,
             label = stringResource(Res.string.queue),

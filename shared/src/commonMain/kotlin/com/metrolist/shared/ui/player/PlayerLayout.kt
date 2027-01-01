@@ -2278,35 +2278,45 @@ internal fun LyricsViewWithPosition(
     val displayedProvider = if (isLocalLyricsProvider(provider)) stringResource(Res.string.local) else provider
     val providedByText = displayedProvider?.let { stringResource(Res.string.lyrics_provided_by, it) }
 
-    LyricsView(
-        noLyricsText = stringResource(Res.string.lyrics_not_found),
-        textSizeMultiplier = if (LocalCompactPlayerLyrics.current) 0.9f else 1f,
-        translationProgress = uiState.lyricsTranslationProgress,
-        autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
-        onShareSelection = shareLyrics,
-        lyricsProvidedBy = { providerName -> providedByText?.takeIf { providerName == displayedProvider } ?: providerName },
-        lyrics = lyrics,
-        songwriters = songwriters,
-        agents = agents,
-        provider = displayedProvider,
-        providerUrl = lyricsProviderUrl(provider, uiState.lyricsMeta?.sourceId, uiState.lyricsMeta?.lyricSource),
-        lyricsMeta = uiState.lyricsMeta,
-        lyricsCuratorUrl = lyricsCuratorUrl(provider, uiState.lyricsMeta?.lyricsCuratorId, uiState.lyricsMeta?.lyricSource),
-        currentPositionFlow = viewModel.currentPosition,
-        positionReader = viewModel::currentPositionMs,
-        playbackSpeed = viewModel.playbackSpeed.collectAsState().value,
-        timingOffsetMs = timingOffsetMs,
-        lyricsRetimed = uiState.mvLyricsRetimed,
-        isPlaying = uiState.isPlaying,
-        isVisible = LocalPlayerPositionActive.current,
-        onSeek = onSeek,
-        isLoading = isLoading,
-        textColor = textColor,
-        songId = uiState.currentSong?.id,
-        isCasting = isCasting,
-        isBuffering = isBuffering,
-        modifier = modifier,
-    )
+    val showKaraoke =
+        Settings.shared.playerType == PlayerType.LENS && !LocalIsTv.current && !isCasting &&
+            !LocalPlayerPlatform.current.isDeviceConnectActive()
+
+    Box(modifier, propagateMinConstraints = true) {
+        LyricsView(
+            noLyricsText = stringResource(Res.string.lyrics_not_found),
+            textSizeMultiplier = if (LocalCompactPlayerLyrics.current) 0.9f else 1f,
+            translationProgress = uiState.lyricsTranslationProgress,
+            autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
+            onShareSelection = shareLyrics,
+            lyricsProvidedBy = { providerName -> providedByText?.takeIf { providerName == displayedProvider } ?: providerName },
+            lyrics = lyrics,
+            songwriters = songwriters,
+            agents = agents,
+            provider = displayedProvider,
+            providerUrl = lyricsProviderUrl(provider, uiState.lyricsMeta?.sourceId, uiState.lyricsMeta?.lyricSource),
+            lyricsMeta = uiState.lyricsMeta,
+            lyricsCuratorUrl = lyricsCuratorUrl(provider, uiState.lyricsMeta?.lyricsCuratorId, uiState.lyricsMeta?.lyricSource),
+            currentPositionFlow = viewModel.currentPosition,
+            positionReader = viewModel::currentPositionMs,
+            playbackSpeed = viewModel.playbackSpeed.collectAsState().value,
+            timingOffsetMs = timingOffsetMs,
+            lyricsRetimed = uiState.mvLyricsRetimed,
+            isPlaying = uiState.isPlaying,
+            isVisible = LocalPlayerPositionActive.current,
+            onSeek = onSeek,
+            isLoading = isLoading,
+            textColor = textColor,
+            songId = uiState.currentSong?.id,
+            isCasting = isCasting,
+            isBuffering = isBuffering,
+        )
+        if (showKaraoke) {
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomEnd) {
+                LensKaraoke(color = textColor, modifier = Modifier.padding(bottom = 12.dp))
+            }
+        }
+    }
 }
 
 @Composable
