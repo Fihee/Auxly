@@ -28,7 +28,7 @@ While music plays, the buttons go away after seven seconds. Left and Right then 
 
 The song, its cover and the lyrics share one layout, so opening the lyrics does not remove the focused button. The queue opens as a row of covers over the player. Its button opens the full queue for editing.
 
-The microphone button turns on karaoke and opens the lyrics. Its voice level bar takes Left and Right while it has the focus. The APK ships ONNX Runtime for 32-bit ARM because TVs run 32-bit Android even on 64-bit processors.
+The microphone button turns on karaoke and opens the lyrics. While karaoke is on, the button beside it shows the code that makes a phone the microphone. Its voice level bar takes Left and Right while it has the focus. The APK ships ONNX Runtime for 32-bit ARM because TVs run 32-bit Android even on 64-bit processors.
 
 ## Checking a change
 
