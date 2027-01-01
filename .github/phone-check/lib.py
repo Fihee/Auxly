@@ -33,6 +33,7 @@ class Dev:
             a = e.attrib
             b = list(map(int, re.findall(r"-?\d+", a.get("bounds", "[0,0][0,0]"))))
             if a.get("package") == "com.android.systemui" and b[1] < 80: continue
+            if a.get('resource-id', '').startswith('com.google.android.inputmethod'): continue
             out.append(dict(t=a.get("text", ""), c=a.get("content-desc", ""), b=b, cls=a.get("class", "").split(".")[-1],
                             sel=a.get("selected") == "true", chk=a.get("checked") == "true", en=a.get("enabled") == "true",
                             click=a.get("clickable") == "true", chkable=a.get("checkable") == "true", sc=a.get("scrollable") == "true"))
@@ -157,7 +158,7 @@ class Dev:
 
     def crashes(self):
         o = self.sh("logcat -d -b crash | tail -50"); print("==CRASHES", self.tag, o or "none")
-        o = self.sh(f"logcat -d '*:W' | grep -E -i 'ANR in|karaoke|playback|innertube|ExoPlayer|DeviceConnect|FATAL|lyrics|download' | grep -v -i 'strictmode' | tail -45 | cut -c1-260")
+        o = self.sh(f"logcat -d '*:W' | grep -E -i 'ANR in|karaoke|playback|innertube|ExoPlayer|DeviceConnect|FATAL|lyrics|download' | grep -v -i 'strictmode' | grep -v -E '\\sat com|MediaControlGatt|MediaPlayerWrapper|PlaybackActivityMon' | tail -40 | cut -c1-260")
         print("==WARN", self.tag, o)
 
 
