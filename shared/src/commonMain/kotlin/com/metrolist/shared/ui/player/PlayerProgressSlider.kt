@@ -48,6 +48,7 @@ import com.metrolist.shared.ui.components.sliders.progressStepDelayMs
 import com.metrolist.shared.ui.components.sliders.rememberPendingSeekPosition
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.utils.excludeBackGesture
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.formatDuration
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -166,6 +167,7 @@ internal fun PlayerProgressSlider(
             modifier =
                 Modifier
                     .onSizeChanged { trackWidthPx = it.width }
+                    .excludeBackGesture()
                     .semantics {
                         contentDescription = positionLabel
                         val displayedSecond =
