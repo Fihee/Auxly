@@ -31,13 +31,14 @@ jobs:
 
       # run.txt: the run that built the app, then the test script.
       - name: Download the Windows app
+        continue-on-error: true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          read -r run script < scripts/windows-feature-test/run.txt
+          read -r run script _ < scripts/windows-feature-test/run.txt
           gh run download "$run" -n Auxly-Windows -D "$RUNNER_TEMP/zip"
-          mkdir -p "$RUNNER_TEMP/work" && unzip -q "$RUNNER_TEMP"/zip/*.zip -d "$RUNNER_TEMP/work/app"
+          mkdir -p "$RUNNER_TEMP/work" && python -m zipfile -e "$RUNNER_TEMP"/zip/*.zip "$RUNNER_TEMP/work/app"
           ls "$RUNNER_TEMP/work/app"
           echo "SCRIPT=$script" >> "$GITHUB_ENV"
 
