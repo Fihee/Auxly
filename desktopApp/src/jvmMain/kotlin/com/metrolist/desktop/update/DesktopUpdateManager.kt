@@ -44,7 +44,7 @@ import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 
 object DesktopUpdateManager {
-    private const val API_BASE = "https://api.github.com/repos/MetrolistGroup/Metrolist"
+    private const val API_BASE = "https://api.github.com/repos/Fihee/Auxly"
     internal const val RELEASES_URL = "$API_BASE/releases?per_page=50"
     private const val REGISTRY_PATH = "Software\\Metrolist\\Desktop"
     private const val MAX_MANAGER_BYTES = 128L * 1024 * 1024
@@ -469,7 +469,7 @@ data class GitHubDesktopRelease(
             }
     val url: String get() =
         nightlyAsset?.takeIf { isNightly }?.downloadUrl
-            ?: "https://github.com/MetrolistGroup/Metrolist/releases/tag/$tagName"
+            ?: "https://github.com/Fihee/Auxly/releases/tag/$tagName"
 
     internal fun canInstall(installation: DesktopInstallation?): Boolean {
         if (draft || installation == null) return false

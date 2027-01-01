@@ -10,7 +10,7 @@ import datetime
 import json
 from pathlib import Path
 
-BUNDLE_ID = "com.metrolist.MetrolistApp"
+BUNDLE_ID = "io.github.fihee.auxly"
 MIN_OS_VERSION = "15.0"
 
 

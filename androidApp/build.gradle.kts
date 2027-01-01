@@ -368,7 +368,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.metrolist.music"
+        applicationId = "io.github.fihee.auxly"
         minSdk = 24
         targetSdk = 37
         versionCode = 158
