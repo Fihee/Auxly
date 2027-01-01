@@ -377,7 +377,7 @@ private fun MiniplayerResizeGrip(
 
 @Composable
 private fun StandardMiniplayer(
-    colorScheme: ColorScheme,
+    themeColors: ColorScheme,
     isNightMode: Boolean,
     transparentWindow: Boolean,
     adaptive: Boolean = false,
@@ -385,6 +385,18 @@ private fun StandardMiniplayer(
     onLyricBoundsChanged: (Rect?) -> Unit = {},
 ) {
     val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
+    val showBlurredArtwork =
+        !OsUtil.isLinux && Settings.shared.displayedPlayerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK
+    // Lens controls have no containers, so they need a dark cover behind them whatever the theme is.
+    val lensOverArtwork = showBlurredArtwork && Settings.shared.playerType == PlayerType.LENS
+    val colorScheme =
+        remember(themeColors, lensOverArtwork) {
+            if (lensOverArtwork) {
+                themeColors.copy(onSurface = Color.White, onSurfaceVariant = Color.White.copy(alpha = 0.75f))
+            } else {
+                themeColors
+            }
+        }
     Surface(
         modifier =
             Modifier
@@ -411,7 +423,7 @@ private fun StandardMiniplayer(
             val showLyrics = Settings.shared.showLyricsOnPlayer && (!resized || maxHeight >= minLyricsHeight)
 
             if (!OsUtil.isLinux) {
-                if (Settings.shared.displayedPlayerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK) {
+                if (showBlurredArtwork) {
                     AsyncImage(
                         url = PlayerState.currentArtworkUrl ?: "",
                         artworkPreview = PlayerState.artworkPreview,
@@ -432,7 +444,9 @@ private fun StandardMiniplayer(
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(if (OsUtil.isWindows) 6.dp else 16.dp))
                                 .background(
-                                    if (isNightMode || !MaterialTheme.colorScheme.background.isLight()) {
+                                    if (lensOverArtwork) {
+                                        Color.Black.copy(alpha = 0.5f)
+                                    } else if (isNightMode || !MaterialTheme.colorScheme.background.isLight()) {
                                         colorScheme.primaryContainer.copy(alpha = 0.5f)
                                     } else {
                                         colorScheme.primary.copy(alpha = 0.25f)
@@ -556,7 +570,7 @@ private fun StandardMiniplayer(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         contentAlignment = Alignment.Center,
                     ) {
-                        ActiveLyricsLine(inMiniplayer = true)
+                        ActiveLyricsLine(inMiniplayer = true, textColor = colorScheme.onSurface)
                     }
                 }
 
