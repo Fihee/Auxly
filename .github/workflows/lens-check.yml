@@ -16,7 +16,7 @@ concurrency:
 jobs:
   android:
     name: Android APK
-    if: false
+    if: true
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -87,7 +87,7 @@ jobs:
           cache-scope: auxly-desktop
           persist-configuration-cache: 'false'
       - run: |
-          ./gradlew -q :shared:desktopTest --rerun --tests '*LensRender*' --tests '*LegacySettingsMigrationTest*' --continue --no-daemon --no-configuration-cache --max-workers=4 "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+          ./gradlew -q :desktopApp:compileKotlinJvm :shared:ktlintCheck :androidApp:ktlintCheck :shared:desktopTest --rerun --tests '*LensRender*' --tests '*LegacySettingsMigrationTest*' --continue --no-daemon --no-configuration-cache --max-workers=4 "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
       - run: |
           for f in rest drag; do
             base64 -w4000 shared/build/lens/$f.png | sed "s/^/PIC-$f /"
