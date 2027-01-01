@@ -61,6 +61,24 @@ def sound(seconds=3):
     return d
 
 
+def play_download(row, a=None):
+    """Plays one row of the downloaded songs; the player in front is closed first."""
+    a = a or app
+    for _ in range(3):
+        if not a.find("Equalizer", pick=lambda n: n.y > 780):
+            break
+        a.key("T", 2)
+    a.click("Library")
+    time.sleep(2)
+    a.click("Downloaded", exact=False, pick=lambda n: n.y > 100 and n.x < 470)
+    time.sleep(2)
+    shot(f"downloads-{row}", width=700)
+    rows = sorted((n for n in a.nodes() if n.name == "Downloaded" and n.w > 400), key=lambda n: n.y)
+    print(rows)
+    a.call("click", *rows[row].center)
+    time.sleep(4)
+
+
 size(1600, 900)
 
 
@@ -167,17 +185,38 @@ if PART == "player":
 
     @step("f15 equalizer changes the sound")
     def _():
-        app.click("Equalizer")
+        def bands():
+            import numpy as np
+            app.key("3", 2.5)
+            data, rate = record(8)
+            power = np.abs(np.fft.rfft(data[:, 0])) ** 2
+            f = np.fft.rfftfreq(len(data), 1 / rate)
+            return [round(10 * float(np.log10(power[(f >= a) & (f < b)].sum() + 1e-9)), 1) for a, b in ((40, 150), (500, 2000), (6000, 14000))]
+
+        plain = bands()
+        app.click("Equalizer", pick=lambda n: n.y > 780)
         time.sleep(2)
-        shot("equalizer")
+        shot("equalizer", width=700)
         app.click("MetroEQ")
         time.sleep(3)
-        shot("metroeq")
-        app.dump(None, 200)
+        app.click("Equalizer", role="check box", pick=lambda n: n.y < 300)
+        app.click("Bass boost")
+        time.sleep(2)
+        shot("eq-bass")
+        bass = bands()
+        app.click("Treble boost")
+        time.sleep(2)
+        treble = bands()
+        app.click("Flat")
+        app.click("Equalizer", role="check box", pick=lambda n: n.y < 300)
         app.key("ESCAPE", 1)
         app.key("ESCAPE", 1)
-        if not app.find("Equalizer"):
+        if not app.find("Equalizer", pick=lambda n: n.y > 780):
             app.key("T", 2)
+        rel = lambda x: (round(x[0] - x[1], 1), round(x[2] - x[1], 1))
+        print("    [low, middle, high]", plain, bass, treble)
+        check(rel(bass)[0] > rel(plain)[0] + 2 and rel(treble)[1] > rel(plain)[1] + 2, f"low/high against the middle: {rel(plain)} {rel(bass)} {rel(treble)}")
+        return f"low/high against the middle: plain {rel(plain)}, bass {rel(bass)}, treble {rel(treble)}"
 
     @step("f34 song menu and sleep timer")
     def _():
@@ -185,11 +224,18 @@ if PART == "player":
         time.sleep(1)
         shot("menu")
         app.dump(None, 120)
-        app.click("Sleep timer", exact=False)
+        app.click("Sleep timer", pick=lambda n: 800 < n.x < 1170)
         time.sleep(1.5)
         shot("sleep")
-        app.dump(None, 60)
+        app.dump(None, 200)
+        app.click("Start", exact=False, pick=lambda n: n.y > 200 and "radio" not in n.name.lower())
+        time.sleep(3)
+        app.click("More options", pick=lambda n: n.x < 1100 and n.y > 450)
+        time.sleep(1)
+        shot("sleep-running")
+        names = [n.name for n in app.nodes() if re.search(r"\d+:\d\d|min", n.name)]
         app.key("ESCAPE", 1)
+        return str(names)
 
     app.key("ESCAPE", 1)
     shot("after-sleep", width=700)
@@ -208,6 +254,8 @@ if PART == "player":
     shot("after-close", width=800)
 
 if PART == "lyrics":
+    FRONT = lambda n: n.x < 1480
+
     def mic():
         """The mic over the lyrics in front, not the one in the closed side panel."""
         n = app.find("Karaoke", pick=lambda n: n.y < 800)
@@ -249,13 +297,13 @@ if PART == "lyrics":
         mic()
         time.sleep(1)
         shot("karaoke-on")
-        levels = app.find("Vocal level", exact=False, wait=4)
+        levels = app.find("Vocal level", exact=False, wait=4, pick=FRONT)
         print(levels)
         check(levels, "no vocal level bar")
         x, y0, y1 = levels.center[0], levels.y + 4, levels.y + levels.h - 3
         app.call("drag", x, y0 + 30, x, y1 + 20)
         time.sleep(1)
-        print(app.find("Vocal level", exact=False))
+        print(app.find("Vocal level", exact=False, pick=FRONT))
         time.sleep(8)
         at("5", 2)
         time.sleep(4)
@@ -263,12 +311,13 @@ if PART == "lyrics":
         shot("karaoke-0")
         app.call("drag", x, y1, x, y0 - 20)
         time.sleep(1)
-        print(app.find("Vocal level", exact=False))
+        print(app.find("Vocal level", exact=False, pick=FRONT))
         full = heard()
         shot("karaoke-100")
         print("    before ", before, "\n    at 0%  ", removed, "\n    at 100%", full)
         for line in [l for l in app.log_text().splitlines() if re.search("araoke|onnx|ocal", l)][-15:]:
             print("   ", line[:300])
+        check(full[0] > before[0] - 2, f"the voice does not come back at 100%: {before} -> {full}")
         check(removed[0] < before[0] - 9 and removed[1] > before[1] - 3, f"[voice, music] {before} -> {removed}")
         return f"[voice, music] before {before}, at 0% {removed}, at 100% {full} dB"
 
@@ -285,8 +334,7 @@ if PART == "lyrics":
     @step("f23 romanization and lyrics of a Korean song")
     def _():
         mic()
-        app.key("ESCAPE", 2)
-        app.click("Downloaded", role="label", pick=lambda n: n.w > 400 and 270 < n.y < 280)
+        play_download(1)
         app.key("T", 3)
         if not app.find("Karaoke", pick=lambda n: n.y < 800):
             app.key("L", 2)
@@ -327,19 +375,26 @@ if PART == "lyrics":
 
     @step("f21 lyrics and music without internet")
     def _():
-        subprocess.run(["powershell", "-NoProfile", "-Command",
-                        "New-NetFirewallRule -DisplayName auxly-offline -Direction Outbound -Action Block -Program '" + command[0] + "'"], check=True, capture_output=True)
-        time.sleep(4)
-        app.click("Library")
-        time.sleep(2)
-        shot("offline-library", width=800)
-        app.click("Downloaded", role="label", pick=lambda n: n.w > 400 and 400 < n.y < 420)
-        time.sleep(4)
+        global app
+        exe = str(Path(command[0]).resolve())
+        r = subprocess.run(["powershell", "-NoProfile", "-Command",
+                            "Set-NetFirewallProfile -All -Enabled True; New-NetFirewallRule -DisplayName auxly-offline -Direction Outbound "
+                            f"-Action Block -Program '{exe}' | Select-Object Enabled, Action"], capture_output=True, text=True)
+        print(r.stdout, r.stderr[:600])
+        # A fresh start, so nothing can come from memory.
+        subprocess.run(["taskkill", "/PID", str(app.process.pid), "/T", "/F"], capture_output=True)
+        time.sleep(3)
+        app = App("main", command, work, driver, 7803)
+        print("ready offline", app.wait_ready())
+        time.sleep(12)
+        size(1600, 900)
+        shot("offline-home", width=800)
+        play_download(3)
         d = sound(3)
         app.key("T", 3)
         if not app.find("Karaoke", pick=lambda n: n.y < 800):
             app.key("L", 2)
-        time.sleep(3)
+        time.sleep(4)
         app.key("3", 3)
         shot("offline-lyrics")
         check(d["db"] > -60, f"no sound offline {d}")
@@ -424,13 +479,29 @@ if PART == "jam":
 
     @step("f25 guest adds a song")
     def _():
+        if app.find("End jam"):
+            app.click("Close")
+        guest.call("click", 1500, 70)
         search("IV of Spades Mundo", guest)
         guest.click("Play", pick=lambda n: 120 < n.y - 60 < 400)
         time.sleep(6)
         shot("jam-added")
-        app.key("Q", 3)
+        app.call("click", 300, 12)
+        if not app.find("Mundo", exact=False):
+            app.click("Queue", role="button")
+            time.sleep(2)
         shot("jam-host-queue")
         check(app.find("Mundo", exact=False), "the song is not in the host's queue")
+
+    @step("f25 guest skips the host's music")
+    def _():
+        before = main_window()
+        guest.click("Next", last=True)
+        time.sleep(7)
+        shot("jam-skip")
+        after = main_window()
+        check(before != after, f"still {before}")
+        return f"{before} -> {after}"
 
     print("GUEST LOG")
     print("\n".join(l[:300] for l in guest.log_text().splitlines()[-60:]))
