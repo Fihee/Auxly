@@ -66,6 +66,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.theme.rememberReducedMotion
+import com.metrolist.shared.ui.utils.excludeBackGesture
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -194,6 +195,7 @@ internal fun LensVolumeBar(
                 modifier =
                     Modifier
                         .weight(1f)
+                        .excludeBackGesture()
                         .retainPlaybackKeyFocus()
                         .then(if (focused) Modifier.border(1.dp, color) else Modifier)
                         .semantics { contentDescription = label },
