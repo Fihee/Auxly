@@ -1,3 +1,7 @@
 package com.metrolist.shared.settings
 
-internal actual val usesLensPlayerByDefault: Boolean = true
+import android.content.res.Configuration
+import android.content.res.Resources
+
+internal actual val usesLensPlayerByDefault: Boolean =
+    Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_TYPE_MASK != Configuration.UI_MODE_TYPE_TELEVISION

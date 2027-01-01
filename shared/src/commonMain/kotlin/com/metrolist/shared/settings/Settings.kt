@@ -344,6 +344,7 @@ class Settings(
             settings.removeExisting(WrappedCardDismissedYearKey)
             settings.putBoolean(WrappedCardV141ResetKey, true)
         }
+        keepStylesOfChosenPlayer(settings)
         settings.getFloatOrNull(SliderTrackThicknessDpKey)?.let { thickness ->
             if (thickness !in 2f..10f) settings.putFloat(SliderTrackThicknessDpKey, thickness.coerceIn(2f, 10f))
         }
@@ -610,6 +611,11 @@ class Settings(
 
     /** Classic and Lens are drawn for specific styles, so choosing one also sets those. Each can still be changed afterwards. */
     fun selectPlayerType(type: PlayerType) {
+        if (playerType == PlayerType.LENS && type != PlayerType.LENS) {
+            if (playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN) playerThumbnailStyle = PlayerThumbnailStyle.COMPACT
+            if (playerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK) playerBackgroundStyle = PlayerBackgroundStyle.SOLID
+            if (sliderStyle == SliderStyle.LENS) sliderStyle = SliderStyle.DEFAULT
+        }
         playerType = type
         when (type) {
             PlayerType.CLASSIC -> {
@@ -1587,6 +1593,7 @@ class Settings(
             entries["themeMode"] = PortableSetting("themeMode", SettingType.INT, ThemeMode.PURE_BLACK.ordinal.toString())
         }
         settings.applyBatch(entries.values.toList(), removedKeys)
+        keepStylesOfChosenPlayer(settings)
         flush()
         preferenceRefreshers.values.forEach { it() }
     }

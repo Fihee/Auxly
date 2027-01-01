@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,7 +59,10 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The volume that the device's own buttons change, as opposed to the gain the app applies to its audio. */
 @Stable
@@ -111,6 +116,12 @@ private fun LensVolumeBar(
     var changing by remember { mutableStateOf(false) }
     val currentVolume by rememberUpdatedState(volume)
     LaunchedEffect(volume) { if (!changing) chosen = null }
+    // The system can refuse or limit a change, for example to protect hearing. iOS reports the new volume a moment later.
+    LaunchedEffect(changing) {
+        if (changing) return@LaunchedEffect
+        delay(500.milliseconds)
+        if (abs((chosen ?: return@LaunchedEffect) - currentVolume) > ROUNDING_TOLERANCE) chosen = null
+    }
     val sliderState = rememberSliderState(value = volume.coerceIn(0f, 1f))
     LaunchedEffect(sliderState) {
         snapshotFlow { chosen ?: currentVolume }.collect { sliderState.value = it.coerceIn(0f, 1f) }
@@ -148,6 +159,9 @@ private fun LensVolumeBar(
     }
 }
 
+// More than half a step on phones, whose music volume has 15 steps or more.
+private const val ROUNDING_TOLERANCE = 0.05f
+
 /** The star and the menu beside the song title. */
 @Composable
 internal fun LensTitleActions(
@@ -158,13 +172,14 @@ internal fun LensTitleActions(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberMetrolistHaptics()
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    // The touch targets reach 4 dp past their circles, which line up with the seek bar below.
+    Row(modifier = modifier.offset(x = 4.dp)) {
         LensIconButton(
             icon = if (isLiked) MetrolistIcons.Filled.Star else MetrolistIcons.Outlined.Star,
             label = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
             color = color,
             filledAlpha = 0.16f,
-            buttonSize = 40.dp,
+            circleSize = 40.dp,
             iconSize = 20.dp,
             onClick = onToggleLike,
         )
@@ -173,7 +188,7 @@ internal fun LensTitleActions(
             label = stringResource(Res.string.more_options),
             color = color,
             filledAlpha = 0.16f,
-            buttonSize = 40.dp,
+            circleSize = 40.dp,
             iconSize = 20.dp,
             onClick = {
                 haptics.perform(HapticEvent.PRESS)
@@ -266,7 +281,7 @@ private fun LensIconButton(
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
     filledAlpha: Float = 0f,
-    buttonSize: Dp = 48.dp,
+    circleSize: Dp = 48.dp,
     iconSize: Dp = 24.dp,
 ) {
     val isSelected = selected == true
@@ -285,12 +300,13 @@ private fun LensIconButton(
     IconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(shape = CircleShape),
-        colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = content),
+        colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Transparent, contentColor = content),
         modifier =
             modifier
-                .size(buttonSize)
+                .size(48.dp)
                 .focusedPlayerBorder(CircleShape, color = color)
-                .then(if (selected != null) Modifier.semantics { this.selected = selected } else Modifier),
+                .then(if (selected != null) Modifier.semantics { this.selected = selected } else Modifier)
+                .drawBehind { drawCircle(container, radius = circleSize.toPx() / 2) },
     ) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(iconSize))
     }

@@ -1779,7 +1779,9 @@ fun PlayerScreen(
             }
             val activeFullscreenSwipeState = fullscreenSwipeState.takeIf { swipesFullscreenBackground }
             val canExpandLandscapeLyrics = supportsLandscapeLyricsExpansion && !landscapeQueueVisible
-            val landscapeOverlayControls = supportsLandscapeOverlayControls && !isTv && playerType == PlayerType.MODERN
+            val landscapeOverlayControls =
+                supportsLandscapeOverlayControls && !isTv &&
+                    (playerType == PlayerType.MODERN || playerType == PlayerType.LENS)
             val landscapeLyricsExpanded =
                 controlsBesideArtwork && canExpandLandscapeLyrics && uiState.isLyricsVisible && uiState.isLyricsExpanded
             val hasSleepTimerButton =
@@ -3588,11 +3590,8 @@ fun PlayerScreen(
                                                 isLyricsVisible = uiState.isLyricsVisible,
                                                 onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
                                                 onOpenSound = { showEqualizer = true },
-                                                onOpenOutputs =
-                                                    outputPicker ?: openCastDialog.takeIf {
-                                                        platform.supportsCasting && !isListenTogetherGuest &&
-                                                            Settings.shared.isPlayerCastButtonVisible
-                                                    },
+                                                // The system's list does not show the app's own cast sessions.
+                                                onOpenOutputs = if (playsOnOtherDevice) openCastDialog else outputPicker,
                                                 isPlayingElsewhere = playsOnOtherDevice,
                                                 onOpenJam = onNavigateToListenTogether.takeIf { Settings.shared.listenTogetherEnabled },
                                                 onOpenQueue = ::openQueueSheet,

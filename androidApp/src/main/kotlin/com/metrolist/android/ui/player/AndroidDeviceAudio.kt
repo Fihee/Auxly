@@ -34,7 +34,11 @@ private class AndroidDeviceVolume(
     override fun changeLevel(level: Float) {
         val step = (level.coerceIn(0f, 1f) * maxSteps).roundToInt()
         if (step == audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)) return
-        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, step, 0)
+        try {
+            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, step, 0)
+        } catch (error: SecurityException) {
+            Timber.w(error, "Do Not Disturb blocked the volume change")
+        }
         refresh()
     }
 
@@ -81,11 +85,15 @@ internal fun openOutputPicker(context: Context) {
 
         // Android 12 and 13 open the same list only through this broadcast, which androidx.mediarouter uses too.
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            context.sendBroadcast(
+            val intent =
                 Intent("com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG")
                     .setPackage("com.android.systemui")
-                    .putExtra("package_name", context.packageName),
-            )
+                    .putExtra("package_name", context.packageName)
+            if (context.packageManager.queryBroadcastReceivers(intent, 0).isEmpty()) {
+                openVolumePanel(context)
+            } else {
+                context.sendBroadcast(intent)
+            }
         }
 
         else -> {
