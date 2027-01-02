@@ -63,7 +63,11 @@ internal fun SidePaneSurface(
     MaterialTheme(colorScheme = if (onPlayer) scheme.onLensBackdrop() else scheme) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(
-                modifier.fillMaxHeight().then(if (onPlayer) Modifier else Modifier.lensGlass(LensPaneShape, tint = lensPaneTint())).clip(LensPaneShape),
+                modifier
+                    .fillMaxHeight()
+                    .then(
+                        if (onPlayer) Modifier else Modifier.lensGlass(LensPaneShape, tint = lensPaneTint()),
+                    ).clip(LensPaneShape),
             ) { content() }
         }
     }
