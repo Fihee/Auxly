@@ -6512,14 +6512,16 @@
     <!-- Translators: A jam is a shared listening session where one device plays and friends nearby control the queue. -->
     <string name="jam_title">Jam</string>
     <string name="jam_open">Start or join a jam</string>
-    <string name="jam_start_description">Music plays on this device. Friends on the same Wi-Fi join, and everyone controls the queue.</string>
+    <string name="jam_together">We're together</string>
+    <string name="jam_together_description">Music plays on this device. Everyone on your Wi-Fi controls the queue from their own phone.</string>
     <string name="jam_join_title">Join a jam</string>
-    <string name="jam_join_description">Control the music on a friend's device. Both devices must be on the same Wi-Fi.</string>
     <string name="jam_searching">Jams on this Wi-Fi appear here</string>
     <string name="jam_your_jam">Your jam</string>
     <string name="jam_playing_here">Music plays on this device</string>
-    <string name="jam_scan_to_join">Friends on the same Wi-Fi scan this to join</string>
-    <string name="jam_people">In this jam</string>
+    <string name="jam_scan_title">Scan to join</string>
+    <string name="jam_scan_open">Friends on the same Wi-Fi join right away.</string>
+    <string name="jam_scan_ask">Friends on the same Wi-Fi join once you accept them.</string>
+    <string name="jam_person_here">In the jam</string>
     <string name="jam_remove">Remove</string>
     <!-- Screen reader label. %1$s is the name of a device. -->
     <string name="jam_remove_device">Remove %1$s</string>
@@ -6529,8 +6531,9 @@
     <string name="jam_guests_control">Everyone controls the queue</string>
     <string name="jam_guests_control_description">When this is off, friends can only add songs to your jam</string>
     <!-- %1$s is the name of the device that plays the music. -->
-    <string name="jam_joined">Music plays on %1$s. Songs you play are added to its queue.</string>
-    <string name="jam_in_a_jam">You're in a jam</string>
+    <string name="jam_playing_on">Music plays on %1$s</string>
+    <string name="jam_guest_help">Play any song and it joins the queue. You can also pause, skip, reorder and remove songs, unless the host turned that off.</string>
+    <string name="jam_guest_title">In a jam</string>
     <string name="jam_waiting_for_host">Waiting for the host to let you in</string>
     <string name="jam_error_refused">The host did not let you in.</string>
     <string name="jam_error_removed">The host removed you from this jam.</string>
@@ -6542,7 +6545,7 @@
     <!-- Translators: Question shown after the user opens a jam link. -->
     <string name="jam_join_question">Join this jam? Music on this device pauses while you control the host's music.</string>
     <!-- Translators: Heading above the jams that other devices on this network are hosting. -->
-    <string name="jam_nearby">Jams on this Wi-Fi</string>
+    <string name="jam_nearby_row">Jam on your Wi-Fi</string>
     <!-- Translators: %1$s is a number that both people can compare on their screens. -->
     <string name="jam_request_code">Code: %1$s</string>
     <!-- Translators: %1$s is the name of the device that asks to join. -->

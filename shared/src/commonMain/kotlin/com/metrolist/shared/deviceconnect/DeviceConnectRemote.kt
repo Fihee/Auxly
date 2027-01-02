@@ -84,7 +84,11 @@ class DeviceConnectRemote(
 
     @Volatile private var port: DeviceConnectPlaybackPort? = null
 
-    @Volatile private var canonical: DcPlaybackSnapshot? = null
+    private val _snapshot = MutableStateFlow<DcPlaybackSnapshot?>(null)
+
+    /** What the device that plays the music last reported. */
+    val snapshot: StateFlow<DcPlaybackSnapshot?> = _snapshot.asStateFlow()
+    private var canonical: DcPlaybackSnapshot? by _snapshot::value
     private var controllerAnchorMs = 0L
 
     @Volatile private var selectionRevision = 0L

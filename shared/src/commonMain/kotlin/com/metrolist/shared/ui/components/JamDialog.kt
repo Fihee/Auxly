@@ -3,13 +3,10 @@
 package com.metrolist.shared.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,8 +18,9 @@ import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.jam_open
-import com.metrolist.shared.generated.resources.jam_title
-import com.metrolist.shared.ui.utils.verticalScrollWithDrag
+import com.metrolist.shared.ui.design.lens.LensGlow
+import com.metrolist.shared.ui.design.lens.LensGlowDialog
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
 /** Runs an action once the app has a permission, or reports that the user refused. */
@@ -68,19 +66,13 @@ private fun JamDialog(access: JamAccess) {
         access.manager.dismissJamError()
         JamWindow.close()
     }
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text(stringResource(Res.string.jam_title)) },
-        text = {
-            JamContent(
-                access = access,
-                invite = JamWindow.invite,
-                modifier = Modifier.verticalScrollWithDrag(rememberScrollState()),
-                cardColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = close, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.close)) }
-        },
-    )
+    LensGlowDialog(LensGlow.JAM, onDismissRequest = close) {
+        JamContent(
+            access = access,
+            invite = JamWindow.invite,
+            onBack = close,
+            backIcon = MetrolistIcons.Outlined.Close,
+            backLabel = stringResource(Res.string.close),
+        )
+    }
 }

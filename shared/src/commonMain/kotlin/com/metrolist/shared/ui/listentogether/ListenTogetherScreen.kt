@@ -320,12 +320,7 @@ fun ListenTogetherScreen(
     tabActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     if (!Settings.shared.listenTogetherEnabled) {
-        ListenTogetherScaffold(
-            onNavigateBack = onNavigateBack.takeIf { tabActions == null },
-            title = stringResource(Res.string.jam_title),
-            largeTitle = tabActions != null,
-            actions = tabActions,
-        ) { padding -> JamPage(padding, bottomInset) }
+        JamPage(onNavigateBack.takeIf { tabActions == null }, bottomInset, tabActions)
         return
     }
 
