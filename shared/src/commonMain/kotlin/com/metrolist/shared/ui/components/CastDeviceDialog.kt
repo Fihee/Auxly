@@ -8,14 +8,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +54,10 @@ import com.metrolist.shared.generated.resources.sendspin_server
 import com.metrolist.shared.generated.resources.sonos
 import com.metrolist.shared.generated.resources.volume
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.DialogSurface
+import com.metrolist.shared.ui.components.controls.OutlinedTextField
+import com.metrolist.shared.ui.components.controls.Slider
+import com.metrolist.shared.ui.components.controls.TextButton
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -92,11 +91,7 @@ fun CastDeviceDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.widthIn(max = 480.dp),
     ) {
-        Surface(
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
-        ) {
+        DialogSurface {
             Column(Modifier.heightIn(max = 640.dp)) {
                 if (Settings.shared.castEnabled && castNotice != null) {
                     Text(

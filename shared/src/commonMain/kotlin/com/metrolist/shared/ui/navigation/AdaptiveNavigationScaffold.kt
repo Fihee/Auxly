@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -87,6 +86,7 @@ import com.metrolist.shared.constants.WideNavigationRailCollapsedWidth
 import com.metrolist.shared.constants.WideNavigationRailExpandedWidth
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.drag_to_reorder_x
+import com.metrolist.shared.ui.components.controls.Checkbox
 import com.metrolist.shared.ui.design.lens.LensBackdropSource
 import com.metrolist.shared.ui.design.lens.lensArtBackground
 import com.metrolist.shared.ui.design.lens.usesLensLook

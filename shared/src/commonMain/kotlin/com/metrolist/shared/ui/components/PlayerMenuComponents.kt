@@ -2,8 +2,10 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -26,10 +28,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -45,6 +49,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.components.controls.lensFill
+import com.metrolist.shared.ui.components.controls.lensGroupRow
+import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.components.controls.lensPress
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.resizeMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -68,13 +77,15 @@ fun PlayerMenuActionGroup(
 ) {
     if (actions.isEmpty()) return
 
+    val lens = usesLensLook()
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(if (lens) 0.dp else 2.dp),
     ) {
         actions.forEachIndexed { index, action ->
             val shape =
                 when {
+                    lens -> lensGroupShape(index, actions.size)
                     actions.size == 1 -> RoundedCornerShape(28.dp)
                     index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
                     index == actions.lastIndex -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
@@ -86,6 +97,7 @@ fun PlayerMenuActionGroup(
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .then(if (lens) Modifier.lensGroupRow(index, actions.size, LensRowDividerInset) else Modifier)
                         .animateContentSize(resizeMotion())
                         .alpha(if (action.enabled) 1f else 0.6f)
                         .tvFocusHighlight(shape)
@@ -101,7 +113,8 @@ fun PlayerMenuActionGroup(
                 shape = shape,
                 colors =
                     CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        containerColor = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        disabledContainerColor = if (lens) Color.Transparent else Color.Unspecified,
                     ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
@@ -109,7 +122,7 @@ fun PlayerMenuActionGroup(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                            .padding(horizontal = 20.dp, vertical = if (lens) 14.dp else 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PlayerMenuActionIcon(action, Modifier.size(24.dp))
@@ -117,7 +130,7 @@ fun PlayerMenuActionGroup(
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = action.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = if (lens) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -142,6 +155,11 @@ fun PlayerMenuActionGroup(
     }
 }
 
+// Past the icon and its gap, so the line starts where the labels do.
+private val LensRowDividerInset = 60.dp
+
+private val LensTileShape = RoundedCornerShape(22.dp)
+
 @Composable
 fun PlayerMenuPrimaryActions(
     actions: List<PlayerMenuAction>,
@@ -151,17 +169,18 @@ fun PlayerMenuPrimaryActions(
 
     val appColorScheme = LocalPlayerAppColorScheme.current ?: MaterialTheme.colorScheme
 
+    val lens = usesLensLook()
     // Intrinsic height keeps every tile as tall as the one whose label wraps.
     Row(
         modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (lens) 8.dp else 2.dp),
     ) {
         actions.forEachIndexed { index, action ->
-            val shape = connectedRowShape(index, actions.size)
+            val shape = if (lens) LensTileShape else connectedRowShape(index, actions.size)
             Surface(
                 shape = shape,
-                color = appColorScheme.secondaryContainer,
-                contentColor = appColorScheme.onSecondaryContainer,
+                color = if (lens) lensFill() else appColorScheme.secondaryContainer,
+                contentColor = if (lens) MaterialTheme.colorScheme.onSurface else appColorScheme.onSecondaryContainer,
                 modifier =
                     Modifier
                         .weight(1f)
@@ -204,7 +223,7 @@ fun PlayerMenuActionPair(
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val gap = 2.dp
+        val gap = if (usesLensLook()) 8.dp else 2.dp
         val labelWidth = (maxWidth - gap * (actions.size - 1)) / actions.size - PAIR_LABEL_INSET
         val labelsFit =
             labelWidth > 0.dp &&
@@ -234,15 +253,16 @@ private fun PlayerMenuActionPairRow(
     labelStyle: TextStyle,
     gap: Dp,
 ) {
+    val lens = usesLensLook()
     Row(
         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         actions.forEachIndexed { index, action ->
-            val shape = connectedRowShape(index, actions.size)
+            val shape = if (lens) LensTileShape else connectedRowShape(index, actions.size)
             Surface(
                 shape = shape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (lens) lensFill() else MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier =
                     Modifier
                         .weight(1f)
@@ -285,18 +305,28 @@ private fun connectedRowShape(
 private fun Modifier.playerMenuActionClickable(
     action: PlayerMenuAction,
     shape: Shape,
-): Modifier =
-    semantics { role = Role.Button }
+): Modifier {
+    val lens = usesLensLook()
+    val source = remember { MutableInteractionSource() }
+    return semantics { role = Role.Button }
+        .then(if (lens) Modifier.lensPress(source) else Modifier)
         .tvFocusHighlight(shape, outlined = true)
         .navigationPopupSource(shape)
         .clip(shape)
         .then(
             if (action.onLongClick != null) {
-                Modifier.combinedClickable(enabled = action.enabled, onClick = action.onClick, onLongClick = action.onLongClick)
+                Modifier.combinedClickable(
+                    interactionSource = source,
+                    indication = LocalIndication.current,
+                    enabled = action.enabled,
+                    onClick = action.onClick,
+                    onLongClick = action.onLongClick,
+                )
             } else {
-                Modifier.clickable(enabled = action.enabled, onClick = action.onClick)
+                Modifier.clickable(source, LocalIndication.current, enabled = action.enabled, onClick = action.onClick)
             },
         )
+}
 
 @Composable
 fun PlayerMenuActionIcon(

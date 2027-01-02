@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +39,9 @@ import com.metrolist.shared.generated.resources.edit
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.DropdownMenuPopup
+import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.components.controls.DropdownMenuGroup
+import com.metrolist.shared.ui.components.controls.DropdownMenuItem
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.groupedMenuItemShapes

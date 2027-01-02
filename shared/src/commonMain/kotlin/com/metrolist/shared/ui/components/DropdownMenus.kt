@@ -5,6 +5,7 @@ package com.metrolist.shared.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenuPopupPositionProvider
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -13,11 +14,16 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
+import com.metrolist.shared.ui.components.controls.LensMenuShape
+import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
 import androidx.compose.material3.DropdownMenuPopup as MaterialDropdownMenuPopup
@@ -38,17 +44,18 @@ fun DropdownMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val appearanceLocals = currentAppearanceLocals()
+    val lens = usesLensLook()
     MaterialDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = if (lens) Modifier.lensGlass(LensMenuShape).clip(LensMenuShape).then(modifier).padding(horizontal = 8.dp) else modifier,
         offset = offset,
         scrollState = scrollState,
         properties = properties,
-        shape = shape,
-        containerColor = containerColor,
-        tonalElevation = tonalElevation,
-        shadowElevation = shadowElevation,
+        shape = if (lens) LensMenuShape else shape,
+        containerColor = if (lens) Color.Transparent else containerColor,
+        tonalElevation = if (lens) 0.dp else tonalElevation,
+        shadowElevation = if (lens) 0.dp else shadowElevation,
         border = border,
     ) {
         CompositionLocalProvider(*appearanceLocals) { content() }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -33,11 +32,12 @@ import com.metrolist.shared.generated.resources.phone_mic_treble
 import com.metrolist.shared.generated.resources.phone_mic_volume
 import com.metrolist.shared.karaoke.mic.PhoneMic
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.controls.Slider
 import com.metrolist.shared.ui.components.sliders.FillBar
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.reflect.KMutableProperty0
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The singer's sound controls, shown while singing and in the settings. */
 internal enum class PhoneMicControl(
