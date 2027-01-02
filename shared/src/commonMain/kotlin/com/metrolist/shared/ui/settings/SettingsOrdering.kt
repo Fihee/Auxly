@@ -83,6 +83,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                 SettingsPageId.PLAYER to "audio" -> {
                     listOf(
                         "audioQuality",
+                        "mobileAudioQuality",
                         "musicVideoQuality",
                         "audioOutputDevice",
                         "seekDuration",

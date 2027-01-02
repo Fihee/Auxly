@@ -126,6 +126,21 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 settings.audioQuality = it
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
             }
+            if (host.platform != SettingsPlatform.DESKTOP) {
+                val mobileChoices =
+                    listOf(SettingsChoice("", stringResource(Res.string.audio_quality_same_as_wifi))) + audioQualityChoices
+                choice(
+                    id = "mobileAudioQuality",
+                    title = stringResource(Res.string.audio_quality_mobile_data),
+                    valueLabel = mobileChoices.firstOrNull { it.id == settings.mobileAudioQuality }?.label,
+                    choices = mobileChoices,
+                    selectedChoiceId = settings.mobileAudioQuality,
+                    description = stringResource(Res.string.audio_quality_mobile_data_desc),
+                ) {
+                    settings.mobileAudioQuality = it
+                    host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+                }
+            }
             if (host.platform != SettingsPlatform.IOS) musicVideoQualitySetting()
             if (host.platform == SettingsPlatform.DESKTOP) {
                 choice(

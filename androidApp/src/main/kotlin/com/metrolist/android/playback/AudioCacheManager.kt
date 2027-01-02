@@ -45,12 +45,15 @@ import com.metrolist.shared.playback.automix.AutomixCache
 import com.metrolist.shared.playback.automix.automixCanDownload
 import com.metrolist.shared.playback.automix.automixDownloadPermission
 import com.metrolist.shared.playback.canReuseCachedAudio
+import com.metrolist.shared.playback.capturedAudioQuality
+import com.metrolist.shared.playback.downloadAudioQuality
 import com.metrolist.shared.playback.downloadSabrAudio
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
 import com.metrolist.shared.playback.ffmpeg.SabrInputStream
 import com.metrolist.shared.playback.findPlaybackHttpStatusCode
 import com.metrolist.shared.playback.hasIntactAudioContainer
 import com.metrolist.shared.playback.importOpusDownload
+import com.metrolist.shared.playback.isBelowSavedAudioQuality
 import com.metrolist.shared.playback.opus.downloadOrigin
 import com.metrolist.shared.playback.opus.promoteOpusCache
 import com.metrolist.shared.playback.playbackAudioQuality
@@ -458,7 +461,7 @@ class AudioCacheManager(
                         ?: GlobalYouTubeRepository.streamResolver?.resolveRemote(
                             song.id,
                             song.toContentHints().forAudioDownload(),
-                            playbackAudioQuality(),
+                            downloadAudioQuality(),
                             sourceSong = song,
                             refresh = true,
                         ) ?: return@coroutineScope false
@@ -575,7 +578,7 @@ class AudioCacheManager(
 
     fun getSessionPreCachedResource(
         song: SongItem,
-        audioQuality: AudioQuality? = playbackAudioQuality(),
+        audioQuality: AudioQuality? = capturedAudioQuality(),
         sessionFingerprint: String? = null,
     ): PlaybackResource? {
         if (Settings.shared.maxSongCacheSize == 0) return null
@@ -584,7 +587,7 @@ class AudioCacheManager(
 
     fun sessionPreCachedSongIds(
         candidates: Set<String>,
-        audioQuality: AudioQuality? = playbackAudioQuality(),
+        audioQuality: AudioQuality? = capturedAudioQuality(),
         sessionFingerprint: String? = null,
     ): Set<String> {
         if (candidates.isEmpty() || Settings.shared.maxSongCacheSize == 0) return emptySet()
@@ -644,7 +647,7 @@ class AudioCacheManager(
         val sabrCandidate = sabrPlaybackCache.candidate(song.id)
         val sabrCapture = sabrCandidate?.takeIf { resource != null && it.matches(resource) }?.capture
         val cacheResource = if (sabrCapture != null) resource else cacheableAudioResource(resource)
-        if (cacheResource == null) return@withContext
+        if (cacheResource == null || cacheResource.isBelowSavedAudioQuality()) return@withContext
         val allowSabrDownload = sabrCandidate?.canDownload(Settings.shared.historyDuration) == true
         val hasDirectCapture = DirectPlaybackCache.hasComplete(cacheResource)
         if (cacheResource.isSabr && sabrCapture == null && !hasDirectCapture && !allowSabrDownload) return@withContext
