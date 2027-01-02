@@ -52,7 +52,7 @@ private val TrailingShape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.
 
 /** Sort picker: the label opens a menu of [options], the arrow flips [direction]. */
 @Composable
-internal fun <T> SortSplitButton(
+fun <T> SortSplitButton(
     options: List<T>,
     selectedOption: T?,
     optionLabel: @Composable (T) -> String,

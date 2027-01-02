@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.design.lens.LensCoverPage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -226,7 +227,7 @@ fun AlbumContent(
         derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop }
     }
 
-    Box(modifier.fillMaxSize()) {
+    LensCoverPage(album.thumbnail, modifier.fillMaxSize()) {
         // The header row shows its own title, so the top bar hides the collapsed one beside it.
         // Null until the content is measured, so the first frame of a two-pane layout cannot show the collapsed title.
         var twoPane by remember { mutableStateOf<Boolean?>(null) }

@@ -7,6 +7,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import com.metrolist.shared.ui.design.lens.LensCoverCard
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
@@ -1302,6 +1304,27 @@ private fun SearchResultsList(
     }
 }
 
+@Composable
+private fun topResultButtonBorder(): BorderStroke? =
+    if (usesLensLook()) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+@Composable
+private fun TopResultCardSurface(
+    url: String?,
+    content: @Composable () -> Unit,
+) {
+    if (usesLensLook()) {
+        LensCoverCard(url, RoundedCornerShape(24.dp), Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { content() }
+    } else {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceBright,
+            content = content,
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TopResultCard(
@@ -1341,16 +1364,9 @@ private fun TopResultCard(
     val saveLabel = if (podcastActions?.isSaved == true) stringResource(Res.string.saved) else text.save
     val canSave = podcastActions?.let { !it.isSaving && !it.isSaved } ?: true
 
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceBright,
-    ) {
+    TopResultCardSurface(mainItem.thumbnail) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (mainItem.thumbnail != null && !Settings.shared.removesBlur && !Settings.shared.usesHighContrast) {
+            if (mainItem.thumbnail != null && !usesLensLook() && !Settings.shared.removesBlur && !Settings.shared.usesHighContrast) {
                 if (!supportsNativeBlur()) {
                     BlurredArtworkBackground(
                         url = mainItem.thumbnail,
@@ -1478,10 +1494,7 @@ private fun TopResultCard(
                                         color = MaterialTheme.colorScheme.surfaceVariant,
                                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                         border =
-                                            androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                            ),
+                                            topResultButtonBorder(),
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxSize(),
@@ -1775,10 +1788,7 @@ private fun TopResultCard(
                                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 border =
-                                                    androidx.compose.foundation.BorderStroke(
-                                                        1.dp,
-                                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                                    ),
+                                                    topResultButtonBorder(),
                                             ) {
                                                 Row(
                                                     modifier = Modifier.padding(horizontal = 20.dp),
@@ -1843,10 +1853,7 @@ private fun TopResultCard(
                                         color = MaterialTheme.colorScheme.surfaceVariant,
                                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                         border =
-                                            androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                            ),
+                                            topResultButtonBorder(),
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxSize(),

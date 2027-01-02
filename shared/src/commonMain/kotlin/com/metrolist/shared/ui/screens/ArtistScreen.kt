@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.LensTintedPage
 import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.LensCapsule
@@ -279,54 +281,56 @@ fun ArtistScreen(
         }
     val state = listState ?: rememberLazyListState()
     Box(modifier.fillMaxSize()) {
-        ArtistScreenLayout(
-            isLoading = isLoading,
-            hasContent = artist != null,
-            errorMessage = errorMessage,
-            onRefresh = onRefresh,
-            onBackClick = onBackClick,
-        ) {
-            ArtistScreenContent(
-                artist = artist ?: initialArtist,
-                isPlaceholder = artist == null,
-                currentSongId = currentSongId,
-                isPlaying = isPlaying,
-                onItemsVisible = onItemsVisible,
-                sections = sections,
-                sectionBrowseIds = sectionBrowseIds,
-                loadableSections = loadableSections,
-                sectionContinuation = sectionContinuation,
-                onItemClick = onItemClick,
-                onVideoItemClick = onVideoItemClick,
-                onAlbumArtworkClick = onAlbumArtworkClick,
-                onItemLongClick = onItemLongClick,
-                songContainer = songContainer,
-                onSectionClick = onSectionClick,
-                onVideoSectionClick = onVideoSectionClick,
-                onPlayItem = onPlayItem,
-                isSongLiked = isSongLiked,
-                onLikeSong = onLikeSong,
+        LensTintedPage((artist ?: initialArtist).let { it.thumbnail ?: it.banner }) {
+            ArtistScreenLayout(
+                isLoading = isLoading,
+                hasContent = artist != null,
+                errorMessage = errorMessage,
+                onRefresh = onRefresh,
                 onBackClick = onBackClick,
-                onMenuClick = onMenuClick,
-                onPlayAllClick = onPlayAllClick,
-                onShuffleClick = onShuffleClick,
-                onMixClick = onMixClick,
-                onRefreshClick = onRefreshClick,
-                listState = state,
-                contentPadding = contentPadding,
-                headerWindowInsets = headerWindowInsets,
-                isSubscribed = isSubscribed,
-                subscribeSuccessCount = subscribeSuccessCount,
-                showSubscribe = showSubscribe && !ArtistEntity.isUnlinkedId(artistId),
-                onSubscribeClick = onSubscribeClick,
-                onUnblockClick = onUnblockClick,
-                description = description,
-                aboutImageUrl = aboutImageUrl,
-                artistLogoUrl = artistLogoUrl,
-                onAboutClick = onAboutClick,
-                headerVideoLayer = headerVideoLayer,
-                onAppBarVisibleChange = onAppBarVisibleChange,
-            )
+            ) {
+                ArtistScreenContent(
+                    artist = artist ?: initialArtist,
+                    isPlaceholder = artist == null,
+                    currentSongId = currentSongId,
+                    isPlaying = isPlaying,
+                    onItemsVisible = onItemsVisible,
+                    sections = sections,
+                    sectionBrowseIds = sectionBrowseIds,
+                    loadableSections = loadableSections,
+                    sectionContinuation = sectionContinuation,
+                    onItemClick = onItemClick,
+                    onVideoItemClick = onVideoItemClick,
+                    onAlbumArtworkClick = onAlbumArtworkClick,
+                    onItemLongClick = onItemLongClick,
+                    songContainer = songContainer,
+                    onSectionClick = onSectionClick,
+                    onVideoSectionClick = onVideoSectionClick,
+                    onPlayItem = onPlayItem,
+                    isSongLiked = isSongLiked,
+                    onLikeSong = onLikeSong,
+                    onBackClick = onBackClick,
+                    onMenuClick = onMenuClick,
+                    onPlayAllClick = onPlayAllClick,
+                    onShuffleClick = onShuffleClick,
+                    onMixClick = onMixClick,
+                    onRefreshClick = onRefreshClick,
+                    listState = state,
+                    contentPadding = contentPadding,
+                    headerWindowInsets = headerWindowInsets,
+                    isSubscribed = isSubscribed,
+                    subscribeSuccessCount = subscribeSuccessCount,
+                    showSubscribe = showSubscribe && !ArtistEntity.isUnlinkedId(artistId),
+                    onSubscribeClick = onSubscribeClick,
+                    onUnblockClick = onUnblockClick,
+                    description = description,
+                    aboutImageUrl = aboutImageUrl,
+                    artistLogoUrl = artistLogoUrl,
+                    onAboutClick = onAboutClick,
+                    headerVideoLayer = headerVideoLayer,
+                    onAppBarVisibleChange = onAppBarVisibleChange,
+                )
+            }
         }
         overlay()
     }
@@ -753,11 +757,18 @@ private fun ArtistTopAppBarOverlay(
     LaunchedEffect(showAppBar) { onAppBarVisibleChange(showAppBar) }
     val progress by animateFloatAsState(if (showAppBar) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
     val surface = MaterialTheme.colorScheme.surface
-    val iconColor = lerp(Color.White, MaterialTheme.colorScheme.onSurface, progress)
+    val lens = usesLensLook()
+    val iconColor = if (lens) MaterialTheme.colorScheme.onSurface else lerp(Color.White, MaterialTheme.colorScheme.onSurface, progress)
     // The list starts behind this bar, so D-pad focus search never treats it as below.
     val buttonModifier =
         Modifier
-            .drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
+            .then(
+                if (lens) {
+                    Modifier.padding(horizontal = 4.dp).size(44.dp).lensGlass(CircleShape)
+                } else {
+                    Modifier.drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
+                },
+            )
             .focusProperties { if (isTv) down = contentFocusRequester }
     TopAppBar(
         title = {

@@ -132,11 +132,10 @@ fun LensFloatingButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.size(52.dp).navigationPopupSource(CircleShape).tvFocusHighlight(CircleShape),
+        modifier = modifier.size(52.dp).navigationPopupSource(CircleShape).tvFocusHighlight(CircleShape).lensGlass(CircleShape),
         shape = CircleShape,
-        color = lensGlassColor(),
+        color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = lensGlassBorder(),
     ) {
         Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription) }
     }

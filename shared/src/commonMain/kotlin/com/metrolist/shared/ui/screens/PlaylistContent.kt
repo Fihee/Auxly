@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.design.lens.LensCoverPage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -368,7 +369,7 @@ fun PlaylistContent(
         derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop }
     }
 
-    Box(modifier.fillMaxSize()) {
+    LensCoverPage(headerPlaylist.coverUrl(artworkSongs), modifier.fillMaxSize()) {
         // The header row shows its own title, so the top bar hides the collapsed one beside it.
         // Null until the content is measured, so the first frame of a two-pane layout cannot show the collapsed title.
         var twoPane by remember { mutableStateOf<Boolean?>(null) }
@@ -1150,3 +1151,9 @@ private fun PlaylistSuggestionItemRow(
         )
     }
 }
+
+/** The picture that gives the page its colors: the playlist's own cover, or that of its first song. */
+fun PlaylistItem?.coverUrl(songs: List<SongItem>): String? =
+    this?.customThumbnail?.takeIf(String::isNotBlank)
+        ?: this?.thumbnail?.takeIf(String::isNotBlank)
+        ?: songs.firstNotNullOfOrNull { song -> song.thumbnail?.takeIf(String::isNotBlank) }

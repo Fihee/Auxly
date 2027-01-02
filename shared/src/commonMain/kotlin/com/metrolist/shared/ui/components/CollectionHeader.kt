@@ -1,5 +1,7 @@
 package com.metrolist.shared.ui.components
 
+import androidx.compose.ui.graphics.Color
+import com.metrolist.shared.ui.design.lens.lensGlass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -210,12 +212,12 @@ fun PageBarButton(
     val lens = usesLensLook()
     IconButton(
         onClick = onClick,
-        modifier = modifier.then(if (lens) Modifier.size(44.dp) else Modifier).tvFocusHighlight(CircleShape),
+        modifier = modifier.then(if (lens) Modifier.size(44.dp).lensGlass(CircleShape) else Modifier).tvFocusHighlight(CircleShape),
         shapes = IconButtonDefaults.shapes(),
         colors =
             if (lens) {
                 IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                 )
             } else {

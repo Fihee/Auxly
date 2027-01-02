@@ -5,6 +5,9 @@
 
 package com.metrolist.android.ui.screens
 
+import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.lensCoverBar
+import com.metrolist.shared.ui.design.lens.LensCoverPage
 import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -228,6 +231,7 @@ fun AlbumScreen(
         }.distinctUntilChanged()
             .collect { if (error == null) viewModel.shared.loadMore(it) }
     }
+    val isPastTitle by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     val isTopBarCollapsed by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
@@ -256,200 +260,206 @@ fun AlbumScreen(
         )
     }
 
-    Scaffold(
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = miniPlayerInset),
-            )
-        },
-        modifier = Modifier.imePadding().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
-        containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            if (selection.active) {
-                selectionBar()
-            } else {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = (albumInfo ?: preview)?.title.orEmpty(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    navigationIcon = {
-                        PageBarButton(
-                            icon = pageBackIcon(),
-                            contentDescription = stringResource(Res.string.back),
-                            onClick = onBackClick,
-                            modifier = Modifier.padding(start = 4.dp),
-                        )
-                    },
-                    actions = {
-                        PageBarButton(
-                            icon = MetrolistIcons.Default.MoreVert,
-                            contentDescription = stringResource(Res.string.more_actions),
-                            onClick = { showMenu = true },
-                            modifier = Modifier.padding(end = 4.dp).navigationPopupSource(),
-                        )
-                    },
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = if (isTopBarCollapsed) MaterialTheme.colorScheme.surface else Color.Transparent,
-                            scrolledContainerColor = if (isTopBarCollapsed) MaterialTheme.colorScheme.surface else Color.Transparent,
-                        ),
-                    scrollBehavior = scrollBehavior,
+    LensCoverPage((albumInfo ?: preview)?.thumbnail) {
+        Scaffold(
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(bottom = miniPlayerInset),
                 )
-            }
-        },
-    ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding())) {
-            when {
-                isLoading && albumInfo == null && preview == null -> {
-                    CollectionLoadingPlaceholder(
-                        modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
+            },
+            modifier = Modifier.imePadding().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0),
+            topBar = {
+                if (selection.active) {
+                    selectionBar()
+                } else {
+                    TopAppBar(
+                        modifier = Modifier.lensCoverBar { isTopBarCollapsed },
+                        title = {
+                            // The page shows the title below the cover, so the bar repeats it only once that is gone.
+                            if (!usesLensLook() || isPastTitle) {
+                                Text(
+                                    text = (albumInfo ?: preview)?.title.orEmpty(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        },
+                        navigationIcon = {
+                            PageBarButton(
+                                icon = pageBackIcon(),
+                                contentDescription = stringResource(Res.string.back),
+                                onClick = onBackClick,
+                                modifier = Modifier.padding(start = 4.dp),
+                            )
+                        },
+                        actions = {
+                            PageBarButton(
+                                icon = MetrolistIcons.Default.MoreVert,
+                                contentDescription = stringResource(Res.string.more_actions),
+                                onClick = { showMenu = true },
+                                modifier = Modifier.padding(end = 4.dp).navigationPopupSource(),
+                            )
+                        },
+                        colors =
+                            TopAppBarDefaults.topAppBarColors(
+                                containerColor = if (isTopBarCollapsed && !usesLensLook()) MaterialTheme.colorScheme.surface else Color.Transparent,
+                                scrolledContainerColor = if (isTopBarCollapsed && !usesLensLook()) MaterialTheme.colorScheme.surface else Color.Transparent,
+                            ),
+                        scrollBehavior = scrollBehavior,
                     )
                 }
-
-                error != null && albumInfo == null -> {
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(text = error?.takeIf(String::isNotBlank) ?: stringResource(Res.string.album_load_error))
-                        Spacer(Modifier.height(8.dp))
-                        TextButton(
-                            onClick = { viewModel.shared.refresh() },
-                            shapes = ButtonDefaults.shapes(),
-                        ) { Text(stringResource(Res.string.retry)) }
+            },
+        ) { paddingValues ->
+            Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding())) {
+                when {
+                    isLoading && albumInfo == null && preview == null -> {
+                        CollectionLoadingPlaceholder(
+                            modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
+                        )
                     }
-                }
 
-                !isLoading && songs.isEmpty() && albumInfo == null -> {
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(stringResource(Res.string.album_no_songs))
+                    error != null && albumInfo == null -> {
+                        Column(
+                            Modifier
+                                .fillMaxSize()
+                                .padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(text = error?.takeIf(String::isNotBlank) ?: stringResource(Res.string.album_load_error))
+                            Spacer(Modifier.height(8.dp))
+                            TextButton(
+                                onClick = { viewModel.shared.refresh() },
+                                shapes = ButtonDefaults.shapes(),
+                            ) { Text(stringResource(Res.string.retry)) }
+                        }
                     }
-                }
 
-                else -> {
-                    (albumInfo ?: preview)?.let { info ->
-                        AlbumContent(
-                            album = info,
-                            songs = songs,
-                            text = albumContentText(),
-                            paginationContent = {
-                                if (albumInfo == null) {
-                                    CollectionSongsLoadingPlaceholder()
-                                } else {
-                                    Box(Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
-                                        if (isLoadingMore) {
-                                            ContainedLoadingIndicator()
-                                        } else if (error != null) {
-                                            TextButton(
-                                                onClick = {
-                                                    if (albumPage?.playlistPage?.hasMore == true) {
-                                                        viewModel.shared.loadMore(Int.MAX_VALUE)
-                                                    } else {
-                                                        viewModel.shared.refresh()
-                                                    }
-                                                },
-                                                shapes = ButtonDefaults.shapes(),
-                                            ) {
-                                                Text(stringResource(Res.string.retry))
+                    !isLoading && songs.isEmpty() && albumInfo == null -> {
+                        Column(
+                            Modifier
+                                .fillMaxSize()
+                                .padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(stringResource(Res.string.album_no_songs))
+                        }
+                    }
+
+                    else -> {
+                        (albumInfo ?: preview)?.let { info ->
+                            AlbumContent(
+                                album = info,
+                                songs = songs,
+                                text = albumContentText(),
+                                paginationContent = {
+                                    if (albumInfo == null) {
+                                        CollectionSongsLoadingPlaceholder()
+                                    } else {
+                                        Box(Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
+                                            if (isLoadingMore) {
+                                                ContainedLoadingIndicator()
+                                            } else if (error != null) {
+                                                TextButton(
+                                                    onClick = {
+                                                        if (albumPage?.playlistPage?.hasMore == true) {
+                                                            viewModel.shared.loadMore(Int.MAX_VALUE)
+                                                        } else {
+                                                            viewModel.shared.refresh()
+                                                        }
+                                                    },
+                                                    shapes = ButtonDefaults.shapes(),
+                                                ) {
+                                                    Text(stringResource(Res.string.retry))
+                                                }
                                             }
                                         }
                                     }
-                                }
-                            },
-                            listState = listState,
-                            searchAvailable = true,
-                            sortAvailable = true,
-                            onPlayAll = { queue ->
-                                if (queue.isNotEmpty()) {
-                                    playQueue(queue, 0)
-                                }
-                            },
-                            onShuffle = { queue ->
-                                if (queue.isNotEmpty()) {
-                                    playerConnection?.shuffleQueue(queue, info.title, finite = true, playlistPage = albumPage?.playlistPage)
-                                }
-                            },
-                            onMoreOptions = { showMenu = true },
-                            isFavorite = isFavorite,
-                            onFavorite = { viewModel.toggleFavorite(info, songs) }.takeIf { albumInfo != null },
-                            onArtistClick = onArtistClick,
-                            onTrackLongClick = { song, displayedSongs ->
-                                selection.selectRange(occurrenceKey(song), displayedSongs.map(::occurrenceKey))
-                            },
-                            trackTrailingContent = { song, _ ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (selection.active) {
-                                        val key = occurrenceKey(song)
-                                        SelectionCheckbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
-                                    } else {
-                                        IconButton(
-                                            modifier = Modifier.navigationPopupSource(),
-                                            onClick = { selectedMenuSong = song },
-                                            shapes = IconButtonDefaults.shapes(),
-                                        ) {
-                                            Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                                },
+                                listState = listState,
+                                searchAvailable = true,
+                                sortAvailable = true,
+                                onPlayAll = { queue ->
+                                    if (queue.isNotEmpty()) {
+                                        playQueue(queue, 0)
+                                    }
+                                },
+                                onShuffle = { queue ->
+                                    if (queue.isNotEmpty()) {
+                                        playerConnection?.shuffleQueue(queue, info.title, finite = true, playlistPage = albumPage?.playlistPage)
+                                    }
+                                },
+                                onMoreOptions = { showMenu = true },
+                                isFavorite = isFavorite,
+                                onFavorite = { viewModel.toggleFavorite(info, songs) }.takeIf { albumInfo != null },
+                                onArtistClick = onArtistClick,
+                                onTrackLongClick = { song, displayedSongs ->
+                                    selection.selectRange(occurrenceKey(song), displayedSongs.map(::occurrenceKey))
+                                },
+                                trackTrailingContent = { song, _ ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (selection.active) {
+                                            val key = occurrenceKey(song)
+                                            SelectionCheckbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
+                                        } else {
+                                            IconButton(
+                                                modifier = Modifier.navigationPopupSource(),
+                                                onClick = { selectedMenuSong = song },
+                                                shapes = IconButtonDefaults.shapes(),
+                                            ) {
+                                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                                            }
                                         }
                                     }
-                                }
-                            },
-                            onTrackClick = { song, queue, index ->
-                                if (selection.active) {
-                                    selection.toggle(occurrenceKey(song))
-                                } else if (song.id == currentSong?.id) {
-                                    playerConnection?.togglePlayPause()
-                                } else {
-                                    playQueue(queue, index)
-                                }
-                            },
-                            onTrackMenuClick = { selectedMenuSong = it },
-                            currentSongId = currentSong?.id,
-                            isPlaying = isPlaying,
-                            downloadedSongIds = downloadedSongIds,
-                            description = albumPage?.description,
-                            otherVersions = albumPage?.otherVersions.orEmpty(),
-                            onAlbumClick = onAlbumClick,
-                            onAlbumArtworkClick = onAlbumArtworkClick,
-                            contentPadding =
-                                PaddingValues(
-                                    top = paddingValues.calculateTopPadding() + 16.dp,
-                                    bottom = miniPlayerInset,
-                                ),
-                            trackContainer = { song, content ->
-                                SwipeGestureHandler(
-                                    onSwipeLeft = { playerConnection?.addToQueue(song) },
-                                    onSwipeRight = { playerConnection?.addToQueue(song, playNext = true) },
-                                    enabled = playerConnection != null && Settings.shared.swipeToSong,
-                                    content = content,
-                                )
-                            },
-                        )
+                                },
+                                onTrackClick = { song, queue, index ->
+                                    if (selection.active) {
+                                        selection.toggle(occurrenceKey(song))
+                                    } else if (song.id == currentSong?.id) {
+                                        playerConnection?.togglePlayPause()
+                                    } else {
+                                        playQueue(queue, index)
+                                    }
+                                },
+                                onTrackMenuClick = { selectedMenuSong = it },
+                                currentSongId = currentSong?.id,
+                                isPlaying = isPlaying,
+                                downloadedSongIds = downloadedSongIds,
+                                description = albumPage?.description,
+                                otherVersions = albumPage?.otherVersions.orEmpty(),
+                                onAlbumClick = onAlbumClick,
+                                onAlbumArtworkClick = onAlbumArtworkClick,
+                                contentPadding =
+                                    PaddingValues(
+                                        top = paddingValues.calculateTopPadding() + 16.dp,
+                                        bottom = miniPlayerInset,
+                                    ),
+                                trackContainer = { song, content ->
+                                    SwipeGestureHandler(
+                                        onSwipeLeft = { playerConnection?.addToQueue(song) },
+                                        onSwipeRight = { playerConnection?.addToQueue(song, playNext = true) },
+                                        enabled = playerConnection != null && Settings.shared.swipeToSong,
+                                        content = content,
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
-            }
 
-            if (isLoading && albumInfo != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = paddingValues.calculateTopPadding()),
-                ) {
-                    ContainedLoadingIndicator()
+                if (isLoading && albumInfo != null) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = paddingValues.calculateTopPadding()),
+                    ) {
+                        ContainedLoadingIndicator()
+                    }
                 }
             }
         }
