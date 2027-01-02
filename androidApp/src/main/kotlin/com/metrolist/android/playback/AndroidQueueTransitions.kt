@@ -5,6 +5,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.Player
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.listentogether.AndroidListenTogetherManager
+import com.metrolist.innertubex.extraction.AudioQuality
 import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
 import com.metrolist.shared.api.musicvideo.MusicVideoResolver
 import com.metrolist.shared.model.SongItem
@@ -18,13 +19,14 @@ import com.metrolist.shared.playback.PLAYBACK_PRE_CACHE_DELAY_MS
 import com.metrolist.shared.playback.PlaybackCrossfadeController
 import com.metrolist.shared.playback.PlaybackCrossfadeSkip
 import com.metrolist.shared.playback.SleepTimerController
-import com.metrolist.shared.playback.audioQualityOf
 import com.metrolist.shared.playback.automix.AUTOMIX_ARM_LEAD_MS
 import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.playback.automix.AutomixTransition
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
 import com.metrolist.shared.playback.isMixingTransition
 import com.metrolist.shared.playback.normalizationGain
+import com.metrolist.shared.playback.playbackAudioQuality
+import com.metrolist.shared.playback.playbackAudioQualityChanges
 import com.metrolist.shared.playback.playbackCrossfadeDurationMs
 import com.metrolist.shared.playback.playbackCrossfadeGains
 import com.metrolist.shared.playback.playbackCrossfadeProgress
@@ -100,13 +102,13 @@ internal class AndroidQueueTransitions(
         val upcomingIds: List<String>,
         val cacheSize: Int,
         val clientMode: String,
-        val audioQuality: String,
+        val audioQuality: AudioQuality,
     )
 
     private data class ForwardPreCacheSettings(
         val cacheSize: Int,
         val clientMode: String,
-        val audioQuality: String,
+        val audioQuality: AudioQuality,
     )
 
     private var nextTrackPreloadJob: Job? = null
@@ -120,7 +122,7 @@ internal class AndroidQueueTransitions(
     private var nextTrackPreloadSong: SongItem? = null
     private var nextTrackPreloadSourceSong: SongItem? = null
     private var nextTrackPreloadExpectedInstanceId = 0L
-    private var nextTrackPreloadAudioQuality: String? = null
+    private var nextTrackPreloadAudioQuality: AudioQuality? = null
     private var nextTrackPreloadAttempt: NextTrackPreloadAttempt? = null
 
     /** An attempt whose blend went wrong mid-swap, so preparing it again keeps to the plain preload. */
@@ -396,16 +398,13 @@ internal class AndroidQueueTransitions(
                     upcomingIds = upcomingIds,
                     cacheSize = Settings.shared.maxSongCacheSize,
                     clientMode = Settings.shared.devtoolsPlaybackClient,
-                    audioQuality = Settings.shared.audioQuality,
+                    audioQuality = playbackAudioQuality(),
                 )
             }.combine(
-                snapshotFlow {
-                    ForwardPreCacheSettings(
-                        cacheSize = Settings.shared.maxSongCacheSize,
-                        clientMode = Settings.shared.devtoolsPlaybackClient,
-                        audioQuality = Settings.shared.audioQuality,
-                    )
-                },
+                combine(
+                    snapshotFlow { Settings.shared.maxSongCacheSize to Settings.shared.devtoolsPlaybackClient },
+                    playbackAudioQualityChanges(),
+                ) { (cacheSize, clientMode), audioQuality -> ForwardPreCacheSettings(cacheSize, clientMode, audioQuality) },
             ) { key, settings ->
                 key.copy(
                     cacheSize = settings.cacheSize,
@@ -520,7 +519,7 @@ internal class AndroidQueueTransitions(
         wantNextVideo: Boolean,
         attempt: NextTrackPreloadAttempt,
     ): Boolean {
-        val preloadAudioQuality = Settings.shared.audioQuality
+        val preloadAudioQuality = playbackAudioQuality()
         val cachedAudio =
             if (!wantNextVideo && sourceSong.canSwitchToAudioTrack) {
                 audioCacheManager.getCachedPlaybackResource(sourceSong)
@@ -593,7 +592,7 @@ internal class AndroidQueueTransitions(
         nextTrackPreloadSong = playbackSong
         nextTrackPreloadSourceSong = sourceSong
         nextTrackPreloadExpectedInstanceId = trigger.currentPlaybackInstanceId
-        nextTrackPreloadAudioQuality = preloadAudioQuality.takeIf { it == Settings.shared.audioQuality }
+        nextTrackPreloadAudioQuality = preloadAudioQuality.takeIf { it == playbackAudioQuality() }
         if (wantNextVideo || playbackPositionMs != 0L || !isMixing(player.currentSong.value, nextSong)) return true
         val origin = queue.mixingOrigin ?: return true
         val from = player.songQueue.value.getOrNull(player.currentMediaItemIndex.value) ?: return true
@@ -693,7 +692,7 @@ internal class AndroidQueueTransitions(
         sessionId: Long,
         expectedInstanceId: Long,
         preloadedNextResource: PlaybackResource?,
-        audioQualitySetting: String = Settings.shared.audioQuality,
+        quality: AudioQuality = playbackAudioQuality(),
     ) {
         preCacheJob?.cancel()
         preCacheJob = null
@@ -713,14 +712,13 @@ internal class AndroidQueueTransitions(
                 maxCount = PLAYBACK_FORWARD_PRE_CACHE_COUNT,
             )
         if (upcoming.isEmpty()) return
-        val quality = audioQualityOf(audioQualitySetting)
         val preloadedQueueSongId = nextTrackPreloadToken?.queueSongId
         val preloadedAudioQuality = nextTrackPreloadAudioQuality
         preCacheJob =
             scope.launch(Dispatchers.IO) {
                 for ((index, candidate) in upcoming.withIndex()) {
                     if (sessionId != queue.queueSessionId || player.currentPlaybackInstanceId != expectedInstanceId ||
-                        Settings.shared.audioQuality != audioQualitySetting
+                        playbackAudioQuality() != quality
                     ) {
                         return@launch
                     }
@@ -733,7 +731,7 @@ internal class AndroidQueueTransitions(
                     }
                     val resource =
                         if (index == 0 && preloadedNextResource != null &&
-                            preloadedAudioQuality == audioQualitySetting &&
+                            preloadedAudioQuality == quality &&
                             (preloadedNextResource.videoId == candidate.id || preloadedQueueSongId == candidate.id)
                         ) {
                             preloadedNextResource
@@ -741,7 +739,7 @@ internal class AndroidQueueTransitions(
                             fetchPlaybackResource(candidate, false, true)
                         } ?: continue
                     if (sessionId != queue.queueSessionId || player.currentPlaybackInstanceId != expectedInstanceId ||
-                        Settings.shared.audioQuality != audioQualitySetting
+                        playbackAudioQuality() != quality
                     ) {
                         return@launch
                     }

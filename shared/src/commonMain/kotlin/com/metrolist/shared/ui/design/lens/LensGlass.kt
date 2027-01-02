@@ -23,6 +23,11 @@ import com.metrolist.shared.ui.LocalIsTv
 @ReadOnlyComposable
 fun usesLensLook(): Boolean = Settings.shared.usesLensLook && !LocalIsTv.current
 
+/** Whether the television screens use the Lens look. */
+@Composable
+@ReadOnlyComposable
+fun usesLensTvLook(): Boolean = Settings.shared.usesLensLook && LocalIsTv.current
+
 /**
  * Liquid Glass: shows [backdrop] blurred, bent at the rim and lit from above, behind whatever this modifier is on.
  *

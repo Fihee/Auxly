@@ -394,9 +394,12 @@ fun <T> AdaptiveNavigationScaffold(
                     Box(Modifier.fillMaxSize().then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier)) {
                         // Custom navigation layouts use the same content color as a Material surface.
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                            LensBackdropSource(
-                                Modifier.fillMaxSize().then(if (usesLensLook()) Modifier.lensArtBackground() else Modifier),
-                            ) { content() }
+                            LensBackdropSource(Modifier.fillMaxSize()) {
+                                // Inside of the source, so the glass shows the colors of the page too.
+                                Box(
+                                    Modifier.fillMaxSize().then(if (usesLensLook()) Modifier.lensArtBackground() else Modifier),
+                                ) { content() }
+                            }
                         }
                     }
                     if (floatingBar) {

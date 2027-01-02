@@ -151,6 +151,7 @@ import com.metrolist.shared.ui.design.lens.LensBrowse
 import com.metrolist.shared.ui.design.lens.LensBrowseRow
 import com.metrolist.shared.ui.design.lens.LensSectionHeading
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
@@ -444,19 +445,20 @@ private fun SearchEmptyState(
         )
     }
 
-    val browseItems = if (usesLensLook()) LensBrowse.categories else emptyList()
+    val showsBrowseTiles = usesLensLook() || usesLensTvLook()
+    val browseItems = if (showsBrowseTiles) LensBrowse.categories else emptyList()
     val browseColumns = if (isWide) 4 else 2
-    if (usesLensLook()) LaunchedEffect(Unit) { LensBrowse.load() }
+    if (showsBrowseTiles) LaunchedEffect(Unit) { LensBrowse.load() }
 
     // The tiles sit closer together than the groups above them.
-    val groupGap = if (usesLensLook()) 12.dp else 0.dp
+    val groupGap = if (showsBrowseTiles) 12.dp else 0.dp
     val listState = rememberLazyListState()
     DragScrollableColumn(
         desktopScrollbar = true,
         state = listState,
         modifier = modifier.fillMaxWidth().desktopArrowScroll(listState),
         contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + bottomContentPadding),
-        verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 12.dp else 24.dp),
+        verticalArrangement = Arrangement.spacedBy(if (showsBrowseTiles) 12.dp else 24.dp),
     ) {
         if (recentSearchItems.isNotEmpty()) {
             item {

@@ -85,9 +85,10 @@ import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LensTvPageInset
 import com.metrolist.shared.ui.design.lens.lensArtBackground
 import com.metrolist.shared.ui.design.lens.usesLensLook
-import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -137,22 +138,45 @@ fun BrowseContent(
             (hasMore && !isLoadingMore && loadMoreError != null)
     val categoriesOnly =
         page.sections.any { it.items.isNotEmpty() } && page.sections.all { section -> section.items.all { it is BrowseItem } }
-    val lens = usesLensLook()
+    val lensTv = usesLensTvLook()
+    val lens = usesLensLook() || lensTv
+    // The pages of the side menu show the colors behind them on a television. Pages opened from them cover the page below.
+    val showsAmbience = lensTv && onBackClick == null
+    val barColor = if (showsAmbience || !lensTv) Color.Transparent else MaterialTheme.colorScheme.surface
+    val sideInset = if (lensTv) LensTvPageInset else 16.dp
+    val backButton: @Composable () -> Unit = {
+        if (onBackClick != null) {
+            PageBarButton(
+                onClick = onBackClick,
+                // The grid starts behind this bar, so D-pad focus search never treats it as below.
+                modifier = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
+            ) {
+                Icon(pageBackIcon(), stringResource(Res.string.back))
+            }
+        }
+    }
     Scaffold(
         modifier =
             modifier
-                .then(if (lens) Modifier.lensArtBackground() else Modifier)
+                .then(if (lens && !lensTv) Modifier.lensArtBackground() else Modifier)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = if (lens) Color.Transparent else MaterialTheme.colorScheme.background,
+        containerColor = if (showsAmbience || (lens && !lensTv)) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            if (lens && onBackClick == null) {
+            if (lensTv || (lens && onBackClick == null)) {
                 TopAppBar(
-                    title = { LensTitle(title.orEmpty().ifBlank { stringResource(Res.string.browse) }) },
+                    title = {
+                        LensTitle(
+                            title.orEmpty().ifBlank { stringResource(Res.string.browse) },
+                            Modifier.padding(start = if (showsAmbience) LensTvPageInset - 16.dp else 0.dp),
+                        )
+                    },
+                    navigationIcon = backButton,
                     actions = actions ?: {},
+                    expandedHeight = if (lensTv) 80.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
                     colors =
                         TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Transparent,
-                            scrolledContainerColor = Color.Transparent,
+                            containerColor = barColor,
+                            scrolledContainerColor = barColor,
                         ),
                 )
                 return@Scaffold
@@ -187,17 +211,7 @@ fun BrowseContent(
                             },
                     )
                 },
-                navigationIcon = {
-                    if (onBackClick != null) {
-                        PageBarButton(
-                            onClick = onBackClick,
-                            // The grid starts behind this bar, so D-pad focus search never treats it as below.
-                            modifier = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
-                        ) {
-                            Icon(pageBackIcon(), stringResource(Res.string.back))
-                        }
-                    }
-                },
+                navigationIcon = backButton,
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -229,9 +243,9 @@ fun BrowseContent(
                     modifier = Modifier.fillMaxSize().semantics { contentDescription = loadingLabel }.then(contentFocus),
                     contentPadding =
                         PaddingValues(
-                            start = padding.calculateLeftPadding(layoutDirection) + 16.dp,
+                            start = padding.calculateLeftPadding(layoutDirection) + sideInset,
                             top = padding.calculateTopPadding(),
-                            end = padding.calculateRightPadding(layoutDirection) + 16.dp,
+                            end = padding.calculateRightPadding(layoutDirection) + sideInset,
                             bottom = padding.calculateBottomPadding(),
                         ),
                     horizontalArrangement = Arrangement.spacedBy(GridTileSpacing),
@@ -294,7 +308,13 @@ fun BrowseContent(
                             categoriesOnly -> 5.dp
                             else -> 3.dp
                         }
-                    val categoryInset = if (categoriesOnly) 22.dp else 38.dp
+                    val categoryPadding =
+                        when {
+                            lensTv -> 0.dp
+                            categoriesOnly -> 6.dp
+                            else -> 22.dp
+                        }
+                    val categoryInset = categoryPadding + sideInset
                     val categoryWidth =
                         maxWidth - padding.calculateLeftPadding(layoutDirection) - padding.calculateRightPadding(layoutDirection) -
                             categoryInset * 2
@@ -308,14 +328,14 @@ fun BrowseContent(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = if (categoriesOnly) 16.dp else 0.dp)
+                                .padding(horizontal = if (categoriesOnly) sideInset else 0.dp)
                                 .desktopArrowScroll(gridState)
                                 .then(contentFocus),
                         contentPadding =
                             PaddingValues(
-                                start = padding.calculateLeftPadding(layoutDirection) + if (categoriesOnly) 0.dp else 16.dp,
+                                start = padding.calculateLeftPadding(layoutDirection) + if (categoriesOnly) 0.dp else sideInset,
                                 top = padding.calculateTopPadding(),
-                                end = padding.calculateRightPadding(layoutDirection) + if (categoriesOnly) 0.dp else 16.dp,
+                                end = padding.calculateRightPadding(layoutDirection) + if (categoriesOnly) 0.dp else sideInset,
                                 bottom = padding.calculateBottomPadding(),
                             ),
                         horizontalArrangement = Arrangement.spacedBy(GridTileSpacing),
@@ -328,17 +348,18 @@ fun BrowseContent(
                             if (section.items.isEmpty()) return@forEachIndexed
                             val songs = section.items.playableSongs()
                             if (section.items.all { it is BrowseItem }) {
-                                item(key = "section_${sectionIndex}_title", span = { GridItemSpan(maxLineSpan) }) {
-                                    Text(
-                                        section.title,
-                                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier =
-                                            Modifier
-                                                .padding(
-                                                    horizontal = if (categoriesOnly) 6.dp else 22.dp,
-                                                ).padding(top = 15.dp, bottom = 10.dp),
-                                    )
+                                if (!lensTv || section.title.isNotBlank()) {
+                                    item(key = "section_${sectionIndex}_title", span = { GridItemSpan(maxLineSpan) }) {
+                                        Text(
+                                            section.title,
+                                            style = MaterialTheme.typography.headlineSmallEmphasized,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier =
+                                                Modifier
+                                                    .padding(horizontal = categoryPadding)
+                                                    .padding(top = 15.dp, bottom = 10.dp),
+                                        )
+                                    }
                                 }
                                 val categoryRows = section.items.chunked(categoryColumns)
                                 itemsIndexed(
@@ -350,9 +371,8 @@ fun BrowseContent(
                                     Row(
                                         Modifier
                                             .fillMaxWidth()
-                                            .padding(
-                                                horizontal = if (categoriesOnly) 6.dp else 22.dp,
-                                            ).padding(bottom = if (categoriesOnly || isDesktop) 0.dp else 3.dp),
+                                            .padding(horizontal = categoryPadding)
+                                            .padding(bottom = if (categoriesOnly || isDesktop) 0.dp else 3.dp),
                                         horizontalArrangement = Arrangement.spacedBy(categorySpacing),
                                     ) {
                                         items.forEachIndexed { column, item ->

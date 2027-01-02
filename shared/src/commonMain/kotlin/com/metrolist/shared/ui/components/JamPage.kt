@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.metrolist.shared.deviceconnect.AppleMusicJamWindow
 import com.metrolist.shared.deviceconnect.DcPlaybackAction
 import com.metrolist.shared.deviceconnect.DcPlaybackCommand
 import com.metrolist.shared.deviceconnect.DeviceConnectManager
@@ -81,8 +82,11 @@ import com.metrolist.shared.deviceconnect.JamState
 import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.deviceconnect.NearbyJam
 import com.metrolist.shared.deviceconnect.OtherJamApp
+import com.metrolist.shared.deviceconnect.SpotifyJamStep
+import com.metrolist.shared.deviceconnect.SpotifyJams
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.back
+import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.copied
 import com.metrolist.shared.generated.resources.device_connect_permission_needed
 import com.metrolist.shared.generated.resources.import_provider_apple_music
@@ -143,6 +147,12 @@ import com.metrolist.shared.generated.resources.jam_your_jam
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.generated.resources.spotify_jam_found
+import com.metrolist.shared.generated.resources.spotify_jam_join_here
+import com.metrolist.shared.generated.resources.spotify_jam_setting
+import com.metrolist.shared.generated.resources.spotify_jam_setting_description
+import com.metrolist.shared.generated.resources.spotify_jam_subtitle
+import com.metrolist.shared.generated.resources.spotify_jam_title
 import com.metrolist.shared.generated.resources.start
 import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.settings.Settings
@@ -161,11 +171,11 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.setText
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 /** What the jam screens need from the app around them. */
 internal data class JamAccess(
@@ -180,7 +190,7 @@ internal data class JamAccess(
     }
 }
 
-private enum class JamStep { MENU, INVITE, HOST, GUEST }
+private enum class JamStep { MENU, INVITE, HOST, GUEST, SPOTIFY }
 
 private val TwoColumnWidth = 720.dp
 private const val HOST_ANSWER_GRACE_MS = 800
@@ -257,7 +267,7 @@ internal fun JamContent(
 
     fun join(link: String) {
         otherApp = null
-        if (PhoneMicWindow.offer(link)) {
+        if (AppleMusicJamWindow.offer(link) || PhoneMicWindow.offer(link)) {
             JamWindow.close()
             return
         }
@@ -273,9 +283,12 @@ internal fun JamContent(
         }
     }
 
+    val spotify = SpotifyJams.controller
+    val spotifyState = spotify?.state?.collectAsState()?.value
     val step =
         when {
             invite != null -> JamStep.INVITE
+            spotifyState != null && spotifyState.step != SpotifyJamStep.IDLE -> JamStep.SPOTIFY
             jam.role == JamRole.HOST -> JamStep.HOST
             jam.role == JamRole.GUEST -> JamStep.GUEST
             else -> JamStep.MENU
@@ -294,11 +307,13 @@ internal fun JamContent(
                         JamStep.INVITE -> Res.string.jam_join_title
                         JamStep.HOST -> Res.string.jam_your_jam
                         JamStep.GUEST -> if (host == null) Res.string.jam_title else Res.string.jam_guest_title
+                        JamStep.SPOTIFY -> Res.string.spotify_jam_title
                     },
                 subtitle =
                     when {
                         step == JamStep.HOST -> stringResource(Res.string.jam_playing_here)
                         step == JamStep.GUEST && host != null -> stringResource(Res.string.jam_playing_on, host)
+                        step == JamStep.SPOTIFY -> stringResource(Res.string.spotify_jam_subtitle)
                         else -> null
                     },
                 onBack = onBack,
@@ -316,11 +331,16 @@ internal fun JamContent(
                 },
             )
             AnimatedVisibility(showSettings && step != JamStep.INVITE) { JamSettings() }
-            JamMessages(
-                problem = problem,
-                error = jam.error,
-                other = otherApp.takeIf { step == JamStep.MENU },
-            )
+            val spotifyError = spotifyState?.error.takeIf { step == JamStep.MENU && problem == null && jam.error == null }
+            if (spotify != null && spotifyError != null) {
+                SpotifyJamProblem(spotify, spotifyError)
+            } else {
+                JamMessages(
+                    problem = problem,
+                    error = jam.error,
+                    other = otherApp.takeIf { step == JamStep.MENU },
+                )
+            }
             AnimatedContent(step) { shown ->
                 when (shown) {
                     JamStep.MENU -> {
@@ -353,6 +373,10 @@ internal fun JamContent(
                         )
                     }
 
+                    JamStep.SPOTIFY -> {
+                        if (spotify != null && spotifyState != null) SpotifyJamPage(spotify, spotifyState)
+                    }
+
                     JamStep.GUEST -> {
                         if (host != null) GuestPlayer(manager) else GuestWaiting(jam.code)
                     }
@@ -366,6 +390,15 @@ internal fun JamContent(
                 large = true,
                 contentColor = MaterialTheme.colorScheme.error,
             ) { Text(stringResource(if (step == JamStep.HOST) Res.string.jam_end else Res.string.jam_leave)) }
+        }
+        if (step == JamStep.SPOTIFY && spotify != null) {
+            val joined = spotifyState?.step == SpotifyJamStep.JOINED
+            LensPill(
+                onClick = spotify::leave,
+                modifier = Modifier.padding(top = 14.dp),
+                large = true,
+                contentColor = if (joined) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSecondaryContainer,
+            ) { Text(stringResource(if (joined) Res.string.jam_leave else Res.string.cancel)) }
         }
     }
 }
@@ -423,8 +456,14 @@ private fun JamMessages(
                 },
             )
         val uriHandler = LocalUriHandler.current
-        JamProblem(stringResource(Res.string.jam_other_app, name)) {
-            LensPill(onClick = { val _ = runCatching { uriHandler.openUri(other.second) } }, prominent = true) {
+        val spotify = SpotifyJams.controller.takeIf { other.first == OtherJamApp.SPOTIFY && Settings.shared.spotifyJamEnabled }
+        JamProblem(stringResource(if (spotify != null) Res.string.spotify_jam_found else Res.string.jam_other_app, name)) {
+            if (spotify != null) {
+                LensPill(onClick = { spotify.join(other.second) }, prominent = true) {
+                    Text(stringResource(Res.string.spotify_jam_join_here))
+                }
+            }
+            LensPill(onClick = { val _ = runCatching { uriHandler.openUri(other.second) } }, prominent = spotify == null) {
                 Text(stringResource(Res.string.jam_open_other_app, name))
             }
         }
@@ -451,7 +490,7 @@ internal fun JamProblem(
 
 /** Side by side where there is room, and below each other on phones. */
 @Composable
-private fun JamColumns(
+internal fun JamColumns(
     first: @Composable ColumnScope.() -> Unit,
     second: @Composable ColumnScope.() -> Unit,
 ) {
@@ -471,7 +510,7 @@ private fun JamColumns(
 }
 
 @Composable
-private fun JamSection(text: String) {
+internal fun JamSection(text: String) {
     Text(
         text,
         Modifier.padding(bottom = 9.dp).semantics { heading() },
@@ -766,7 +805,7 @@ private fun GuestPlayer(manager: DeviceConnectManager) {
 }
 
 @Composable
-private fun JamPlayerButton(
+internal fun JamPlayerButton(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
@@ -788,6 +827,13 @@ private fun JamSettings() {
         HorizontalDivider(Modifier.padding(horizontal = 14.dp))
         JamSwitch(Res.string.jam_guests_control, Res.string.jam_guests_control_description, settings.jamGuestsControlQueue) {
             settings.jamGuestsControlQueue = it
+        }
+        SpotifyJams.controller?.let { spotify ->
+            HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+            JamSwitch(Res.string.spotify_jam_setting, Res.string.spotify_jam_setting_description, settings.spotifyJamEnabled) {
+                settings.spotifyJamEnabled = it
+                if (!it) spotify.signOut()
+            }
         }
     }
 }

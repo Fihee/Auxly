@@ -35,6 +35,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.chip_content_description
 import com.metrolist.shared.ui.design.lens.lensFlatColor
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
@@ -142,7 +143,7 @@ fun ExpressiveFilterChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val lens = usesLensLook()
+    val lens = usesLensLook() || usesLensTvLook()
     val labelLineHeight = MaterialTheme.typography.labelLarge.lineHeight
     val chipHeight =
         with(LocalDensity.current) {

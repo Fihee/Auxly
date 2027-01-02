@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -38,8 +39,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -122,6 +125,7 @@ import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.design.lens.LocalLensTabActions
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.loadMediaItemSongs
 import com.metrolist.shared.ui.menu.rememberSongWithAlbum
@@ -242,6 +246,7 @@ fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val voiceSearchEnabled = Settings.shared.voiceSearchEnabled
     val isPlayerExpanded = LocalPlayerExpanded.current
+    val usesLensTvLook = usesLensTvLook()
     var showFloatingAction by remember { mutableStateOf(true) }
 
     val dismissKeyboardAndFocus = {
@@ -596,8 +601,25 @@ fun SearchScreen(
                 }
             }
 
+            if (usesLensTvLook && !isQuerySubmitted) {
+                // At the end of the search field, where it covers none of the tiles.
+                FilledTonalIconButton(
+                    onClick = { navigator.openRecognition() },
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 12.dp, end = 16.dp)
+                            .size(48.dp),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.AudioCapture,
+                        contentDescription = stringResource(Res.string.recognize_music),
+                    )
+                }
+            }
             AnimatedVisibility(
-                visible = !isQuerySubmitted && (isTv || showFloatingAction) && !isImeVisible,
+                visible = !usesLensTvLook && !isQuerySubmitted && (isTv || showFloatingAction) && !isImeVisible,
                 enter = fadeIn() + slideInVertically(slideMotion()) { it / 2 },
                 exit = fadeOut() + slideOutVertically(slideMotion()) { it / 2 },
                 modifier =

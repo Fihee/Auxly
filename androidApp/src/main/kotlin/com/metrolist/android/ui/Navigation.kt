@@ -5,11 +5,17 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.home
@@ -41,13 +48,17 @@ import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
 import com.metrolist.shared.generated.resources.new_label
+import com.metrolist.shared.generated.resources.now_playing
 import com.metrolist.shared.generated.resources.recognize_nearby_music
 import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.design.lens.LensTvMenu
+import com.metrolist.shared.ui.design.lens.LensTvMenuButton
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -70,6 +81,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** Tabs that only the Lens look has. The other look opens their pages from elsewhere. */
 internal val LensTabs = setOf(NewMusicScreen, Screen.ListenTogether)
+
+/** The television pages without a background of their own. */
+internal val LensTvAmbientScreens = setOf(Screen.Home, Screen.Search, Screen.Library, NewMusicScreen)
 
 val Screen.labelRes: StringResource?
     get() =
@@ -132,6 +146,8 @@ fun MetrolistNavigationScaffold(
     contentFocusRequester: FocusRequester = FocusRequester.Default,
     acceptsFocus: () -> Boolean = { true },
     onScrollToTop: (Screen) -> Unit = {},
+    tvAccountButton: @Composable (Modifier) -> Unit = {},
+    onOpenPlayer: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val useDesktopUi = LocalUseDesktopUi.current
@@ -140,6 +156,8 @@ fun MetrolistNavigationScaffold(
     val screens =
         if (useDesktopUi) {
             (visibleSidebarScreens(Settings.shared.sidebarNavItems) + Screen.Search + Screen.Settings).distinct()
+        } else if (usesLensTvLook()) {
+            lensTvNavigationItems()
         } else if (usesLensLook()) {
             lensNavigationItems()
         } else if (useFloatingNavigation) {
@@ -198,22 +216,83 @@ fun MetrolistNavigationScaffold(
             Modifier
         }
 
+    val onSelect: (Screen) -> Unit = { screen ->
+        if (screen == Screen.Search && suppressSearchClick) {
+            suppressSearchClick = false
+        } else {
+            hapticManager.perform(HapticEvent.PRESS)
+            val shouldScrollToTop =
+                navigationState.currentRoute == screen &&
+                    (screen == Screen.Home || screen == Screen.Library)
+            navigator.navigate(screen)
+            if (shouldScrollToTop) onScrollToTop(screen)
+        }
+    }
+
+    if (usesLensTvLook()) {
+        val accountFocusRequester = remember { FocusRequester() }
+        val playerFocusRequester = remember { FocusRequester() }
+        val isLtr = layoutDirection == LayoutDirection.Ltr
+
+        fun menuFocus(
+            requester: FocusRequester,
+            up: FocusRequester,
+            down: FocusRequester,
+        ): Modifier =
+            Modifier.focusRequester(requester).focusProperties {
+                canFocus = navigationVisible && acceptsFocus()
+                this.up = up
+                this.down = down
+                left = if (isLtr) FocusRequester.Cancel else contentFocusRequester
+                right = if (isLtr) contentFocusRequester else FocusRequester.Cancel
+            }
+        Row(modifier) {
+            LensTvMenu(
+                items = items,
+                selectedKey = selectedScreen,
+                onSelect = onSelect,
+                // The name of the focused item is drawn over the page.
+                modifier = Modifier.zIndex(1f),
+                itemModifier = { screen ->
+                    val index = screens.indexOf(screen)
+                    searchLongPressModifier(screen)
+                        .then(
+                            menuFocus(
+                                requester = itemFocusRequesters[index],
+                                up = itemFocusRequesters.getOrNull(index - 1) ?: accountFocusRequester,
+                                down =
+                                    itemFocusRequesters.getOrNull(index + 1)
+                                        ?: if (onOpenPlayer != null) playerFocusRequester else bottomExitFocusRequester,
+                            ),
+                        ).then(if (selectedScreen == screen) Modifier.focusRequester(selectedItemFocusRequester) else Modifier)
+                },
+                header = {
+                    tvAccountButton(menuFocus(accountFocusRequester, FocusRequester.Cancel, itemFocusRequesters.first()))
+                },
+                footer = {
+                    if (onOpenPlayer != null) {
+                        LensTvMenuButton(
+                            icon = MetrolistIcons.Filled.BarChart,
+                            label = stringResource(Res.string.now_playing),
+                            selected = false,
+                            onClick = onOpenPlayer,
+                            modifier = menuFocus(playerFocusRequester, itemFocusRequesters.last(), bottomExitFocusRequester),
+                        )
+                    }
+                },
+            )
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
+            }
+        }
+        return
+    }
+
     AdaptiveNavigationScaffold(
         layout = adaptiveLayout,
         items = items,
         selectedKey = selectedScreen,
-        onSelect = { screen ->
-            if (screen == Screen.Search && suppressSearchClick) {
-                suppressSearchClick = false
-            } else {
-                hapticManager.perform(HapticEvent.PRESS)
-                val shouldScrollToTop =
-                    navigationState.currentRoute == screen &&
-                        (screen == Screen.Home || screen == Screen.Library)
-                navigator.navigate(screen)
-                if (shouldScrollToTop) onScrollToTop(screen)
-            }
-        },
+        onSelect = onSelect,
         modifier = modifier.background(containerColor),
         navigationVisible = navigationVisible,
         floatingNavigation = useFloatingNavigation,
@@ -259,6 +338,10 @@ fun MetrolistNavigationScaffold(
         content = { content() },
     )
 }
+
+/** The television menu always lists every page, because the tab settings belong to the phone's bar. */
+private fun lensTvNavigationItems(): List<Screen> =
+    listOf(Screen.Search, Screen.Home, NewMusicScreen, Screen.ListenTogether, Screen.Library)
 
 private fun lensNavigationItems(): List<Screen> =
     buildList {

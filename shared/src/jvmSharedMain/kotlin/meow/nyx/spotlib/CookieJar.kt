@@ -7,8 +7,10 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.request.preparePost
+import io.ktor.client.request.prepareRequest
 import io.ktor.client.statement.HttpStatement
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.Url
 import java.net.CookieManager
 import java.net.CookieStore
@@ -17,7 +19,7 @@ import java.net.URI
 
 class SpotifyCookieJar {
     private val store: CookieStore = CookieManager().cookieStore
-    private val cookieExemptHosts = setOf("api-partner.spotify.com", "clienttoken.spotify.com")
+    private val cookieExemptHosts = setOf("api-partner.spotify.com", "clienttoken.spotify.com", "spclient.wg.spotify.com")
 
     fun requestCookies(url: Url): String? {
         if (url.host in cookieExemptHosts) return null
@@ -82,6 +84,22 @@ internal class ApiHttp(
         block: HttpRequestBuilder.() -> Unit = {},
     ): TextResponse = send(client.preparePost(url) { applyCommon(url, block) }, maxBytes)
 
+    /** Leaves the path out of the log. */
+    suspend fun call(
+        method: HttpMethod,
+        url: String,
+        maxBytes: Int,
+        block: HttpRequestBuilder.() -> Unit,
+    ): TextResponse =
+        send(
+            client.prepareRequest(url) {
+                this.method = method
+                applyCommon(url, block)
+            },
+            maxBytes,
+            logPath = false,
+        )
+
     private fun HttpRequestBuilder.applyCommon(
         url: String,
         block: HttpRequestBuilder.() -> Unit,
@@ -93,11 +111,13 @@ internal class ApiHttp(
     private suspend fun send(
         statement: HttpStatement,
         maxBytes: Int,
+        logPath: Boolean = true,
     ): TextResponse =
         statement.execute { response ->
             response.headers.getAll(HttpHeaders.SetCookie)?.let { jar.capture(response.call.request.url, it) }
             val request = response.call.request
-            Log.info("${request.method.value} ${request.url.host}${request.url.encodedPath} -> ${response.status.value}")
+            val path = if (logPath) request.url.encodedPath else ""
+            Log.info("${request.method.value} ${request.url.host}$path -> ${response.status.value}")
             TextResponse(response.status, response.headers, response.bodyAsTextLimited(maxBytes))
         }
 }
