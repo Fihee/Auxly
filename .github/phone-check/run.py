@@ -40,11 +40,9 @@ def import_songs(d, shots=True):
 
 def play_downloads(d, title="Never Gonna Give You Up"):
     d.sh(f"am force-stop {P}"); d.start(10); d.tap("Library"); time.sleep(2); c = d.wait("Downloaded, chip"); c and not c["sel"] and d.tap("Downloaded, chip"); time.sleep(3)
-    for _ in range(3):
-        c = d.find("Downloaded, chip")
-        if c and c["sel"] and d.has(title): break
-        if c and not c["sel"]: d.tap("Downloaded, chip")
-        time.sleep(3)
+    for _ in range(4):
+        if d.wait(re.escape(title), 8): break
+        d.tap("Downloaded, chip")
     d.show("downloads"); d.tap(title, wait=4); m = d.wait_play(30); d.player(); return m
 
 
@@ -248,6 +246,15 @@ def mic(d, g):
         d.tap("Copy link", wait=1); L = d.d.clipboard or ""; print("LINK", L[:18]); g.sh(f"pm grant {P} android.permission.RECORD_AUDIO"); g.open(L, 5); g.shot("mic-invite"); g.tap("Use this phone as the microphone"); time.sleep(5); g.shot("mic-connecting"); time.sleep(10)
     step("pair", pair); g.shot("mic-connected"); d.shot("speaker-connected"); log(d, "[Vv]oice_?[Ss]tream|PhoneMic|UnsatisfiedLink", 20); log(g, "[Vv]oice_?[Ss]tream|PhoneMic|UnsatisfiedLink", 20)
     step("mute", lambda: g.tap("Mute", t=3)); step("stop", lambda: g.tap("Stop microphone", t=3)); time.sleep(3); d.shot("speaker-after"); g.shot("mic-after")
+
+
+def switch(d):
+    """Karaoke turned on and off several times while one song keeps playing."""
+    d.open(W + RICK); d.wait_play(90); d.player(); d.tap("Lyrics"); time.sleep(5); d.key("MEDIA_PLAY"); d.seek(.2)
+    for k in range(3):
+        step(f"on {k}", lambda: (d.tap("Karaoke"), time.sleep(8), record(6, f"on{k}"), d.media())); d.shot(f"on{k}")
+        step(f"off {k}", lambda: (d.tap("Karaoke"), time.sleep(2), record(6, f"off{k}"), d.media()))
+    step("quick", lambda: ([d.tap("Karaoke", wait=.3) for _ in range(5)], time.sleep(9), record(6, "quick-on"), d.media())); d.shot("quick")
 
 
 def romaji(d):
