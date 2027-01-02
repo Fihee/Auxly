@@ -77,12 +77,10 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.controls.LensFlatRowShape
 import com.metrolist.shared.ui.components.controls.lensFill
-import com.metrolist.shared.ui.components.controls.lensGroupRow
-import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.components.controls.lensFlatRow
 import com.metrolist.shared.ui.components.focusOutline
-import com.metrolist.shared.ui.design.lens.LensIconTile
-import com.metrolist.shared.ui.design.lens.lensTileColor
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.DragScrollableColumn
@@ -261,21 +259,19 @@ internal fun SearchResultRow(
     val supportingText = result.context ?: if (result.item != null) result.page.title else result.page.subtitle
     Surface(
         onClick = { onResultSelected(result.page.id, result.item?.id) },
-        modifier = Modifier.fillMaxWidth().then(if (lens) Modifier.lensGroupRow(first, last, 62.dp) else Modifier),
-        shape = if (lens) lensGroupShape(first, last) else connectedShape(first, last, outer = 20.dp, inner = 5.dp),
+        modifier = Modifier.fillMaxWidth().then(if (lens) Modifier.lensFlatRow() else Modifier),
+        shape = if (lens) LensFlatRowShape else connectedShape(first, last, outer = 20.dp, inner = 5.dp),
         color = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
             modifier =
                 Modifier
                     .heightIn(
-                        min = if (lens) 56.dp else 72.dp,
+                        min = if (lens) 64.dp else 72.dp,
                     ).padding(horizontal = 16.dp, vertical = if (lens) 10.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (lens) {
-                LensIconTile(lensTileColor(result.page.id)) { Icon(result.page.icon, null, Modifier.size(20.dp), Color.White) }
-            } else {
+            if (!lens) {
                 Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = result.page.icon,
@@ -284,12 +280,13 @@ internal fun SearchResultRow(
                         modifier = Modifier.size(24.dp),
                     )
                 }
+                Spacer(Modifier.width(16.dp))
             }
-            Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     highlightSearchMatches(title, query),
                     style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (lens) FontWeight.Medium else null,
                 )
                 supportingText?.let {
                     Text(

@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -42,8 +43,8 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.PageBarButton
-import com.metrolist.shared.ui.components.controls.lensGroupRow
-import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.components.controls.LensFlatRowShape
+import com.metrolist.shared.ui.components.controls.lensFlatRow
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.design.lens.usesLensLook
@@ -166,7 +167,7 @@ private fun SettingsSubScreenItemRow(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val lens = usesLensLook()
-    val shape = if (lens) lensGroupShape(isFirst, isLast) else segmentedGroupShape(isFirst, isLast, isPressed)
+    val shape = if (lens) LensFlatRowShape else segmentedGroupShape(isFirst, isLast, isPressed)
     val isFocused by interactionSource.collectIsFocusedAsState()
     val backgroundColor by animateColorAsState(
         if (isPressed || isFocused) {
@@ -181,8 +182,9 @@ private fun SettingsSubScreenItemRow(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = horizontalPadding)
+                .then(if (lens) Modifier.lensFlatRow() else Modifier)
                 .clip(shape)
-                .then(if (lens) Modifier.lensGroupRow(isFirst, isLast, 16.dp) else Modifier.background(backgroundColor))
+                .background(if (lens) Color.Transparent else backgroundColor)
                 .focusOutline(shape)
                 .clickable(
                     interactionSource = interactionSource,

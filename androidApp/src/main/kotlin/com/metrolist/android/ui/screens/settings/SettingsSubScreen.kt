@@ -66,8 +66,8 @@ import com.metrolist.shared.generated.resources.beta_tag
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.PageBarButton
-import com.metrolist.shared.ui.components.controls.lensGroupRow
-import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.components.controls.LensFlatRowShape
+import com.metrolist.shared.ui.components.controls.lensFlatRow
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.singleLineMarquee
 import com.metrolist.shared.ui.design.lens.usesLensLook
@@ -255,7 +255,7 @@ internal fun SettingsSubScreenItemRow(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val lens = usesLensLook()
-    val shape = if (lens) lensGroupShape(isFirst, isLast) else segmentedGroupShape(isFirst, isLast, isPressed)
+    val shape = if (lens) LensFlatRowShape else segmentedGroupShape(isFirst, isLast, isPressed)
     val backgroundColor by animateColorAsState(
         targetValue =
             if (isPressed) {
@@ -273,14 +273,10 @@ internal fun SettingsSubScreenItemRow(
                     .fillMaxWidth()
                     .focusProperties { canFocus = item.enabled && item.onClick != null }
                     .padding(horizontal = 16.dp)
+                    .then(if (lens) Modifier.lensFlatRow() else Modifier)
                     .clip(shape)
-                    .then(
-                        if (lens) {
-                            Modifier.lensGroupRow(isFirst, isLast, if (item.icon != null) 60.dp else 16.dp)
-                        } else {
-                            Modifier.background(color = backgroundColor, shape = shape)
-                        },
-                    ).tvFocusHighlight(shape, outlined = true)
+                    .then(if (lens) Modifier else Modifier.background(color = backgroundColor, shape = shape))
+                    .tvFocusHighlight(shape, outlined = true)
                     .then(
                         if (item.checked != null) {
                             Modifier.toggleable(
@@ -305,7 +301,7 @@ internal fun SettingsSubScreenItemRow(
                     ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            item.icon?.let { icon ->
+            item.icon?.takeUnless { lens }?.let { icon ->
                 Box(
                     modifier = Modifier.size(32.dp),
                     contentAlignment = Alignment.Center,
@@ -327,6 +323,7 @@ internal fun SettingsSubScreenItemRow(
                     text = if (item.isBeta) "${item.title} ${stringResource(Res.string.beta_tag)}" else item.title,
                     style =
                         MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = if (lens) FontWeight.Medium else null,
                             color =
                                 if (!item.enabled) {
                                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)

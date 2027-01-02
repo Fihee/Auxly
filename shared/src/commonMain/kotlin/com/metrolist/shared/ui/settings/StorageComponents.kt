@@ -55,11 +55,11 @@ import com.metrolist.shared.generated.resources.storage_in_total
 import com.metrolist.shared.storage.storageUsageFraction
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.LensFlatRowShape
 import com.metrolist.shared.ui.components.controls.LinearProgressIndicator
 import com.metrolist.shared.ui.components.controls.OutlinedButton
 import com.metrolist.shared.ui.components.controls.Slider
-import com.metrolist.shared.ui.components.controls.lensGroupRow
-import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.components.controls.lensFlatRow
 import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -176,7 +176,7 @@ private fun StorageTile(
     val lens = usesLensLook()
     val shape =
         if (lens) {
-            lensGroupShape(isFirst, isLast)
+            LensFlatRowShape
         } else {
             RoundedCornerShape(
                 topStart = if (isFirst) 24.dp else 4.dp,
@@ -187,7 +187,7 @@ private fun StorageTile(
         }
     Surface(
         modifier =
-            Modifier.fillMaxWidth().clip(shape).then(if (lens) Modifier.lensGroupRow(isFirst, isLast, 16.dp) else Modifier).then(
+            Modifier.fillMaxWidth().then(if (lens) Modifier.lensFlatRow() else Modifier).clip(shape).then(
                 when {
                     onClick == null -> {
                         Modifier
@@ -225,7 +225,7 @@ fun StorageUsageRow(
 ) {
     StorageTile(isFirst, isLast, onClick, onClickLabel = onClickLabel) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+            if (!usesLensLook()) Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(label, style = MaterialTheme.typography.titleMedium)
                 Text(sizeText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -261,7 +261,7 @@ fun StorageSettingRow(
     StorageTile(isFirst, isLast, onClick, enabled, checked) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (usesLensLook()) FontWeight.Medium else null)
                 if (subtitle != null) {
                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -285,7 +285,7 @@ fun StorageSliderRow(
 ) {
     StorageTile(isFirst, isLast) {
         Column {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (usesLensLook()) FontWeight.Medium else null)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             key(value, revision) {
                 var draft by remember { mutableStateOf(value) }

@@ -84,10 +84,10 @@ import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.settings.ThemeMode
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.ReorderMenu
+import com.metrolist.shared.ui.components.controls.LensFlatRowShape
 import com.metrolist.shared.ui.components.controls.OutlinedTextField
 import com.metrolist.shared.ui.components.controls.TextButton
-import com.metrolist.shared.ui.components.controls.lensFill
-import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.components.controls.lensFlatRow
 import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.singleLineMarquee
@@ -619,17 +619,18 @@ fun SettingsMainSwitch(
                 .toDp()
         }
     val lens = usesLensLook()
-    val shape = if (lens) lensGroupShape(first = true, last = true) else CircleShape
+    val shape = if (lens) LensFlatRowShape else CircleShape
     val height = if (density.fontScale > 1f) (labelHeight + 32.dp).coerceAtLeast(64.dp) else 64.dp
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(if (lens) Modifier.lensFlatRow() else Modifier)
                 .height(height)
                 .clip(shape)
                 .background(
                     when {
-                        lens -> lensFill()
+                        lens -> Color.Transparent
                         checked -> colors.primaryContainer
                         else -> colors.settingsRowContainerColor()
                     },
@@ -653,7 +654,7 @@ fun SettingsMainSwitch(
             modifier = Modifier.weight(1f).singleLineMarquee(),
             maxLines = 1,
             style = if (lens) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleLarge,
-            fontWeight = if (lens) null else FontWeight.Medium,
+            fontWeight = FontWeight.Medium,
             color = (if (checked && !lens) colors.onPrimaryContainer else colors.onSurface).copy(alpha = if (enabled) 1f else 0.38f),
         )
         ExpressiveSwitch(
