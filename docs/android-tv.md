@@ -10,7 +10,7 @@ The result reaches shared UI through `LocalIsTv`. Read that instead of checking 
 
 ## Focus
 
-The remote only reaches what can take focus, and the user can only follow it when the focus ring is visible.
+The remote only reaches what can take focus, and the user can only follow it when the focus is visible. The Lens look shows it with glass and a lift, the other looks with a ring. The same modifiers draw both.
 
 - Clickables and Material controls draw a ring on their own. An item whose corners are not 12 dp needs `focusOutline(shape)` before `clip` and the click modifier. A clickable that passes its own `ripple()` as well needs `ripple(enableFocusIndication = false)`, or it draws two rings.
 - Rows with buttons inside need `tvRowActions()` before the click modifier. Right moves into the buttons and Left moves back to the row.
@@ -21,6 +21,15 @@ The remote only reaches what can take focus, and the user can only follow it whe
 - Turn pull-to-refresh off on TV. Focus scrolling pulls the indicator out and nothing releases it.
 
 `TvNavigationFocus` wraps every page. It focuses the page when it opens and restores the opened item on Back. In `MetrolistApp`, Up and Down never enter the navigation rail from a page. Left does.
+
+## Lens glass
+
+- `appLook(isTv = true)` makes pages clear and containers faintly white, so `LensTvAmbientBackground` shows through everything. Use `colorScheme.opaqueSurface` for what has to hide something, and `Modifier.lensTvBackdrop()` for a bar that content scrolls under.
+- `Modifier.lensGlass(shape)` becomes `lensTvGlass` on a television. It draws the background picture again at its own place, lighter and with a bright rim. Nothing is blurred while a page moves.
+- A window gets solid colors from `LensTvSolidColors`, because a dialog has no page colors behind it. Wrap what lies on glass inside a window in `LensTvClearColors`.
+- `LensTvFocus` has three forms. `focusOutline` and `tvFocusHighlight(outlined = true)` slide a sheet of glass behind rows and covers. It reaches past the item, so they must come before `clip`. `tvFocusHighlight` turns a control into solid white glass with dark icons, and drops its faint fill. `solid = false` gives a halo to controls that are solid already.
+- The lift is drawn, not laid out, with `LensMotion.focus()`. Leave about 20 dp between covers.
+- `Modifier.tvMainAction()` puts the remote on the main button once when a page opens.
 
 ## Lens side menu and Home
 
