@@ -39,8 +39,8 @@ val LocalLensBackdrop = compositionLocalOf<LensBackdrop?> { null }
 /**
  * A backdrop that follows live content, captured with [LensBackdropSource].
  *
- * It is the still colors of the playing cover when [enabled] is off, in Battery Saver, with Reduce Transparency and on
- * Android versions that cannot blur live content. It is null with high contrast or Disable blur, which want solid bars.
+ * It is the still colors of the playing cover when [enabled] is off, in Battery Saver and compatibility mode, with Reduce
+ * Transparency and on Android versions that cannot blur live content. It is null with high contrast or Disable blur, which want solid bars.
  */
 @Composable
 fun rememberLensBackdrop(
@@ -49,7 +49,7 @@ fun rememberLensBackdrop(
 ): LensBackdrop? {
     val content = rememberContentBackdrop(enabled)
     val still = rememberLensArtBackdrop(art)
-    if (!Settings.shared.allowsContentBlur) return null
+    if (Settings.shared.removesBlur || Settings.shared.usesHighContrast) return null
     return remember(content, still) { if (content == null) still else LiveLensBackdrop(content, still) }
 }
 

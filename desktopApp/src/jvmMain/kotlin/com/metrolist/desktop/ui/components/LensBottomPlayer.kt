@@ -84,8 +84,8 @@ internal val LensBottomPlayerHeight = BarHeight + BarMargin * 2
 private val TransportModesWidth = 620.dp
 private val SoundButtonsWidth = 740.dp
 private val VolumeWidth = 860.dp
-private val DeviceButtonsWidth = 980.dp
-private val WindowButtonsWidth = 1060.dp
+private val DeviceButtonsWidth = 1280.dp
+private val WindowButtonsWidth = 1280.dp
 private val TimesWidth = 1400.dp
 private val ButtonSize = 40.dp
 

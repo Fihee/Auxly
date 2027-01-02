@@ -76,6 +76,7 @@ data class MiniPlayerControls(
     // A Listen Together guest gets mute and unmute here instead of play and pause.
     val playbackActionLabel: String? = null,
     val playbackActionIcon: ImageVector? = null,
+    val wide: WidePlayerActions? = null,
 )
 
 private class MiniPlayerButtonState(

@@ -1342,6 +1342,19 @@ class PlayerViewModel(
         _uiState.value = _uiState.value.copy(isLyricsExpanded = expanded)
     }
 
+    private val _queueRequested = MutableStateFlow(false)
+
+    /** Whether the player should open its queue as soon as it shows. */
+    val queueRequested: StateFlow<Boolean> = _queueRequested.asStateFlow()
+
+    fun requestQueue() {
+        _queueRequested.value = true
+    }
+
+    fun consumeQueueRequest() {
+        _queueRequested.value = false
+    }
+
     fun setLyricsVisible(visible: Boolean) {
         _uiState.value =
             _uiState.value.copy(

@@ -340,6 +340,7 @@ import com.metrolist.shared.ui.components.SendspinPairingHost
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
+import com.metrolist.shared.ui.components.rememberWidePlayerActions
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
 import com.metrolist.shared.ui.design.lens.LensTitle
@@ -2092,6 +2093,7 @@ fun MetrolistApp(
                                         },
                                         bottomSheetState = playerBottomSheetState,
                                         cardFocusRequester = miniPlayerFocusRequester,
+                                        wideActions = rememberWidePlayerActions(playerViewModel, playerBottomSheetState::expandSoft),
                                         modifier =
                                             Modifier
                                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))

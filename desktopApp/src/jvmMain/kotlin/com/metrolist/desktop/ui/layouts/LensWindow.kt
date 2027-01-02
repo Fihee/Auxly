@@ -6,7 +6,6 @@
 package com.metrolist.desktop.ui.layouts
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -28,10 +27,12 @@ import com.metrolist.desktop.ui.components.LensBottomPlayer
 import com.metrolist.desktop.ui.components.LensBottomPlayerHeight
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.PlayerControlColors
-import com.metrolist.shared.ui.design.lens.LensArtBackground
+import com.metrolist.shared.ui.design.lens.LensBackdropSource
+import com.metrolist.shared.ui.design.lens.LocalLensArt
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
-import com.metrolist.shared.ui.design.lens.rememberLensArtBackdrop
-import com.metrolist.shared.ui.navigation.Screen
+import com.metrolist.shared.ui.design.lens.lensArtBackground
+import com.metrolist.shared.ui.design.lens.rememberLensArt
+import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.utils.OsUtil
 
 /** The height at the foot of every page that the floating player bar covers. */
@@ -43,36 +44,37 @@ val LocalFloatingPlayerInset = compositionLocalOf { 0.dp }
  */
 @Composable
 internal fun LensWindow(
-    route: Screen,
-    compactSidebar: Boolean,
+    sidebar: (@Composable (Modifier) -> Unit)?,
+    tabBar: (@Composable () -> Unit)?,
     showPlayer: Boolean,
-    onNavigate: (String) -> Unit,
+    playerAtTop: Boolean,
     toggleWindowFullscreen: () -> Unit,
     titleBar: @Composable () -> Unit,
-    topBar: (@Composable () -> Unit)?,
     pages: @Composable ColumnScope.() -> Unit,
 ) {
-    val coverUrl = PlayerState.currentArtworkUrl
+    val art = rememberLensArt(PlayerState.currentArtworkUrl)
+    val backdrop = rememberLensBackdrop(art = art)
+    val showFloatingPlayer = showPlayer && !playerAtTop
+    val inset = (if (showFloatingPlayer) LensBottomPlayerHeight else 0.dp) + (if (tabBar != null) TabBarHeight else 0.dp)
     CompositionLocalProvider(
-        LocalLensBackdrop provides rememberLensArtBackdrop(coverUrl),
-        LocalFloatingPlayerInset provides if (showPlayer) LensBottomPlayerHeight else 0.dp,
+        LocalLensArt provides art,
+        // Nothing moves behind the sidebar and the title bar, so their glass needs no live picture of the page.
+        LocalLensBackdrop provides rememberLensBackdrop(enabled = false, art = art),
+        LocalFloatingPlayerInset provides inset,
     ) {
-        Box(Modifier.fillMaxSize()) {
-            LensArtBackground(coverUrl, Modifier.fillMaxSize())
-            Column(Modifier.fillMaxSize()) {
-                topBar?.invoke()
-                Row(Modifier.weight(1f).fillMaxWidth()) {
-                    LensSidebar(
-                        route = route,
-                        onNavigate = onNavigate,
-                        modifier = Modifier.padding(start = WindowMargin, top = sidebarTopMargin(topBar != null), bottom = WindowMargin),
-                        compact = compactSidebar,
-                    )
-                    Column(Modifier.weight(1f).fillMaxHeight()) {
-                        titleBar()
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            Column(Modifier.fillMaxSize(), content = pages)
-                            if (showPlayer) FloatingPlayer(toggleWindowFullscreen)
+        Row(Modifier.fillMaxSize().lensArtBackground(art)) {
+            sidebar?.invoke(Modifier.padding(start = WindowMargin, top = sidebarTopMargin(), bottom = WindowMargin))
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                titleBar()
+                if (showPlayer && playerAtTop) WindowPlayer(toggleWindowFullscreen)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    LensBackdropSource(Modifier.fillMaxSize(), backdrop) {
+                        Column(Modifier.fillMaxSize(), content = pages)
+                    }
+                    CompositionLocalProvider(LocalLensBackdrop provides backdrop) {
+                        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (showFloatingPlayer) WindowPlayer(toggleWindowFullscreen)
+                            tabBar?.invoke()
                         }
                     }
                 }
@@ -82,21 +84,16 @@ internal fun LensWindow(
 }
 
 @Composable
-private fun BoxScope.FloatingPlayer(toggleWindowFullscreen: () -> Unit) {
-    Box(Modifier.align(Alignment.BottomCenter)) {
-        DesktopPlayerVisibility(visible = !PlayerState.isExpanded) {
-            PlayerControlColors { LensBottomPlayer(toggleWindowFullscreen) }
-        }
+private fun WindowPlayer(toggleWindowFullscreen: () -> Unit) {
+    DesktopPlayerVisibility(visible = !PlayerState.isExpanded) {
+        PlayerControlColors { LensBottomPlayer(toggleWindowFullscreen) }
     }
 }
 
+/** The shared tab bar with its margins. */
+private val TabBarHeight = 84.dp
 private val WindowMargin = 8.dp
 
 /** macOS draws its window buttons over the corner that the sidebar would reach. */
 @Composable
-private fun sidebarTopMargin(belowTopBar: Boolean): Dp =
-    when {
-        belowTopBar -> 0.dp
-        OsUtil.isMac && !Settings.shared.enableSystemWindowFrame -> DesktopTitleBarHeight
-        else -> WindowMargin
-    }
+private fun sidebarTopMargin(): Dp = if (OsUtil.isMac && !Settings.shared.enableSystemWindowFrame) DesktopTitleBarHeight else WindowMargin

@@ -7,7 +7,6 @@
 
 package com.metrolist.desktop.ui.components
 
-import com.metrolist.shared.ui.design.lens.usesLensLook
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -148,6 +147,7 @@ import com.metrolist.shared.ui.components.lyrics.contextLyricsText
 import com.metrolist.shared.ui.components.lyrics.rememberLyricsLineSyncState
 import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.DesktopLensVolume
 import com.metrolist.shared.ui.theme.spatialMotion

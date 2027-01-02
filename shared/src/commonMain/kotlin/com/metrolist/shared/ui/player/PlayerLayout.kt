@@ -114,6 +114,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.metrolist.shared.api.lyrics.LyricsUtils
@@ -140,6 +141,7 @@ import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.repeat
 import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.show_canvas
+import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.sleep_timer
 import com.metrolist.shared.generated.resources.small_album_art
 import com.metrolist.shared.generated.resources.song
@@ -199,7 +201,11 @@ import com.metrolist.shared.ui.components.previousArtworkUrl
 import com.metrolist.shared.ui.components.previousQueueItem
 import com.metrolist.shared.ui.components.previousTrackFromSwipe
 import com.metrolist.shared.ui.components.rememberTrackMarquee
+import com.metrolist.shared.ui.components.toRepeatMode
 import com.metrolist.shared.ui.components.usesAdaptiveMonochromePlayerControls
+import com.metrolist.shared.ui.design.lens.lensHighlight
+import com.metrolist.shared.ui.design.lens.lensHighlightItem
+import com.metrolist.shared.ui.design.lens.rememberLensHighlight
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -219,6 +225,13 @@ import kotlin.math.max
 private val TabletPlayerChromeHeight = 574.dp
 private val TabletPlayerCompactChromeHeight = 460.dp
 private val TabletPlayerShortChromeHeight = 416.dp
+private val LensTabletChromeHeight = 412.dp
+private val LensTabletShortChromeHeight = 350.dp
+private val LensTabletArtworkSize = 480.dp
+private val LensTabletMinimumWidth = 360.dp
+private val LensTabletLyricsGap = 24.dp
+private val LensTabletVolumeHeight = 48.dp
+private val LensModeSwitcherHeight = 44.dp
 
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -300,39 +313,45 @@ internal fun TabletPlayerContent(
             }
         val horizontalPadding =
             if (compactWidth) {
-                8.dp
+                if (playerType == PlayerType.LENS && !isTv) 20.dp else 8.dp
             } else if (compactHeight) {
                 16.dp
             } else {
                 LandscapePlayerHorizontalPadding
             }
         val verticalPadding = if (compactHeight) 8.dp else LandscapePlayerVerticalPadding
+        val isLens = playerType == PlayerType.LENS && !isTv
         val sectionGap =
             when {
                 shortHeight -> 8.dp
+                isLens -> 12.dp
                 compactHeight -> 12.dp
                 else -> 28.dp
             }
-        val isLens = playerType == PlayerType.LENS && !isTv
-        val showLensVolume = isLens && !compactHeight
+        val showLensVolume = isLens && !shortHeight
         val chromeHeight =
             when {
-                shortHeight -> TabletPlayerShortChromeHeight
-                compactHeight -> TabletPlayerCompactChromeHeight
-                showLensVolume -> TabletPlayerChromeHeight + LensVolumeHeight
-                else -> TabletPlayerChromeHeight
+                isLens -> {
+                    (if (shortHeight) LensTabletShortChromeHeight else LensTabletChromeHeight) +
+                        if (showVideoButton) LensModeSwitcherHeight else 0.dp
+                }
+
+                shortHeight -> {
+                    TabletPlayerShortChromeHeight
+                }
+
+                compactHeight -> {
+                    TabletPlayerCompactChromeHeight
+                }
+
+                showLensVolume -> {
+                    TabletPlayerChromeHeight + LensVolumeHeight
+                }
+
+                else -> {
+                    TabletPlayerChromeHeight
+                }
             }
-        val artworkSize =
-            minOf(
-                LandscapePlayerArtworkSize,
-                (maxHeight - chromeHeight).coerceAtLeast(if (shortHeight || showLensVolume) 96.dp else 160.dp),
-                (maxWidth - horizontalPadding * 2).coerceAtLeast(0.dp),
-            )
-        val startInset = playerSafeDrawing().asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
-        // The empty space between the artwork and the edges of the player.
-        val swipeTouchMargin = (maxWidth - artworkSize) / 2
-        val contentScroll = rememberScrollState()
-        val topButtonSize = 48.dp
         val lyricsFraction by animateFloatAsState(
             targetValue = if (uiState.isLyricsVisible && !compactWidth) 1f else 0f,
             animationSpec =
@@ -344,10 +363,32 @@ internal fun TabletPlayerContent(
         )
 
         val drawerWidth = (maxWidth - horizontalPadding * 2f) / 2f
+        // Narrow tablets have to shrink the cover to half the width before lyrics fit beside it.
+        val artworkWidthLimit =
+            (maxWidth - horizontalPadding * 2).coerceAtLeast(0.dp).let {
+                if (isLens) lerp(it, drawerWidth - LensTabletLyricsGap, lyricsFraction) else it
+            }
+        val artworkSize =
+            minOf(
+                if (isLens) LensTabletArtworkSize else LandscapePlayerArtworkSize,
+                (maxHeight - chromeHeight).coerceAtLeast(if (shortHeight || showLensVolume) 96.dp else 160.dp),
+                artworkWidthLimit,
+            )
+        val startInset = playerSafeDrawing().asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+        // The empty space between the artwork and the edges of the player.
+        val swipeTouchMargin = (maxWidth - artworkSize) / 2
+        val contentScroll = rememberScrollState()
+        val topButtonSize = 48.dp
+
         val drawerWidthPx = with(LocalDensity.current) { drawerWidth.toPx() }
         val drawerDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-        val contentHorizontalPadding = if (compactWidth) 0.dp else 32.dp
-        val contentMaxWidth = if (uiState.isLyricsVisible && !compactWidth) drawerWidth else 760.dp
+        val contentHorizontalPadding = if (compactWidth || isLens) 0.dp else 32.dp
+        val contentMaxWidth =
+            when {
+                isLens -> minOf(maxOf(artworkSize, LensTabletMinimumWidth), artworkWidthLimit)
+                uiState.isLyricsVisible && !compactWidth -> drawerWidth
+                else -> 760.dp
+            }
         // Open lyrics leave too little width for the large buttons.
         val narrowTransport = compactWidth || (isLens && uiState.isLyricsVisible)
 
@@ -392,7 +433,8 @@ internal fun TabletPlayerContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 val showCastButton =
-                                    !isTv && !isListenTogetherGuest && platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible
+                                    !isTv && !isLens && !isListenTogetherGuest && platform.supportsCasting &&
+                                        Settings.shared.isPlayerCastButtonVisible
                                 if (showTopCollapseButton && isTv && onClose != null) {
                                     LandscapePlayerCollapseButton(
                                         isClassic = playerType == PlayerType.CLASSIC,
@@ -427,6 +469,7 @@ internal fun TabletPlayerContent(
                                         LandscapePlayerModeSwitcher(
                                             isVideoActive = isVideoModeActive,
                                             isResolving = isVideoModeResolving,
+                                            lensColor = textBackgroundColor,
                                             buttonHeight = topButtonSize,
                                             onSongClick = {
                                                 hapticManager.perform(HapticEvent.PRESS)
@@ -573,60 +616,63 @@ internal fun TabletPlayerContent(
 
                             Spacer(modifier = Modifier.height(if (shortHeight) 12.dp else 24.dp))
 
-                            Text(
-                                text = currentSong?.title ?: stringResource(Res.string.unknown),
-                                style = if (shortHeight) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = textBackgroundColor,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clipToBounds()
-                                        .clickable(enabled = currentSong?.albumId != null) {
-                                            currentSong?.albumId?.let(onNavigateToAlbum)
-                                        }.then(
-                                            currentSong?.let { song ->
-                                                rememberTrackMarquee(
-                                                    trackId = song.id,
-                                                    enabled = LocalPlayerContentActive.current,
-                                                    initialDelayMillis = 3000L,
-                                                )
-                                            } ?: Modifier,
-                                        ),
-                            )
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            PlayerArtistLine(
-                                artists = currentSong?.artists,
-                                onNavigateToArtist = onNavigateToArtist,
-                                iterations = if (LocalPlayerContentActive.current) 1 else 0,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = textBackgroundColor.copy(alpha = 0.72f),
-                                centered = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .padding(vertical = 4.dp),
-                            )
-
-                            Spacer(modifier = Modifier.height(if (shortHeight) 8.dp else 12.dp))
                             if (isLens) {
-                                LensTitleActions(
+                                LensTabletTitle(
+                                    currentSong = currentSong,
                                     isLiked = isLiked,
                                     onToggleLike = {
                                         hapticManager.toggle(!isLiked)
                                         onToggleLike()
                                     },
                                     onShowPlayerMenu = onShowPlayerMenu,
+                                    onNavigateToArtist = onNavigateToArtist,
+                                    onNavigateToAlbum = onNavigateToAlbum,
                                     color = textBackgroundColor,
                                 )
                             } else {
+                                Text(
+                                    text = currentSong?.title ?: stringResource(Res.string.unknown),
+                                    style = MaterialTheme.typography.run { if (shortHeight) titleLarge else headlineMedium },
+                                    fontWeight = FontWeight.Bold,
+                                    color = textBackgroundColor,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clipToBounds()
+                                            .clickable(enabled = currentSong?.albumId != null) {
+                                                currentSong?.albumId?.let(onNavigateToAlbum)
+                                            }.then(
+                                                currentSong?.let { song ->
+                                                    rememberTrackMarquee(
+                                                        trackId = song.id,
+                                                        enabled = LocalPlayerContentActive.current,
+                                                        initialDelayMillis = 3000L,
+                                                    )
+                                                } ?: Modifier,
+                                            ),
+                                )
+
+                                Spacer(modifier = Modifier.height(6.dp))
+
+                                PlayerArtistLine(
+                                    artists = currentSong?.artists,
+                                    onNavigateToArtist = onNavigateToArtist,
+                                    iterations = if (LocalPlayerContentActive.current) 1 else 0,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = textBackgroundColor.copy(alpha = 0.72f),
+                                    centered = true,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .padding(vertical = 4.dp),
+                                )
+
+                                Spacer(modifier = Modifier.height(if (shortHeight) 8.dp else 12.dp))
                                 PlayerLikeShareButtons(
                                     isLiked = isLiked,
                                     onLikeClick = onToggleLike,
@@ -637,7 +683,7 @@ internal fun TabletPlayerContent(
                                     iconSize = if (compactWidth) 20.dp else 24.dp,
                                 )
                             }
-                            Spacer(modifier = Modifier.height(sectionGap))
+                            Spacer(modifier = Modifier.height(if (isLens) 12.dp else sectionGap))
 
                             Column(
                                 modifier =
@@ -661,41 +707,76 @@ internal fun TabletPlayerContent(
 
                                 if (!isListenTogetherGuest) {
                                     if (playerType != PlayerType.MODERN) {
-                                        VintagePlayerControls(
-                                            playPauseFocusRequester = playPauseFocusRequester,
-                                            text = vintagePlayerControlsText(),
-                                            buttonSize = if (compactHeight || narrowTransport) 56.dp else 88.dp,
-                                            iconSize = if (compactHeight || narrowTransport) 42.dp else 68.dp,
-                                            playButtonSize =
-                                                if (narrowTransport &&
-                                                    !compactWidth
-                                                ) {
-                                                    minOf(primaryControlSize, 64.dp)
-                                                } else {
-                                                    primaryControlSize
-                                                },
-                                            playIconSize = if (compactHeight || (narrowTransport && !compactWidth)) 48.dp else 84.dp,
-                                            spacing = if (narrowTransport) 8.dp else 40.dp,
-                                            isPlaying = isPlaying,
-                                            isLoading = isPlaybackLoading && LocalPlayerContentActive.current,
-                                            showLoadingIndicator = !(showVideoButton && isVideoModeResolving),
-                                            onSkipPrevious = transport::skipPrevious,
-                                            onTogglePlay = transport::togglePlay,
-                                            onSkipNext = transport::skipNext,
-                                            onLongSkipPrevious = transport::skipToPreviousTrack,
-                                            onLongSkipNext = transport::skipToNextTrack,
-                                            sideButtonColor =
-                                                if (playerType ==
-                                                    PlayerType.LENS
-                                                ) {
-                                                    textBackgroundColor
-                                                } else {
-                                                    playerAccentContentColor()
-                                                },
-                                            previousIcon = playerType.previousIcon,
-                                            nextIcon = playerType.nextIcon,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            if (isLens) {
+                                                LensIconButton(
+                                                    icon = MetrolistIcons.Rounded.Shuffle,
+                                                    label = stringResource(Res.string.shuffle),
+                                                    color = textBackgroundColor,
+                                                    selected = isShuffleOn,
+                                                    circleSize = 36.dp,
+                                                    iconSize = 20.dp,
+                                                    onClick = viewModel::toggleShuffle,
+                                                )
+                                            }
+                                            VintagePlayerControls(
+                                                playPauseFocusRequester = playPauseFocusRequester,
+                                                text = vintagePlayerControlsText(),
+                                                buttonSize = if (compactHeight || narrowTransport || isLens) 56.dp else 88.dp,
+                                                iconSize = if (compactHeight || narrowTransport || isLens) 42.dp else 68.dp,
+                                                playButtonSize =
+                                                    if (isLens || (narrowTransport && !compactWidth)) {
+                                                        minOf(primaryControlSize, 64.dp)
+                                                    } else {
+                                                        primaryControlSize
+                                                    },
+                                                playIconSize =
+                                                    if (compactHeight || isLens ||
+                                                        (narrowTransport && !compactWidth)
+                                                    ) {
+                                                        48.dp
+                                                    } else {
+                                                        84.dp
+                                                    },
+                                                spacing = if (narrowTransport || isLens) 8.dp else 40.dp,
+                                                isPlaying = isPlaying,
+                                                isLoading = isPlaybackLoading && LocalPlayerContentActive.current,
+                                                showLoadingIndicator = !(showVideoButton && isVideoModeResolving),
+                                                onSkipPrevious = transport::skipPrevious,
+                                                onTogglePlay = transport::togglePlay,
+                                                onSkipNext = transport::skipNext,
+                                                onLongSkipPrevious = transport::skipToPreviousTrack,
+                                                onLongSkipNext = transport::skipToNextTrack,
+                                                sideButtonColor =
+                                                    if (playerType ==
+                                                        PlayerType.LENS
+                                                    ) {
+                                                        textBackgroundColor
+                                                    } else {
+                                                        playerAccentContentColor()
+                                                    },
+                                                previousIcon = playerType.previousIcon,
+                                                nextIcon = playerType.nextIcon,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            if (isLens) {
+                                                val repeat = repeatMode.toRepeatMode()
+                                                LensIconButton(
+                                                    icon =
+                                                        if (repeat == RepeatMode.ONE) {
+                                                            MetrolistIcons.Rounded.RepeatOne
+                                                        } else {
+                                                            MetrolistIcons.Rounded.Repeat
+                                                        },
+                                                    label = stringResource(Res.string.repeat),
+                                                    color = textBackgroundColor,
+                                                    selected = repeat != RepeatMode.OFF,
+                                                    circleSize = 36.dp,
+                                                    iconSize = 20.dp,
+                                                    onClick = viewModel::toggleRepeat,
+                                                )
+                                            }
+                                        }
                                     } else {
                                         PlayerPrimaryControls(
                                             isPlaying = isPlaying,
@@ -718,7 +799,7 @@ internal fun TabletPlayerContent(
                                         )
                                     }
                                 }
-                                if (showLensVolume) lensVolume(Modifier.height(LensVolumeHeight).padding(top = 24.dp))
+                                if (showLensVolume) lensVolume(Modifier.height(LensTabletVolumeHeight).padding(top = 8.dp))
                             }
                         }
                     }
@@ -726,7 +807,13 @@ internal fun TabletPlayerContent(
                 Spacer(modifier = Modifier.height(sectionGap))
 
                 Column(
-                    modifier = Modifier.widthIn(max = minOf(360.dp, contentMaxWidth)).fillMaxWidth(),
+                    modifier =
+                        if (isLens) {
+                            // The buttons stay under the cover while the lyrics take the other half.
+                            Modifier.fillMaxWidth(1f - lyricsFraction * 0.5f)
+                        } else {
+                            Modifier.widthIn(max = minOf(360.dp, contentMaxWidth)).fillMaxWidth()
+                        },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (isLens) {
@@ -804,6 +891,48 @@ internal fun TabletPlayerContent(
     }
 }
 
+/** The title and artist of the Lens player on tablets, in line with the cover above them. */
+@Composable
+private fun LensTabletTitle(
+    currentSong: PlayerViewModel.SongUiModel?,
+    isLiked: Boolean,
+    onToggleLike: () -> Unit,
+    onShowPlayerMenu: () -> Unit,
+    onNavigateToArtist: (String) -> Unit,
+    onNavigateToAlbum: (String) -> Unit,
+    color: Color,
+) {
+    val active = LocalPlayerContentActive.current
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                text = currentSong?.title ?: stringResource(Res.string.unknown),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier =
+                    Modifier
+                        .clipToBounds()
+                        .clickable(enabled = currentSong?.albumId != null) { currentSong?.albumId?.let(onNavigateToAlbum) }
+                        .then(currentSong?.let { rememberTrackMarquee(it.id, active, initialDelayMillis = 3000L) } ?: Modifier),
+            )
+            PlayerArtistLine(
+                artists = currentSong?.artists,
+                onNavigateToArtist = onNavigateToArtist,
+                iterations = if (active) 1 else 0,
+                style = MaterialTheme.typography.titleMedium,
+                color = color.copy(alpha = 0.72f),
+                centered = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        LensTitleActions(isLiked, onToggleLike, onShowPlayerMenu, color)
+    }
+}
+
 /** Mandatory gesture insets persist with hidden system bars and would shift centered content upward. */
 @Composable
 private fun Modifier.landscapePlayerInsets(): Modifier = windowInsetsPadding(playerSafeDrawing())
@@ -816,8 +945,13 @@ private fun LandscapePlayerModeSwitcher(
     buttonHeight: Dp,
     onSongClick: () -> Unit,
     onVideoClick: () -> Unit,
+    lensColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    if (Settings.shared.playerType == PlayerType.LENS && !LocalIsTv.current) {
+        LensModeSwitcher(isVideoActive, isResolving, onSongClick, onVideoClick, lensColor, modifier)
+        return
+    }
     val songText =
         stringResource(Res.string.song)
     val videoText =
@@ -889,6 +1023,48 @@ private fun LandscapePlayerModeSwitcher(
                     modifier = Modifier.size(20.dp),
                 )
             }
+        }
+    }
+}
+
+/** Song or video, on one capsule like the other Lens controls. */
+@Composable
+private fun LensModeSwitcher(
+    isVideoActive: Boolean,
+    isResolving: Boolean,
+    onSongClick: () -> Unit,
+    onVideoClick: () -> Unit,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val highlight = rememberLensHighlight { isVideoActive }
+    Row(
+        modifier
+            .background(color.copy(alpha = 0.16f), CircleShape)
+            .padding(4.dp)
+            .lensHighlight(highlight, color.copy(alpha = 0.28f)),
+    ) {
+        listOf(false, true).forEach { isVideo ->
+            LensIconButton(
+                icon = if (isVideo) MetrolistIcons.Outlined.SmartDisplay else MetrolistIcons.Outlined.Headphones,
+                label = stringResource(if (isVideo) Res.string.video else Res.string.song),
+                color = color,
+                onClick = {
+                    if (!isResolving && isVideo != isVideoActive) {
+                        if (isVideo) {
+                            onVideoClick()
+                        } else {
+                            onSongClick()
+                        }
+                    }
+                },
+                modifier =
+                    Modifier
+                        .size(width = 52.dp, height = 36.dp)
+                        .lensHighlightItem(highlight, isVideo)
+                        .alpha(if (isResolving && isVideo != isVideoActive) 0.5f else 1f),
+                iconSize = 20.dp,
+            )
         }
     }
 }
@@ -1413,6 +1589,7 @@ internal fun LandscapePlayerContent(
                     LandscapePlayerModeSwitcher(
                         isVideoActive = isVideoModeActive,
                         isResolving = isVideoModeResolving,
+                        lensColor = textBackgroundColor,
                         buttonHeight = topButtonSize,
                         onSongClick = {
                             hapticManager.perform(HapticEvent.PRESS)

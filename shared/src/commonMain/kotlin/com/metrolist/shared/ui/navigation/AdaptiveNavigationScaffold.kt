@@ -2,9 +2,6 @@
 
 package com.metrolist.shared.ui.navigation
 
-import com.metrolist.shared.ui.design.lens.usesLensLook
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -38,6 +35,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -91,6 +90,8 @@ import com.metrolist.shared.constants.WideNavigationRailExpandedWidth
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.drag_to_reorder_x
 import com.metrolist.shared.ui.design.lens.LensBackdropSource
+import com.metrolist.shared.ui.design.lens.lensArtBackground
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -376,7 +377,11 @@ fun <T> AdaptiveNavigationScaffold(
         containerColor = if (customNavigation) Color.Transparent else containerColor,
         navigationItemVerticalArrangement = navigationItemVerticalArrangement,
     ) {
-        Row(Modifier.fillMaxSize()) {
+        Row(
+            Modifier
+                .fillMaxSize()
+                .then(if (lensSidebar) Modifier.lensArtBackground() else Modifier),
+        ) {
             if (lensSidebar && navigationVisible) {
                 LensNavigationSidebar(
                     layout = layout,

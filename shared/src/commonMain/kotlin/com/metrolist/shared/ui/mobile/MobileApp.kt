@@ -4,8 +4,6 @@
 
 package com.metrolist.shared.ui.mobile
 
-import com.metrolist.shared.ui.navigation.rememberSidebarPlaylists
-import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -256,6 +254,7 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
+import com.metrolist.shared.ui.components.rememberWidePlayerActions
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
 import com.metrolist.shared.ui.design.lens.LensHomeActions
@@ -286,8 +285,10 @@ import com.metrolist.shared.ui.navigation.NavigationContentProvider
 import com.metrolist.shared.ui.navigation.NavigationDestination
 import com.metrolist.shared.ui.navigation.currentAdaptiveLayout
 import com.metrolist.shared.ui.navigation.isNavigationBar
+import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
+import com.metrolist.shared.ui.navigation.rememberSidebarPlaylists
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.playback.PlaybackController
 import com.metrolist.shared.ui.playback.PlaybackControllerPlayerSession
@@ -2539,6 +2540,7 @@ fun MobileApp(
                                         canSkipPrevious = !isListenTogetherGuest && playbackController.canSkipPrevious,
                                         playbackEnabled = !isListenTogetherGuest,
                                         onExpand = { setPlayerVisible(true) },
+                                        wideActions = rememberWidePlayerActions(playerViewModel) { setPlayerVisible(true) },
                                     )
                                 }
                             },

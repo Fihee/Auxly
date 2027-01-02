@@ -5,7 +5,6 @@
 
 package com.metrolist.shared.settings
 
-import com.metrolist.shared.constants.MiniplayerPinnedKey
 import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -192,6 +191,7 @@ import com.metrolist.shared.constants.MiniPlayerContentBlurKey
 import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
 import com.metrolist.shared.constants.MinimumTextScaleKey
 import com.metrolist.shared.constants.MiniplayerOpacityKey
+import com.metrolist.shared.constants.MiniplayerPinnedKey
 import com.metrolist.shared.constants.MixedPlaylistsJsonKey
 import com.metrolist.shared.constants.ModernMiniPlayerButtonsKey
 import com.metrolist.shared.constants.MonochromePlayerControlsKey

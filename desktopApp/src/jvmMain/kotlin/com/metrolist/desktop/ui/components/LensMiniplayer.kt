@@ -78,7 +78,8 @@ internal fun LensMiniplayer(lyrics: @Composable (Modifier) -> Unit) {
                     height > width * 0.8f -> {
                         Column(Modifier.fillMaxSize()) {
                             MiniCover(Modifier.fillMaxWidth().weight(1f))
-                            val controlsHeight = if (Settings.shared.showLyricsOnPlayer) TallControlsHeight + LyricsHeight else TallControlsHeight
+                            val controlsHeight =
+                                TallControlsHeight + if (Settings.shared.showLyricsOnPlayer) LyricsHeight else 0.dp
                             MiniControls(controlsHeight, lyrics, Modifier.fillMaxWidth().height(controlsHeight))
                         }
                     }

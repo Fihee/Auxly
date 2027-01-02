@@ -2,7 +2,6 @@
 
 package com.metrolist.desktop.ui.components
 
-import com.metrolist.shared.ui.design.lens.usesLensLook
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.EaseOutCubic
@@ -64,6 +63,7 @@ import com.metrolist.shared.ui.components.LiquidBackground
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.lyrics.LyricsContrastScrim
 import com.metrolist.shared.ui.components.lyrics.LyricsOffsetEditor
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.player.PlayerGradientBackground
@@ -357,7 +357,9 @@ internal fun DesktopLyricsContent(
                 }
 
                 PlayerBackgroundStyle.SOLID -> {
-                    Box(modifier = Modifier.fillMaxSize().then(if (isLens) Modifier else Modifier.background(colorScheme.surfaceContainer))) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().then(if (isLens) Modifier else Modifier.background(colorScheme.surfaceContainer)),
+                    ) {
                         drawerContent()
                     }
                 }

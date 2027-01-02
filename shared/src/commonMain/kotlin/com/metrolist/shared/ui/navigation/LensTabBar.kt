@@ -56,7 +56,7 @@ private val LensTabBarMaxWidth = 480.dp
 
 /** The Lens tab bar: one glass capsule, with a lighter drop that slides to the chosen tab. */
 @Composable
-internal fun <T> LensTabBar(
+fun <T> LensTabBar(
     items: List<AdaptiveNavigationItem<T>>,
     selectedKey: T?,
     onSelect: (T) -> Unit,

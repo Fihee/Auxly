@@ -221,22 +221,25 @@ fun FullscreenContentLayout(
                 ) {
                     Spacer(Modifier.height(24.dp))
 
-                    IconButton(
-                        onClick = closeExpandedPlayer,
-                        modifier =
-                            Modifier
-                                .align(Alignment.End)
-                                .padding(end = 24.dp)
-                                .size(48.dp),
-                        colors = IconButtonDefaults.iconButtonColors(containerColor = closeButtonContainerColor),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = MetrolistIcons.Default.Close,
-                            contentDescription = stringResource(Res.string.close_fullscreen_player),
-                            tint = iconTint,
-                            modifier = Modifier.size(24.dp),
-                        )
+                    // The Lens player closes with the handle at its top.
+                    if (!isLens) {
+                        IconButton(
+                            onClick = closeExpandedPlayer,
+                            modifier =
+                                Modifier
+                                    .align(Alignment.End)
+                                    .padding(end = 24.dp)
+                                    .size(48.dp),
+                            colors = IconButtonDefaults.iconButtonColors(containerColor = closeButtonContainerColor),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                imageVector = MetrolistIcons.Default.Close,
+                                contentDescription = stringResource(Res.string.close_fullscreen_player),
+                                tint = iconTint,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
                     }
 
                     Spacer(Modifier.height(16.dp))

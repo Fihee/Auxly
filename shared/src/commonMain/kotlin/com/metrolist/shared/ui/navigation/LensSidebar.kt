@@ -1,21 +1,5 @@
 package com.metrolist.shared.ui.navigation
 
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.metrolist.shared.ui.design.lens.LensHighlight
-import com.metrolist.shared.ui.design.lens.lensHighlight
-import com.metrolist.shared.ui.design.lens.lensHighlightItem
-import com.metrolist.shared.ui.design.lens.lensHoverFill
-import com.metrolist.shared.ui.design.lens.rememberLensHighlight
-import com.metrolist.shared.ui.design.lens.rememberLensHover
-import kotlinx.coroutines.flow.map
-import com.metrolist.shared.generated.resources.playlists
-import com.metrolist.shared.db.entities.Playlist
-import com.metrolist.shared.db.MusicDatabase
-import androidx.compose.runtime.collectAsState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,20 +17,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -57,11 +49,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.db.entities.Playlist
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
-import com.metrolist.shared.ui.components.images.AsyncImage
-import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.generated.resources.playlists
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.LensHighlight
+import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensHighlight
+import com.metrolist.shared.ui.design.lens.lensHighlightItem
+import com.metrolist.shared.ui.design.lens.lensHoverFill
+import com.metrolist.shared.ui.design.lens.rememberLensHighlight
+import com.metrolist.shared.ui.design.lens.rememberLensHover
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 
 val LensSidebarWidth = 232.dp
@@ -96,7 +98,7 @@ fun LensSidebarPane(
             modifier
                 .width(if (compact) LensSidebarCompactWidth else LensSidebarWidth)
                 .fillMaxHeight()
-                .lensGlass(SidebarShape)
+                .lensGlass(SidebarShape, tint = sidebarTint())
                 .clip(SidebarShape)
                 .lensHighlight(selection.highlight, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
         ) {
@@ -110,6 +112,13 @@ fun LensSidebarPane(
             if (footer != null) Box(Modifier.padding(horizontal = 10.dp).padding(bottom = 12.dp)) { footer() }
         }
     }
+}
+
+/** On light pages the colors of the cover would make a pane this large look gray. */
+@Composable
+private fun sidebarTint(): Color {
+    val surface = MaterialTheme.colorScheme.surface
+    return if (surface.luminance() < 0.5f) Color.Unspecified else surface.copy(alpha = 0.5f)
 }
 
 @Composable

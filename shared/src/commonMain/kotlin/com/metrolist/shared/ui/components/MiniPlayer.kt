@@ -121,6 +121,7 @@ fun MiniPlayer(
     canSkipPrevious: Boolean = true,
     isActive: Boolean = true,
     playbackEnabled: Boolean = true,
+    wideActions: WidePlayerActions? = null,
 ) {
     val haptics = rememberMetrolistHaptics()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -145,6 +146,7 @@ fun MiniPlayer(
             onAddToPlaylist = onAddToPlaylist,
             onSubscribeToggle = onSubscribeToggle.takeIf { !artistId.isNullOrBlank() },
             onLike = onLike,
+            wide = wideActions,
         )
     if (settings.miniPlayerType.isPill) {
         val pixelSensitivity = (173f - settings.swipeSensitivity.coerceIn(0f, 100f)) / 100f

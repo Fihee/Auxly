@@ -80,8 +80,6 @@ import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.content.LibraryState
 import com.metrolist.desktop.state.content.SearchState
 import com.metrolist.desktop.state.playback.PlayerState
-import com.metrolist.desktop.ui.components.paneEnter
-import com.metrolist.desktop.ui.components.paneExit
 import com.metrolist.desktop.ui.components.AddToPlaylistDialog
 import com.metrolist.desktop.ui.components.CustomTitleBar
 import com.metrolist.desktop.ui.components.DesktopLyricsContent
@@ -97,6 +95,8 @@ import com.metrolist.desktop.ui.components.TopBarWithPlayer
 import com.metrolist.desktop.ui.components.TransitionEditorSideSheet
 import com.metrolist.desktop.ui.components.VideoMiniViewer
 import com.metrolist.desktop.ui.components.deviceConnectSideSheetWidth
+import com.metrolist.desktop.ui.components.paneEnter
+import com.metrolist.desktop.ui.components.paneExit
 import com.metrolist.desktop.ui.components.transitionEditorSideSheetWidth
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.shared.generated.resources.Res
@@ -121,6 +121,7 @@ import com.metrolist.shared.ui.navigation.AdaptiveLayout
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationScaffold
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
+import com.metrolist.shared.ui.navigation.LensTabBar
 import com.metrolist.shared.ui.navigation.LocalNavigator
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.navigation.currentAdaptiveLayout
@@ -167,6 +168,28 @@ internal fun reorderSidebarNavItems(
 }
 
 @Composable
+private fun desktopNavigationItems(): List<AdaptiveNavigationItem<String>> =
+    LibraryState.sidebarNavItems.mapNotNull { item ->
+        val icons = navIcons(item.id)
+        val labelResource =
+            when (item.id) {
+                NavigationId.HOME -> Res.string.home
+                NavigationId.LIBRARY -> Res.string.filter_library
+                NavigationId.HISTORY -> Res.string.menu_history
+                NavigationId.STATISTICS -> Res.string.statistics
+                NavigationId.LISTEN_TOGETHER -> Res.string.jam_title
+                else -> return@mapNotNull null
+            }
+        AdaptiveNavigationItem(
+            key = item.id,
+            label = stringResource(labelResource),
+            icon = icons.first,
+            selectedIcon = icons.second,
+            visible = item.visible,
+        )
+    }
+
+@Composable
 private fun DesktopNavigationScaffold(
     adaptiveLayout: AdaptiveLayout,
     colorScheme: ColorScheme,
@@ -176,26 +199,7 @@ private fun DesktopNavigationScaffold(
 ) {
     val isNavigationRail = !adaptiveLayout.navigationSuiteType.isNavigationBar
     val usesLensLook = usesLensLook()
-    val allItems =
-        LibraryState.sidebarNavItems.mapNotNull { item ->
-            val icons = navIcons(item.id)
-            val labelResource =
-                when (item.id) {
-                    NavigationId.HOME -> Res.string.home
-                    NavigationId.LIBRARY -> Res.string.filter_library
-                    NavigationId.HISTORY -> Res.string.menu_history
-                    NavigationId.STATISTICS -> Res.string.statistics
-                    NavigationId.LISTEN_TOGETHER -> Res.string.jam_title
-                    else -> return@mapNotNull null
-                }
-            AdaptiveNavigationItem(
-                key = item.id,
-                label = stringResource(labelResource),
-                icon = icons.first,
-                selectedIcon = icons.second,
-                visible = item.visible,
-            )
-        }
+    val allItems = desktopNavigationItems()
 
     AdaptiveNavigationScaffold(
         layout = adaptiveLayout,
@@ -306,7 +310,8 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
     val adaptiveLayout = currentAdaptiveLayout(AdaptiveFormFactor.DESKTOP, Settings.shared.forceBottomNavBar)
     val isNavigationRail = !adaptiveLayout.navigationSuiteType.isNavigationBar
     // The rail has the editor for the sidebar.
-    val showLensSidebar = usesLensLook() && isNavigationRail && !LibraryState.isEditingSidebar
+    val showLensWindow = usesLensLook() && !LibraryState.isEditingSidebar
+    val showLensSidebar = showLensWindow && isNavigationRail
 
     // Only the rail can show the editor and its Done button.
     LaunchedEffect(isNavigationRail) {
@@ -384,16 +389,39 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
         AddToPlaylistDialog()
     }
 
-    if (showLensSidebar) {
+    if (showLensWindow) {
         LensWindow(
-            route = route,
-            // Narrow windows have no room for more than the icons.
-            compactSidebar = adaptiveLayout.widthBreakpoint < AdaptiveWidthBreakpoint.EXPANDED,
-            showPlayer = showBottomPlayer,
-            onNavigate = { selectNavigationItem(it, onLibraryReselect) },
+            sidebar =
+                if (isNavigationRail) {
+                    { sidebarModifier ->
+                        LensSidebar(
+                            route = route,
+                            onNavigate = { selectNavigationItem(it, onLibraryReselect) },
+                            modifier = sidebarModifier,
+                            // Narrow windows have no room for more than the icons.
+                            compact = adaptiveLayout.widthBreakpoint < AdaptiveWidthBreakpoint.EXPANDED,
+                        )
+                    }
+                } else {
+                    null
+                },
+            tabBar =
+                if (isNavigationRail) {
+                    null
+                } else {
+                    {
+                        LensTabBar(
+                            items = desktopNavigationItems().filter { it.visible },
+                            selectedKey = selectedNavId,
+                            onSelect = { selectNavigationItem(it, onLibraryReselect) },
+                            itemModifier = { Modifier },
+                        )
+                    }
+                },
+            showPlayer = PlayerState.currentTrack != null,
+            playerAtTop = playerInTopBar,
             toggleWindowFullscreen = toggleWindowFullscreen,
-            titleBar = { if (!playerInTopBar) titleBar() },
-            topBar = topBarWithPlayer.takeIf { playerInTopBar },
+            titleBar = titleBar,
             pages = pages,
         )
         return
@@ -607,7 +635,12 @@ private fun ColumnScope.MainLayoutContent(
                             DesktopQueueContent(
                                 onDismiss = { UiState.showPersistentPlayerDrawer = false },
                                 colorScheme = colorScheme,
-                                modifier = Modifier.width(preferredQueueWidth.coerceAtMost(maxQueueWidth)).fillMaxHeight().padding(bottom = paneBottomInset),
+                                modifier =
+                                    Modifier
+                                        .width(
+                                            preferredQueueWidth.coerceAtMost(maxQueueWidth),
+                                        ).fillMaxHeight()
+                                        .padding(bottom = paneBottomInset),
                             )
                         }
                     }
@@ -653,7 +686,12 @@ private fun ColumnScope.MainLayoutContent(
                             DesktopLyricsContent(
                                 onClose = { UiState.showLyricsDrawer = false },
                                 colorScheme = colorScheme,
-                                modifier = Modifier.width(preferredLyricsWidth.coerceAtMost(maxLyricsWidth)).fillMaxHeight().padding(bottom = paneBottomInset),
+                                modifier =
+                                    Modifier
+                                        .width(
+                                            preferredLyricsWidth.coerceAtMost(maxLyricsWidth),
+                                        ).fillMaxHeight()
+                                        .padding(bottom = paneBottomInset),
                                 isVisible = !PlayerState.isExpanded && !UiState.videoFullscreenObscuresPlayer,
                             )
                         }

@@ -1,8 +1,5 @@
 package com.metrolist.android.ui
 
-import org.koin.compose.koinInject
-import com.metrolist.shared.ui.navigation.rememberSidebarPlaylists
-import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -63,12 +60,15 @@ import com.metrolist.shared.ui.navigation.Navigator
 import com.metrolist.shared.ui.navigation.NewMusicScreen
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.navigation.isNavigationBar
+import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
+import com.metrolist.shared.ui.navigation.rememberSidebarPlaylists
 import com.metrolist.shared.ui.navigation.visibleSidebarScreens
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import kotlin.time.Duration.Companion.milliseconds
 
 /** Tabs that only the Lens look has. The other look opens their pages from elsewhere. */

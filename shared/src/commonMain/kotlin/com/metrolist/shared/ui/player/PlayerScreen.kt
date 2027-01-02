@@ -1385,7 +1385,11 @@ fun PlayerScreen(
     // Opt-in layout that moves the top bar actions into the bottom controls.
     val playerActionsAtBottom = Settings.shared.playerActionsAtBottom && !playerType.hasOwnBottomRow
     val onBottomCollapse = onClose.takeIf { playerActionsAtBottom && (showCollapseButton || showTopCollapseButton) }
-    val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN
+    // Tablets have the room for the whole cover over its own colors, as Apple Music shows it there.
+    val usesLensTablet =
+        playerType == PlayerType.LENS && !LocalIsTv.current &&
+            with(LocalDensity.current) { minOf(windowSize.width, windowSize.height).toDp() } >= LensTabletMinimumSide
+    val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN && !usesLensTablet
     val prefersTallCover = usesFullscreenThumbnail && !isLandscape
     val playbackNetwork by PlaybackNetworkStateStore.state.collectAsState()
     val artworkAllowedOnNetwork = Settings.shared.isAnimatedArtworkAllowedOnNetwork(playbackNetwork)
@@ -1658,6 +1662,8 @@ fun PlayerScreen(
             val useLandscapeLayout =
                 if (isTv) {
                     (isLandscape || screenWidth > maxHeight) && screenWidth >= 600.dp && maxHeight >= 320.dp
+                } else if (usesLensTablet && !usesCanvasThumbnail) {
+                    true
                 } else {
                     playerLayoutMode(
                         screenWidth,
@@ -1698,7 +1704,9 @@ fun PlayerScreen(
                 label = "TextBackgroundColor",
             )
 
-            val useTabletLayout = isTv && useLandscapeLayout && minOf(screenWidth, maxHeight) >= 600.dp
+            val useTabletLayout =
+                useLandscapeLayout &&
+                    if (isTv) minOf(screenWidth, maxHeight) >= 600.dp else usesLensTablet && !usesCanvasThumbnail
             val compactPortraitHeight = !useLandscapeLayout && maxHeight < 560.dp
             // Short split-screen windows shrink the centred artwork to a sliver; show it beside the title as lyrics do.
             val artworkBesideTitle = !useLandscapeLayout && !isTv && !usesFullscreenThumbnail && maxHeight < ArtworkBesideTitleMaxHeight
@@ -1753,6 +1761,13 @@ fun PlayerScreen(
                 queueSheetState.expandSoft()
             }
 
+            val queueRequested by viewModel.queueRequested.collectAsState()
+            LaunchedEffect(queueRequested) {
+                if (!queueRequested) return@LaunchedEffect
+                openQueueSheet()
+                viewModel.consumeQueueRequest()
+            }
+
             LaunchedEffect(useLandscapeLayout, queueSheetState.isSettledExpanded) {
                 if (!useLandscapeLayout && queueSheetState.isSettledExpanded && uiState.isLyricsExpanded) {
                     viewModel.setLyricsVisible(false)
@@ -1803,14 +1818,20 @@ fun PlayerScreen(
             val lensBottomRow: @Composable (PaddingValues) -> Unit = { contentPadding ->
                 LensBottomRow(
                     isLyricsVisible = uiState.isLyricsVisible,
-                    onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
+                    onToggleLyrics = {
+                        // The queue and the lyrics share the side of a wide player.
+                        if (landscapeQueueVisible) queueSheetState.collapseSoft()
+                        viewModel.setLyricsVisible(!uiState.isLyricsVisible)
+                    },
                     onOpenSound = { showEqualizer = true },
                     onOpenOutputs = openOutputs,
                     isPlayingElsewhere = playsOnOtherDevice,
                     onOpenJam = JamWindow::open,
-                    onOpenQueue = ::openQueueSheet,
+                    onOpenQueue = { if (landscapeQueueVisible) queueSheetState.collapseSoft() else openQueueSheet() },
+                    isQueueOpen = landscapeQueueVisible,
                     color = textBackgroundColor,
                     contentPadding = contentPadding,
+                    atCorners = useTabletLayout,
                 )
             }
             val activeFullscreenSwipeState = fullscreenSwipeState.takeIf { swipesFullscreenBackground }
@@ -4012,6 +4033,7 @@ private fun FullscreenBackgroundBounds(
 }
 
 private val MinPortraitPlayerHeight = 420.dp
+private val LensTabletMinimumSide = 600.dp
 private val ArtworkBesideTitleMaxHeight = 600.dp
 
 // Matches ComponentShapes.BottomSheetShape, which TopRoundedSurfaceShape draws without a path clip.

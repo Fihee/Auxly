@@ -5,8 +5,6 @@
 
 package com.metrolist.desktop.ui.layouts
 
-import com.metrolist.shared.ui.navigation.rememberSidebarPlaylists
-import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -83,7 +81,9 @@ import com.metrolist.shared.ui.navigation.LensSidebarPane
 import com.metrolist.shared.ui.navigation.LensSidebarRow
 import com.metrolist.shared.ui.navigation.NEW_MUSIC_BROWSE_ID
 import com.metrolist.shared.ui.navigation.Screen
+import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.navigation.rememberSidebarPlaylists
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.GlobalContext
