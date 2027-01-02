@@ -723,7 +723,7 @@ fun LyricsView(
             (bottomBlurStartPx / viewportHeightPx.coerceAtLeast(1f)).coerceIn(0.5f, 1f)
         val progressiveBlurEnabled =
             supportsNativeBlur() &&
-                !Settings.shared.removesBlur &&
+                Settings.shared.allowsLiveBlur &&
                 isVisible &&
                 lyrics.isNotEmpty() &&
                 Settings.shared.lyricsProgressiveBlur &&

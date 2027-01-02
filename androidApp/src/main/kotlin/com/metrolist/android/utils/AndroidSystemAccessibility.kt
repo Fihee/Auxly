@@ -1,5 +1,6 @@
 package com.metrolist.android.utils
 
+import android.app.ActivityManager
 import android.app.UiModeManager
 import android.content.BroadcastReceiver
 import android.content.ContentResolver
@@ -22,6 +23,9 @@ internal object AndroidSystemAccessibility {
     // The constant is hidden, but apps may read it. "Allow window-level blurs" in the developer options sets it.
     private const val DISABLE_WINDOW_BLURS = "disable_window_blurs"
 
+    private const val SLOW_DEVICE_MEMORY_BYTES = 2_200_000_000L
+    private const val OPEN_GL_ES_3_1 = 0x00030001
+
     private var started = false
 
     @MainThread
@@ -43,6 +47,7 @@ internal object AndroidSystemAccessibility {
                 )
         }
         update()
+        AppSettings.shared.hasSlowHardware = hasSlowHardware(app)
         mirrorPowerSaving(app)
         val observer =
             object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -54,6 +59,15 @@ internal object AndroidSystemAccessibility {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             uiMode?.addContrastChangeListener(app.mainExecutor) { update() }
         }
+    }
+
+    /** Phones and televisions sold with up to 2 GB, and those without OpenGL ES 3.1, cannot keep live glass smooth. */
+    private fun hasSlowHardware(app: Context): Boolean {
+        val activities = app.getSystemService(ActivityManager::class.java) ?: return false
+        val memory = ActivityManager.MemoryInfo().also(activities::getMemoryInfo)
+        return activities.isLowRamDevice ||
+            memory.totalMem < SLOW_DEVICE_MEMORY_BYTES ||
+            activities.deviceConfigurationInfo.reqGlEsVersion < OPEN_GL_ES_3_1
     }
 
     private fun mirrorPowerSaving(app: Context) {
