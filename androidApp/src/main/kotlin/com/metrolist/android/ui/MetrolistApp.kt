@@ -342,6 +342,7 @@ import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
+import com.metrolist.shared.ui.design.lens.LensLibraryTitle
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTvAmbientBackground
 import com.metrolist.shared.ui.design.lens.LensTvMenuWidth
@@ -1559,7 +1560,11 @@ fun MetrolistApp(
                             }
                         if (usesLensTvLook) {
                             LensTvAmbientBackground(
-                                (LocalLensTvAmbience.current?.focusedArtwork ?: currentSong?.thumbnail).takeIf { !pureBlack },
+                                (
+                                    LocalLensTvAmbience.current?.run {
+                                        pageArtwork ?: focusedArtwork
+                                    } ?: currentSong?.thumbnail
+                                ).takeIf { !pureBlack },
                             )
                         }
                         CompositionLocalProvider(
@@ -1713,8 +1718,7 @@ fun MetrolistApp(
 
                                                                 Screen.Library -> {
                                                                     if (usesLensLook || usesLensTvLook) {
-                                                                        LensTitle(
-                                                                            stringResource(Res.string.filter_library),
+                                                                        LensLibraryTitle(
                                                                             Modifier.padding(start = if (usesLensTvLook) 8.dp else 0.dp),
                                                                         )
                                                                     } else {

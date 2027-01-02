@@ -124,7 +124,9 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.design.lens.LensFloatingButton
 import com.metrolist.shared.ui.design.lens.LocalLensTabActions
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.loadMediaItemSongs
@@ -627,6 +629,14 @@ fun SearchScreen(
                         .align(Alignment.BottomEnd)
                         .padding(end = 16.dp, bottom = maxOf(imeBottomInset, floatingActionsBottomInset.value) + 16.dp),
             ) {
+                if (usesLensLook()) {
+                    LensFloatingButton(
+                        MetrolistIcons.Outlined.AudioCapture,
+                        stringResource(Res.string.recognize_music),
+                        { navigator.openRecognition() },
+                    )
+                    return@AnimatedVisibility
+                }
                 FloatingActionButton(
                     modifier = Modifier.tvFloatingButton(),
                     onClick = { navigator.openRecognition() },

@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -57,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -102,6 +104,7 @@ import com.metrolist.shared.generated.resources.sort_by_create_date
 import com.metrolist.shared.generated.resources.sort_by_name
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.BuiltinPlaylist
+import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.model.matchesNormalizedSongQuery
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.CollectionPreviews
@@ -109,9 +112,15 @@ import com.metrolist.shared.ui.components.DropdownMenuGroup
 import com.metrolist.shared.ui.components.EpisodePlayedIndicator
 import com.metrolist.shared.ui.components.ExpandableSearchBar
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
+import com.metrolist.shared.ui.components.SortSplitButton
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.menuAnchorSemantics
+import com.metrolist.shared.ui.design.lens.LensActionButton
+import com.metrolist.shared.ui.design.lens.LensEmptyMessage
+import com.metrolist.shared.ui.design.lens.LensFloatingButton
+import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.BuiltinPlaylistMenuButton
 import com.metrolist.shared.ui.menu.groupedMenuItemShapes
@@ -365,18 +374,24 @@ internal fun PodcastLibraryScreen(
         }
 
         if (selectedTab == PodcastLibraryTab.DOWNLOADED && filteredDownloaded.isNotEmpty()) {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    playerConnection?.shuffleQueue(
-                        filteredDownloaded.map { it.toSongItem() },
-                        podcastQueueTitle,
-                        finite = true,
-                    )
-                },
-                icon = { Icon(MetrolistIcons.Rounded.Shuffle, contentDescription = null) },
-                text = { Text(stringResource(Res.string.shuffle)) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottomInset + 16.dp).tvFloatingButton(),
-            )
+            val shuffleDownloaded: () -> Unit = {
+                playerConnection?.shuffleQueue(
+                    filteredDownloaded.map { it.toSongItem() },
+                    podcastQueueTitle,
+                    finite = true,
+                )
+            }
+            val floating = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottomInset + 16.dp)
+            if (usesLensLook()) {
+                LensFloatingButton(MetrolistIcons.Rounded.Shuffle, stringResource(Res.string.shuffle), shuffleDownloaded, floating)
+            } else {
+                ExtendedFloatingActionButton(
+                    onClick = shuffleDownloaded,
+                    icon = { Icon(MetrolistIcons.Rounded.Shuffle, contentDescription = null) },
+                    text = { Text(stringResource(Res.string.shuffle)) },
+                    modifier = floating.tvFloatingButton(),
+                )
+            }
         }
     }
 }
@@ -410,6 +425,30 @@ internal fun PodcastLibraryTabChips(
     }
 }
 
+/** A plain row on the page in the Lens look, and a card in the other one. */
+@Composable
+private fun PodcastRow(
+    onClick: () -> Unit,
+    actions: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val lens = usesLensLook()
+    val shape = RoundedCornerShape(if (lens) 12.dp else 18.dp)
+    Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (lens) 8.dp else 12.dp)
+                .focusOutline(shape)
+                .clip(shape)
+                .then(actions)
+                .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer),
+        shape = shape,
+        content = content,
+    )
+}
+
 @Composable
 private fun AutoPlaylistCard(
     type: String,
@@ -418,17 +457,7 @@ private fun AutoPlaylistCard(
     icon: ImageVector,
     onClick: () -> Unit,
 ) {
-    Card(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .focusOutline(RoundedCornerShape(18.dp))
-                .clip(RoundedCornerShape(18.dp))
-                .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        shape = RoundedCornerShape(18.dp),
-    ) {
+    PodcastRow(onClick) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -472,6 +501,10 @@ private fun AutoPlaylistCard(
 
 @Composable
 private fun SectionLabel(text: String) {
+    if (usesLensLook()) {
+        LensSectionHeading(text, Modifier.fillMaxWidth().padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 4.dp))
+        return
+    }
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
@@ -485,16 +518,7 @@ private fun PodcastShowRow(
     podcast: PodcastEntity,
     onClick: () -> Unit,
 ) {
-    Card(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .focusOutline(RoundedCornerShape(18.dp))
-                .clip(RoundedCornerShape(18.dp))
-                .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
+    PodcastRow(onClick) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AsyncImage(
                 model = podcast.thumbnailUrl,
@@ -528,16 +552,7 @@ private fun PodcastLibraryChannelRow(
     channel: ArtistItem,
     onClick: () -> Unit,
 ) {
-    Card(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .focusOutline(RoundedCornerShape(18.dp))
-                .clip(RoundedCornerShape(18.dp))
-                .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
+    PodcastRow(onClick) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AsyncImage(
                 model = channel.thumbnail,
@@ -568,6 +583,40 @@ private fun DownloadSortHeader(
     showSearch: Boolean,
     onSearchToggle: () -> Unit,
 ) {
+    if (usesLensLook()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SortSplitButton(
+                options = DownloadSort.entries,
+                selectedOption = sort,
+                optionLabel = {
+                    stringResource(
+                        when (it) {
+                            DownloadSort.CREATE_DATE -> Res.string.sort_by_create_date
+                            DownloadSort.NAME -> Res.string.sort_by_name
+                            DownloadSort.ARTIST -> Res.string.artist
+                        },
+                    )
+                },
+                onOptionSelected = onSortSelected,
+                direction = if (descending) SortDirection.DESCENDING else SortDirection.ASCENDING,
+                onDirectionChange = { onToggleDirection() },
+                modifier = Modifier.weight(1f),
+            )
+            Text("$count", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            if (showSearch) {
+                LensActionButton(
+                    icon = if (searchOpen) MetrolistIcons.Default.Close else MetrolistIcons.Default.Search,
+                    contentDescription = stringResource(if (searchOpen) Res.string.close else Res.string.search),
+                    onClick = onSearchToggle,
+                    modifier = Modifier.tvFocusHighlight(CircleShape),
+                )
+            }
+        }
+        return
+    }
     var expanded by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth().height(SplitButtonDefaults.MediumContainerHeight).padding(horizontal = 16.dp),
@@ -719,18 +768,7 @@ private fun PodcastLibraryEpisodeRow(
     onDownload: (() -> Unit)?,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Card(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .focusOutline(RoundedCornerShape(18.dp))
-                .clip(RoundedCornerShape(18.dp))
-                .tvRowActions()
-                .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        shape = RoundedCornerShape(18.dp),
-    ) {
+    PodcastRow(onClick, Modifier.tvRowActions()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(72.dp).clip(gridCellShape())) {
                 AsyncImage(
@@ -802,6 +840,10 @@ private fun PodcastLibraryEpisodeRow(
 
 @Composable
 private fun EmptyPodcastLibrary(text: String) {
+    if (usesLensLook()) {
+        LensEmptyMessage(MetrolistIcons.Outlined.Podcasts, text, Modifier.fillMaxWidth().padding(vertical = 48.dp))
+        return
+    }
     Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
         Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

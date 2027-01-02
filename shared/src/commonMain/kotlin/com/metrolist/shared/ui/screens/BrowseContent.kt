@@ -23,8 +23,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -64,7 +62,6 @@ import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.browse
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.nothing_to_show
-import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.BrowsePageData
 import com.metrolist.shared.model.EpisodeItem
@@ -78,6 +75,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GenreCard
 import com.metrolist.shared.ui.components.PageBarButton
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.SectionTitle
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
@@ -235,7 +233,7 @@ fun BrowseContent(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(error, color = MaterialTheme.colorScheme.error)
-                    Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+                    RetryButton(onClick = onRetry)
                 }
             }
 
@@ -489,7 +487,7 @@ fun BrowseContent(
                             item(key = "browse_error", span = { GridItemSpan(maxLineSpan) }) {
                                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(error, color = MaterialTheme.colorScheme.error)
-                                    Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+                                    RetryButton(onClick = onRetry)
                                 }
                             }
                         }
@@ -517,7 +515,7 @@ private fun LoadMore(
     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
         when {
             isLoadingMore -> ContainedLoadingIndicator()
-            error != null -> Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+            error != null -> RetryButton(onClick = onRetry)
         }
     }
 }

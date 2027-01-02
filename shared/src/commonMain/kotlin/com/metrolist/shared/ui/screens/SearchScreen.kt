@@ -89,7 +89,11 @@ import com.metrolist.shared.playback.fromPlaylist
 import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.DropdownMenu
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.LensSearchField
+import com.metrolist.shared.ui.design.lens.LensSearchFieldButton
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTvPageInset
 import com.metrolist.shared.ui.design.lens.usesLensLook
@@ -335,7 +339,36 @@ fun SearchBar(
     ) {
         val isWide = maxWidth > 480.dp
 
-        if (!isWide && !isTv) {
+        if (!isWide && !isTv && usesLensLook()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (isQuerySubmitted) PageBarButton(pageBackIcon(), backLabel, onBack)
+                LensSearchField(
+                    state = textFieldState,
+                    placeholder = placeholder,
+                    onSearch = { submitSearch(textFieldState.text.toString()) },
+                    modifier = Modifier.weight(1f),
+                    fieldModifier = Modifier.focusRequester(focusRequester),
+                    trailing =
+                        when {
+                            query.isNotEmpty() -> {
+                                { LensSearchFieldButton(MetrolistIcons.Default.Close, clearLabel, onClear) }
+                            }
+
+                            onMicrophoneClick != null -> {
+                                { LensSearchFieldButton(MetrolistIcons.Rounded.Mic, microphoneContentDescription, onMicrophoneClick) }
+                            }
+
+                            else -> {
+                                null
+                            }
+                        },
+                )
+            }
+        } else if (!isWide && !isTv) {
             val searchBarColors =
                 SearchBarDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

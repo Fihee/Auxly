@@ -67,6 +67,7 @@ import com.metrolist.shared.ui.components.collectionSectionStyle
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
+import com.metrolist.shared.ui.design.lens.LensCoverPage
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.menu.onSecondaryClick
@@ -227,7 +228,7 @@ fun AlbumContent(
         derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop }
     }
 
-    Box(modifier.fillMaxSize()) {
+    LensCoverPage(album.thumbnail, modifier.fillMaxSize()) {
         // The header row shows its own title, so the top bar hides the collapsed one beside it.
         // Null until the content is measured, so the first frame of a two-pane layout cannot show the collapsed title.
         var twoPane by remember { mutableStateOf<Boolean?>(null) }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -95,8 +94,10 @@ import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.PlaybackController
@@ -199,9 +200,7 @@ internal fun MobileAlbumScreen(
                 header =
                     if (loader.failed) {
                         {
-                            Button(onClick = loader::load, modifier = Modifier.padding(16.dp), shapes = ButtonDefaults.shapes()) {
-                                Text(stringResource(Res.string.retry))
-                            }
+                            RetryButton(onClick = loader::load, modifier = Modifier.padding(16.dp))
                         }
                     } else {
                         null
@@ -262,7 +261,7 @@ internal fun MobileAlbumScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selection.active) {
                             val key = occurrenceKey(song)
-                            Checkbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
+                            SelectionCheckbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
                         } else {
                             IconButton(
                                 modifier = Modifier.navigationPopupSource(),
@@ -323,9 +322,7 @@ internal fun MobileArtistScreen(
             verticalArrangement = Arrangement.Center,
         ) {
             Text(loadError ?: errorText)
-            Button(onClick = loader::load, modifier = Modifier.padding(top = 12.dp), shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.retry))
-            }
+            RetryButton(onClick = loader::load, modifier = Modifier.padding(top = 12.dp))
         }
         return
     }
@@ -942,7 +939,10 @@ internal fun MobilePlaylistScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selection.active) {
                             val occurrenceKey = displayedRows[index].second
-                            Checkbox(checked = selection.isSelected(occurrenceKey), onCheckedChange = { selection.toggle(occurrenceKey) })
+                            SelectionCheckbox(
+                                checked = selection.isSelected(occurrenceKey),
+                                onCheckedChange = { selection.toggle(occurrenceKey) },
+                            )
                         } else {
                             IconButton(
                                 modifier = Modifier.navigationPopupSource(),
@@ -1166,9 +1166,7 @@ private fun DetailLoadError(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(message)
-                Button(onClick = onRetry, modifier = Modifier.padding(top = 12.dp), shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.retry))
-                }
+                RetryButton(onClick = onRetry, modifier = Modifier.padding(top = 12.dp))
             }
         }
     }

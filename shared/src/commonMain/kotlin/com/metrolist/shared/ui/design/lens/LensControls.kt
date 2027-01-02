@@ -84,7 +84,7 @@ fun LensSectionHeading(
 private fun Modifier.tvControlFocus(solid: Boolean = true): Modifier =
     if (LocalIsTv.current) tvFocusHighlight(CircleShape, solid = solid) else this
 
-/** A quiet round action in the accent color. */
+/** A quiet round action. Only a [selected] one takes the accent color, as on Apple's glass. */
 @Composable
 fun LensActionButton(
     icon: ImageVector,
@@ -99,7 +99,7 @@ fun LensActionButton(
         modifier = modifier.minimumInteractiveComponentSize().size(36.dp).tvControlFocus(solid = !selected),
         shape = CircleShape,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription, iconModifier.size(20.dp))
@@ -130,7 +130,7 @@ fun LensPillButton(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription, Modifier.size(20.dp))
+            LensSwap(icon) { Icon(it, contentDescription, Modifier.size(20.dp)) }
             if (label != null) {
                 Text(
                     label,

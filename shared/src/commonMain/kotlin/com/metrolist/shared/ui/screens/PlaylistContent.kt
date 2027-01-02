@@ -83,12 +83,14 @@ import com.metrolist.shared.ui.components.ScrollableListBox
 import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.SongListItem
 import com.metrolist.shared.ui.components.collectionSectionStyle
+import com.metrolist.shared.ui.components.lensLibraryCoverUri
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.rememberSongTempos
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.components.totalDurationText
+import com.metrolist.shared.ui.design.lens.LensCoverPage
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
@@ -369,7 +371,7 @@ fun PlaylistContent(
         derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop }
     }
 
-    Box(modifier.fillMaxSize()) {
+    LensCoverPage(cover?.let { lensLibraryCoverUri(playlist?.id) } ?: headerPlaylist.coverUrl(artworkSongs), modifier.fillMaxSize()) {
         // The header row shows its own title, so the top bar hides the collapsed one beside it.
         // Null until the content is measured, so the first frame of a two-pane layout cannot show the collapsed title.
         var twoPane by remember { mutableStateOf<Boolean?>(null) }
@@ -1162,3 +1164,9 @@ private fun PlaylistSuggestionItemRow(
         )
     }
 }
+
+/** The picture that gives the page its colors: the playlist's own cover, or that of its first song. */
+fun PlaylistItem?.coverUrl(songs: List<SongItem>): String? =
+    this?.customThumbnail?.takeIf(String::isNotBlank)
+        ?: this?.thumbnail?.takeIf(String::isNotBlank)
+        ?: songs.firstNotNullOfOrNull { song -> song.thumbnail?.takeIf(String::isNotBlank) }

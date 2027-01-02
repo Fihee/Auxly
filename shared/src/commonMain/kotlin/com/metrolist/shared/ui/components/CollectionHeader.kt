@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +36,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.ui.design.lens.LensTvPageInset
+import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -223,12 +225,12 @@ fun PageBarButton(
     val lens = usesLensLook()
     IconButton(
         onClick = onClick,
-        modifier = modifier.then(if (lens) Modifier.size(44.dp) else Modifier).tvFocusHighlight(CircleShape),
+        modifier = modifier.then(if (lens) Modifier.size(44.dp).lensGlass(CircleShape) else Modifier).tvFocusHighlight(CircleShape),
         shapes = IconButtonDefaults.shapes(),
         colors =
             if (lens) {
                 IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                 )
             } else {

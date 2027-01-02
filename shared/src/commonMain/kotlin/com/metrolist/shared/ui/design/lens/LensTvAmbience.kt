@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -42,6 +43,9 @@ import kotlin.time.Duration.Companion.milliseconds
 @Stable
 class LensTvAmbience {
     var focusedArtwork by mutableStateOf<String?>(null)
+
+    /** The cover of the album, playlist or artist whose page is open. */
+    var pageArtwork by mutableStateOf<String?>(null)
 
     private var previous by mutableStateOf<ImageBitmap?>(null)
     private var current by mutableStateOf<ImageBitmap?>(null)
@@ -104,6 +108,16 @@ class LensTvAmbience {
 }
 
 val LocalLensTvAmbience = staticCompositionLocalOf<LensTvAmbience?> { null }
+
+/** Colors the television screen from the picture at [url] while a page about it is open. */
+@Composable
+internal fun LensTvPageArtwork(url: String?) {
+    val ambience = LocalLensTvAmbience.current ?: return
+    DisposableEffect(ambience, url) {
+        if (url != null) ambience.pageArtwork = url
+        onDispose { if (ambience.pageArtwork == url) ambience.pageArtwork = null }
+    }
+}
 
 /** How much of the page color covers the cover's colors. */
 internal fun ambienceShade(dark: Boolean): Float = if (dark) 0.6f else 0.74f
