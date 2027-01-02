@@ -143,8 +143,8 @@ internal fun LensHeroCard(
                     Brush.verticalGradient(
                         // Dark enough to hide the title that many playlist covers carry themselves.
                         0.4f to Color.Transparent,
-                        0.62f to Color.Black.copy(alpha = 0.88f),
-                        1f to Color.Black.copy(alpha = 0.95f),
+                        0.6f to Color.Black.copy(alpha = 0.95f),
+                        1f to Color.Black.copy(alpha = 0.97f),
                     )
                 onDrawBehind { drawRect(shade) }
             },

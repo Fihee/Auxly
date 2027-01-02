@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -21,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -53,17 +55,23 @@ internal fun LensMovingArt(
     val isMixing by remember { derivedStateOf { mix?.nextSong?.let { it.id != PlayerState.currentTrack?.id } == true } }
     // A blend of two songs shows both still covers.
     val url = PlayerState.animatedCoverUrl.takeIf { !isMixing }
+    var aspectRatio by remember(url) { mutableStateOf(1f) }
     var hasFrame by remember(url) { mutableStateOf(false) }
     val shown = animateFloatAsState(if (hasFrame) 1f else 0f, tween(FADE_MILLIS), label = "movingArt")
     CompositionLocalProvider(LocalMovingArtBehindPlayer provides { shown.value }) {
         if (url != null) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val paneWidth = maxWidth / (1f + lyricsFraction)
-                val artWidth = min(paneWidth, maxHeight * ART_WIDTH)
+                // Tall clips get a narrower and taller place, so that less of them is cut off.
+                val isTall = aspectRatio < 0.9f
+                val artWidth = min(paneWidth, maxHeight * if (isTall) TALL_ART_WIDTH else ART_WIDTH)
+                val artHeight = topInset + maxHeight * if (isTall) TALL_ART_HEIGHT else ART_HEIGHT
+                val clipWidth = maxOf(artWidth, artHeight * aspectRatio)
+                val clipHeight = clipWidth / aspectRatio
                 Box(
                     Modifier
                         .offset(x = (paneWidth - artWidth) / 2, y = -topInset)
-                        .requiredSize(artWidth, topInset + maxHeight * ART_HEIGHT)
+                        .requiredSize(artWidth, artHeight)
                         .graphicsLayer {
                             compositingStrategy = CompositingStrategy.Offscreen
                             alpha = shown.value
@@ -83,7 +91,14 @@ internal fun LensMovingArt(
                     AnimatedCover(
                         url = url,
                         active = PlayerState.isPlaying && !UiState.videoFullscreenObscuresPlayer && rememberNavigationMotion().enabled,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                // Faces are in the upper half of a clip, so what does not fit is cut off at its lower end.
+                                .wrapContentSize(Alignment.TopCenter, unbounded = true)
+                                .offset(y = -(clipHeight - artHeight) * CUT_ABOVE)
+                                .requiredSize(clipWidth, clipHeight),
+                        onAspectRatio = { aspectRatio = it },
                         onFrameAvailabilityChanged = { hasFrame = it },
                     )
                 }
@@ -96,6 +111,11 @@ internal fun LensMovingArt(
 // The art covers the height down to the title, and is a little wider than tall so that square art keeps most of itself.
 private const val ART_HEIGHT = 0.84f
 private const val ART_WIDTH = 1.2f
+private const val TALL_ART_HEIGHT = 0.94f
+private const val TALL_ART_WIDTH = 0.74f
+
+/** The share of what does not fit that is cut off at the upper end. */
+private const val CUT_ABOVE = 0.12f
 private const val FADE_MILLIS = 700
 
 private val SideFade =

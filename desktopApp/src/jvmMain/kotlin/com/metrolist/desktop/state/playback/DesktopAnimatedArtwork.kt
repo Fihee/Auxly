@@ -18,6 +18,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -99,40 +101,10 @@ internal class DesktopAnimatedArtwork(
             scope.launch {
                 val result =
                     withContext(Dispatchers.IO) {
-                        orderedSources.firstNotNullOfOrNull { source ->
-                            try {
-                                when (source) {
-                                    CanvasContentSource.SPOTIFY_CANVAS -> {
-                                        directCanvasProvider.getSpotifyCanvas(
-                                            title = song.title,
-                                            artist = artist,
-                                            album = song.album?.name,
-                                            duration = song.duration?.times(1_000),
-                                            primaryArtist = song.artists.firstOrNull()?.name,
-                                            videoId = song.id.takeUnless { song.isLocal || song.isUploaded },
-                                        )
-                                    }
-
-                                    CanvasContentSource.APPLE_MUSIC -> {
-                                        AppState.animatedArtworkService
-                                            .fetchAnimatedCover(
-                                                song.title,
-                                                artist,
-                                                song.album?.name,
-                                                song.artworkExplicitness,
-                                                includeTallVariant = false,
-                                            )?.url
-                                    }
-
-                                    CanvasContentSource.YOUTUBE_MUSIC_VIDEO -> {
-                                        null
-                                    }
-                                }
-                            } catch (error: CancellationException) {
-                                throw error
-                            } catch (_: Exception) {
-                                null
-                            }
+                        coroutineScope {
+                            // All sources are asked at once, so a slow one does not hold back the next.
+                            val lookups = orderedSources.map { source -> async { lookUp(source, song, artist) } }
+                            lookups.firstNotNullOfOrNull { it.await() }.also { lookups.forEach { it.cancel() } }
                         }
                     }
                 if (Settings.shared.showsAnimatedCovers && currentTrack?.id == songId) {
@@ -141,4 +113,43 @@ internal class DesktopAnimatedArtwork(
                 }
             }
     }
+
+    private suspend fun lookUp(
+        source: CanvasContentSource,
+        song: SongItem,
+        artist: String,
+    ): String? =
+        try {
+            when (source) {
+                CanvasContentSource.SPOTIFY_CANVAS -> {
+                    directCanvasProvider.getSpotifyCanvas(
+                        title = song.title,
+                        artist = artist,
+                        album = song.album?.name,
+                        duration = song.duration?.times(1_000),
+                        primaryArtist = song.artists.firstOrNull()?.name,
+                        videoId = song.id.takeUnless { song.isLocal || song.isUploaded },
+                    )
+                }
+
+                CanvasContentSource.APPLE_MUSIC -> {
+                    AppState.animatedArtworkService
+                        .fetchAnimatedCover(
+                            song.title,
+                            artist,
+                            song.album?.name,
+                            song.artworkExplicitness,
+                            includeTallVariant = false,
+                        )?.url
+                }
+
+                CanvasContentSource.YOUTUBE_MUSIC_VIDEO -> {
+                    null
+                }
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
+        }
 }

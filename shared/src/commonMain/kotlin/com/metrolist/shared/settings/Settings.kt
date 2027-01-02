@@ -317,6 +317,7 @@ import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.playback.SleepTimerDefaults
 import com.metrolist.shared.remoteapi.DEFAULT_REMOTE_API_PORT
 import com.metrolist.shared.update.ReleaseVersion
+import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.widget.WidgetKind
 import com.metrolist.shared.widget.WidgetLayout
 import com.metrolist.shared.widget.decodeWidgetLayouts
@@ -934,7 +935,12 @@ class Settings(
     }
 
     var preferWordSyncedLyrics by preference(PreferWordSyncedLyricsKey, true)
-    var canvasContentOrder by preference(CanvasContentOrderKey, "YOUTUBE_MUSIC_VIDEO,SPOTIFY_CANVAS,APPLE_MUSIC")
+
+    // The wide player on a computer shows moving art large. Apple's square clips are sharper there than tall ones made for phones.
+    var canvasContentOrder by preference(
+        CanvasContentOrderKey,
+        if (isDesktop) "YOUTUBE_MUSIC_VIDEO,APPLE_MUSIC,SPOTIFY_CANVAS" else "YOUTUBE_MUSIC_VIDEO,SPOTIFY_CANVAS,APPLE_MUSIC",
+    )
     var canvasEnabledSources by preference(CanvasEnabledSourcesKey, "")
     var lyricsShowTranslations by preference(false)
     var lyricsAiTranslationEnabled by preference(false)
@@ -1274,7 +1280,10 @@ class Settings(
 
     var enableAppleMusicArtistImages by preference(AppleMusicArtistImagesKey, false)
     var enableAppleMusicArtistVideos by preference(AppleMusicArtistVideosKey, enableAppleMusicArtistImages)
-    var animatedCoverResolution by preference(AnimatedCoverResolutionKey, AnimatedCoverResolution.MEDIUM_720)
+    var animatedCoverResolution by preference(
+        AnimatedCoverResolutionKey,
+        if (isDesktop) AnimatedCoverResolution.HIGH_1080 else AnimatedCoverResolution.MEDIUM_720,
+    )
     var appleMusicArtistVideoResolution by preference(AppleMusicArtistVideoResolutionKey, AnimatedCoverResolution.MEDIUM_720)
     var animatedCoverCacheJson by preference(AnimatedCoverCacheJsonKey, "{}")
     var appleMusicArtistCacheJson by preference(AppleMusicArtistCacheJsonKey, "{}")
