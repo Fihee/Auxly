@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [lyrics]
+        part: [player, lyrics, jam, mini]
     if: github.repository != 'MetrolistGroup/Metrolist'
     runs-on: windows-2025
     timeout-minutes: 40
@@ -84,7 +84,7 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: |
-          python -m pip install -q pillow numpy sounddevice ytmusicapi imageio-ffmpeg
+          python -m pip install -q pillow numpy sounddevice ytmusicapi imageio-ffmpeg cryptography
           python -c "import sounddevice; print(sounddevice.query_devices())"
           cd scripts/windows-feature-test
           mkdir -p "$RUNNER_TEMP/driver" && javac -d "$RUNNER_TEMP/driver" Driver.java

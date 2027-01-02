@@ -347,6 +347,51 @@ if PART == "lyrics":
         check(d["silent"] < 0.05, f"gaps {d}")
         return str(d)
 
+    @step("f08 phone as the karaoke mic")
+    def _():
+        import numpy as np
+        from phone import Phone
+        app.click("Phone mic", pick=lambda n: n.x < 1480 and n.y < 900)
+        time.sleep(3)
+        shot("phone-mic")
+        app.dump(None, 400)
+        app.click("Copy link")
+        time.sleep(1)
+        phone = Phone(app.call("clipboard"))
+        print("addresses", len(phone.addresses))
+        phone.connect()
+        time.sleep(2)
+        shot("phone-mic-connected")
+        named = app.find("Singing from", exact=False, wait=3)
+        app.click("Close", last=True, pick=lambda n: n.y > 100)
+        time.sleep(1)
+        shot("phone-mic-playing")
+        with_song = sound(3)
+        app.key("SPACE", 2)
+        quiet = sound(2)
+        phone.tone = True
+        time.sleep(1)
+        data, rate = record(6)
+        phone.tone = False
+        time.sleep(1)
+        after = sound(2)
+        app.key("SPACE", 2)
+        x = data[:, 0]
+        power = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+        f = np.fft.rfftfreq(len(x), 1 / rate)
+        share = float(power[(f > 950) & (f < 1050)].sum() / power.sum())
+        block = rate // 200
+        levels = np.sqrt(np.mean(np.square(x[: len(x) // block * block].reshape(-1, block)), axis=1))
+        gaps = float(np.mean(levels < np.median(levels) * 0.5))
+        phone.leave()
+        time.sleep(2)
+        shot("phone-mic-left")
+        heard = describe(data, rate)
+        print("    voice", heard, "share of the tone", round(share, 3), "blocks with gaps", round(gaps, 4))
+        check(named, "the window does not name the phone")
+        check(quiet["silent"] > 0.95 and heard["db"] > -50 and share > 0.9, f"quiet {quiet['db']}, tone {heard['db']} dB, share {share:.2f}")
+        return f"song {with_song['db']} dB, paused {quiet['db']} dB, voice {heard['db']} dB, {share:.0%} clean, gaps {gaps:.2%}, after {after['db']} dB"
+
     @step("f23 romanization and lyrics of a Korean song")
     def _():
         mic()
