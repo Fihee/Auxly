@@ -28,7 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -36,9 +35,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -156,7 +153,9 @@ import com.metrolist.shared.ui.design.lens.LensGlowSurface
 import com.metrolist.shared.ui.design.lens.LensIconTile
 import com.metrolist.shared.ui.design.lens.LensPill
 import com.metrolist.shared.ui.design.lens.LensRoundButton
+import com.metrolist.shared.ui.design.lens.LensTextField
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LensWaitingBar
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.setText
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -591,15 +590,13 @@ private fun JoinCard(
                         .clickable(role = Role.Button) { open(onJoin, onNoCamera) },
             )
         }
-        OutlinedTextField(
+        LensTextField(
             state = link,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
-            placeholder = { Text(stringResource(Res.string.jam_link_label)) },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            shape = RoundedCornerShape(14.dp),
-            trailingIcon = {
+            placeholder = stringResource(Res.string.jam_link_label),
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+            action = {
                 if (link.text.isNotBlank()) {
-                    LensPill(onClick = { onJoin(link.text.toString()) }, modifier = Modifier.padding(end = 8.dp), prominent = true) {
+                    LensPill(onClick = { onJoin(link.text.toString()) }, prominent = true) {
                         Text(stringResource(Res.string.jam_join))
                     }
                 }
@@ -721,7 +718,7 @@ private fun GuestWaiting(code: String) {
                 style = MaterialTheme.typography.titleMedium,
             )
             if (waiting) JamNote(stringResource(Res.string.jam_request_code, code))
-            LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+            LensWaitingBar()
         }
     }
 }

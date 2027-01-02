@@ -1,12 +1,6 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.metrolist.shared.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +14,7 @@ import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.jam_open
 import com.metrolist.shared.ui.design.lens.LensGlow
 import com.metrolist.shared.ui.design.lens.LensGlowDialog
+import com.metrolist.shared.ui.design.lens.LensPillButton
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
@@ -55,9 +50,7 @@ fun JamButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FilledTonalButton(onClick = onClick, modifier = modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-        Text(stringResource(Res.string.jam_open))
-    }
+    LensPillButton(stringResource(Res.string.jam_open), MetrolistIcons.Filled.Groups, onClick, modifier.fillMaxWidth())
 }
 
 @Composable

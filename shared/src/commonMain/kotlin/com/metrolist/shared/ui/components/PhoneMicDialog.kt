@@ -14,13 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,7 +83,9 @@ import com.metrolist.shared.ui.design.lens.LensGlow
 import com.metrolist.shared.ui.design.lens.LensGlowDialog
 import com.metrolist.shared.ui.design.lens.LensPill
 import com.metrolist.shared.ui.design.lens.LensRoundButton
+import com.metrolist.shared.ui.design.lens.LensTextField
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LensWaitingBar
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.setText
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
@@ -256,13 +255,7 @@ private fun PhoneMicMenu(
         }
     }
     val link = rememberTextFieldState()
-    OutlinedTextField(
-        state = link,
-        modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text(stringResource(Res.string.phone_mic_link_label)) },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        shape = RoundedCornerShape(14.dp),
-    )
+    LensTextField(link, stringResource(Res.string.phone_mic_link_label))
     if (link.text.isNotBlank()) {
         LensPill(onClick = {
             onSing(link.text.toString())
@@ -303,7 +296,7 @@ private fun PhoneMicSingerPage(state: PhoneMicState) {
     val speaker = state.connectedTo
     if (speaker == null) {
         PhoneMicNote(stringResource(Res.string.phone_mic_connecting))
-        LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+        LensWaitingBar()
         return
     }
     PhoneMicNote(stringResource(Res.string.phone_mic_connected, speaker))
