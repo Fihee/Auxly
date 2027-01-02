@@ -103,6 +103,7 @@ import com.metrolist.shared.ui.crash.CrashLogsScreen
 import com.metrolist.shared.ui.crash.CrashScreen
 import com.metrolist.shared.ui.crash.CrashTheme
 import com.metrolist.shared.ui.listentogether.listenTogetherPresentationMessages
+import com.metrolist.shared.ui.mobile.IosAppleMusicJamPage
 import com.metrolist.shared.ui.mobile.IosLoginScreen
 import com.metrolist.shared.ui.mobile.MobileApp
 import com.metrolist.shared.ui.mobile.exportIosPlaylist
@@ -133,6 +134,7 @@ import com.metrolist.shared.ui.theme.parseThemeSeedColor
 import com.metrolist.shared.ui.utils.FilteredSkiaImageDecoder
 import com.metrolist.shared.update.IosUpdateNotice
 import com.metrolist.shared.utils.ArtworkSizingInterceptor
+import com.metrolist.shared.utils.ChosenCoverInterceptor
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.formatHistoryMonth
 import com.metrolist.shared.utils.isCrashReportingAvailable
@@ -695,6 +697,7 @@ private fun MetrolistIOSContent() {
                     deviceConnectManager = deviceConnectManager,
                     jamScanner = { onCode, onUnavailable -> scanIosJamCode(presenter, onCode, onUnavailable) },
                     withMicrophone = ::withIosMicrophone,
+                    appleMusicJamPage = { url, onClose -> IosAppleMusicJamPage(url, onClose) },
                     playerServices = playerServices,
                     lyricsShareAction = { iosLyricsShareAction(it, presenter) },
                     lyricsFilePicker = { onPicked -> rememberIosLyricsFilePicker(presenter, onPicked) },
@@ -882,6 +885,7 @@ internal fun configureIosImageLoader() {
                 .Builder(context)
                 .components {
                     add(IosPlaylistCoverMapper())
+                    add(ChosenCoverInterceptor())
                     add(ArtworkSizingInterceptor { imageLoader })
                     add(FilteredSkiaImageDecoder.Factory())
                     add(

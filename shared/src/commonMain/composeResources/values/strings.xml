@@ -681,7 +681,7 @@
     <string name="disable_animated_artwork_on_mobile_data">Disable animated artwork on mobile data</string>
     <string name="disable_animated_artwork_on_mobile_data_desc">Show static artwork on mobile data, even when animations are cached</string>
     <!-- Translators: Supporting text beneath the enable animated covers option in the settings. -->
-    <string name="enable_animated_covers_desc">Show animated covers from Spotify and Apple Music when available. Uses more storage and mobile data.</string>
+    <string name="enable_animated_covers_desc">Show animated covers from Spotify and Apple Music when available. They stop in battery saver. Uses more storage and mobile data.</string>
     <!-- Translators: Label for the iTunes (Apple Music) artist artwork source; keep the brand name untranslated. -->
     <string name="settings_artist_source_itunes" translatable="false">Apple Music</string>
 
@@ -1214,6 +1214,9 @@
     <string name="progress_bar">Progress bar</string>
     <!-- Translators: Option or section label for artwork sources in the settings. -->
     <string name="artwork_sources">Artwork sources</string>
+    <string name="cover_art">Cover art</string>
+    <string name="cover_art_source">Cover art source</string>
+    <string name="cover_art_source_desc">Automatic keeps YouTube Music covers and replaces video pictures with the Apple Music cover. Songs without a match keep their YouTube cover.</string>
     <!-- Translators: Option or section label for immersive player in the settings. -->
     <string name="immersive_player">Immersive player</string>
     <!-- Translators: Supporting text beneath the immersive player option in the settings. -->
@@ -6220,7 +6223,7 @@
     <string name="settings_supported_links_overview">Choose which YouTube links open in Auxly</string>
     <string name="settings_equalizer_overview">Sound presets, frequency bands and profiles</string>
     <string name="settings_fonts_overview">Font selection and font imports</string>
-    <string name="settings_artwork_overview">Animated covers, artwork sources and video quality</string>
+    <string name="settings_artwork_overview">Cover art source, animated covers and video quality</string>
     <string name="settings_mini_player_overview">Layout, artwork and playback buttons</string>
     <string name="settings_lyrics_sources_overview">Enable lyric providers and set their priority</string>
     <string name="settings_lyrics_translation_overview">Translation languages, providers and models</string>
@@ -6512,7 +6515,31 @@
     <!-- Translators: A jam is a shared listening session where one device plays and friends nearby control the queue. -->
     <string name="jam_title">Jam</string>
     <string name="jam_open">Start or join a jam</string>
-    <string name="jam_description">One device plays the music. Friends on the same Wi-Fi join to add songs, pause and skip from their own devices.</string>
+    <string name="jam_together">We're together</string>
+    <string name="jam_together_description">Music plays on this device. Everyone on your Wi-Fi controls the queue from their own phone.</string>
+    <string name="jam_join_title">Join a jam</string>
+    <string name="jam_searching">Jams on this Wi-Fi appear here</string>
+    <string name="jam_your_jam">Your jam</string>
+    <string name="jam_playing_here">Music plays on this device</string>
+    <string name="jam_scan_title">Scan to join</string>
+    <string name="jam_scan_open">Friends on the same Wi-Fi join right away.</string>
+    <string name="jam_scan_ask">Friends on the same Wi-Fi join once you accept them.</string>
+    <string name="jam_person_here">In the jam</string>
+    <string name="jam_remove">Remove</string>
+    <!-- Screen reader label. %1$s is the name of a device. -->
+    <string name="jam_remove_device">Remove %1$s</string>
+    <string name="jam_settings">Jam settings</string>
+    <string name="jam_ask">Ask before someone joins</string>
+    <string name="jam_ask_description">When this is off, anyone on the same Wi-Fi can join your jam</string>
+    <string name="jam_guests_control">Everyone controls the queue</string>
+    <string name="jam_guests_control_description">When this is off, friends can only add songs to your jam</string>
+    <!-- %1$s is the name of the device that plays the music. -->
+    <string name="jam_playing_on">Music plays on %1$s</string>
+    <string name="jam_guest_help">Play any song and it joins the queue. You can also pause, skip, reorder and remove songs, unless the host turned that off.</string>
+    <string name="jam_guest_title">In a jam</string>
+    <string name="jam_waiting_for_host">Waiting for the host to let you in</string>
+    <string name="jam_error_refused">The host did not let you in.</string>
+    <string name="jam_error_removed">The host removed you from this jam.</string>
     <string name="jam_start">Start a jam</string>
     <string name="jam_scan">Scan code</string>
     <string name="jam_scan_hint">Point the camera at the code on the host's screen</string>
@@ -6520,13 +6547,8 @@
     <string name="jam_join">Join</string>
     <!-- Translators: Question shown after the user opens a jam link. -->
     <string name="jam_join_question">Join this jam? Music on this device pauses while you control the host's music.</string>
-    <string name="jam_share_hint">Friends on the same Wi-Fi join right away with this code. Anyone who finds the jam without it needs you to accept them.</string>
     <!-- Translators: Heading above the jams that other devices on this network are hosting. -->
-    <string name="jam_nearby">Jams on this Wi-Fi</string>
-    <!-- Translators: %1$s is the name of the device that hosts the jam. -->
-    <string name="jam_join_nearby">Ask to join %1$s</string>
-    <!-- Translators: %1$s is the name of the host's device. -->
-    <string name="jam_waiting">Waiting for %1$s to let you in</string>
+    <string name="jam_nearby_row">Jam on your Wi-Fi</string>
     <!-- Translators: %1$s is a number that both people can compare on their screens. -->
     <string name="jam_request_code">Code: %1$s</string>
     <!-- Translators: %1$s is the name of the device that asks to join. -->
@@ -6535,24 +6557,27 @@
     <string name="jam_decline">Decline</string>
     <string name="jam_code_description">QR code for joining this jam</string>
     <string name="jam_no_guests">Nobody has joined yet</string>
-    <!-- Translators: %1$s is a list of device names. -->
-    <string name="jam_guests">In the jam: %1$s</string>
     <string name="jam_copy_link">Copy link</string>
     <string name="jam_end">End jam</string>
     <string name="jam_leave">Leave jam</string>
-    <!-- Translators: %1$s is the name of the device that plays the music. -->
-    <string name="jam_connected">You control the music on %1$s. Songs you play are added to its queue.</string>
     <string name="jam_connecting">Connecting to the jam…</string>
-    <string name="jam_error_invalid_link">This is not a jam code.</string>
+    <string name="jam_error_unknown_code">This is not a jam code. On the other device, open Jam and press Start a jam. Then scan the code it shows, or copy its link.</string>
+    <string name="jam_error_update_needed">This jam comes from a newer version of the app. Update this device to join it.</string>
+    <!-- %1$s is the name of another music app, such as Apple Music. -->
+    <string name="jam_other_app">This is a jam from %1$s, so only %1$s can join it.</string>
+    <!-- %1$s is the name of another music app, such as Apple Music. -->
+    <string name="jam_open_other_app">Open in %1$s</string>
+    <string name="jam_error_not_reached">The other device could not be reached.</string>
+    <string name="jam_fix_same_wifi">Connect both devices to the same Wi-Fi, and keep this app open on both.</string>
+    <string name="jam_fix_hotspot">Work, school and guest Wi-Fi often keep devices apart. If that is yours, connect both devices to a phone's hotspot instead.</string>
+    <string name="jam_fix_permissions">On an iPhone or iPad, allow Local Network for this app in Settings. On Windows, allow this app through the firewall.</string>
     <string name="jam_error_no_network">Connect to Wi-Fi first. A jam works only between devices on the same network.</string>
     <string name="jam_error_start_failed">The jam could not start. Check your network and try again.</string>
     <string name="jam_error_room_active">Leave your Listen Together room before you start or join a jam.</string>
-    <string name="jam_error_unreachable">The host could not be reached. Check that both devices are on the same Wi-Fi.</string>
-    <string name="jam_error_declined">The host did not let you in. You can still join with the host's code.</string>
     <string name="jam_error_ended">This jam has ended.</string>
-    <string name="phone_mic">Phone mic</string>
-    <string name="phone_mic_title">Sing with a phone</string>
-    <string name="phone_mic_open">Use a phone as the microphone</string>
+    <string name="phone_mic">Karaoke mic</string>
+    <string name="phone_mic_title">Karaoke mic</string>
+    <string name="phone_mic_open">Use a phone as the karaoke mic</string>
     <string name="phone_mic_description">One device plays the song and your voice. A phone on the same Wi-Fi is the microphone. Both need this app.</string>
     <string name="phone_mic_be_speaker">Play on this device</string>
     <string name="phone_mic_be_microphone">Use this phone as the microphone</string>
@@ -6583,12 +6608,39 @@
     <string name="phone_mic_unmute">Unmute</string>
     <string name="phone_mic_stop">Stop microphone</string>
     <string name="phone_mic_error_permission">Allow the microphone in the system settings to sing with this phone.</string>
-    <string name="phone_mic_error_invalid_link">This is not a microphone code.</string>
+    <string name="phone_mic_error_invalid_link">This is not a karaoke mic code.</string>
     <string name="phone_mic_error_no_network">Connect to Wi-Fi first. Both devices must be on the same network.</string>
     <string name="phone_mic_error_no_microphone">The microphone could not start. Disconnect Bluetooth headsets and close other apps that record.</string>
     <string name="phone_mic_error_no_speaker">This device could not play your voice. Check its sound output and try again.</string>
     <string name="phone_mic_error_unreachable">The speaker could not be reached. Check that both devices are on the same Wi-Fi, then scan the code again.</string>
     <string name="phone_mic_error_busy">Another phone is already the microphone.</string>
     <string name="phone_mic_error_ended">The microphone was disconnected.</string>
+    <string name="apple_music_jam_title">Apple Music jam</string>
+    <string name="apple_music_jam_hint">Experimental. The host needs Apple Music open and should accept you right away. If you see “SharePlay Ended”, open the jam again. If that does not help, sign in to Apple Music first.</string>
+    <string name="apple_music_jam_reopen">Open jam again</string>
+    <string name="apple_music_jam_load_failed">Apple Music could not be opened. Check your internet connection and try again.</string>
+    <string name="spotify_jam_setting">Join Spotify Jams (experimental)</string>
+    <string name="spotify_jam_setting_description">Control a friend's Spotify Jam from this app. Spotify does not support this and could ban the account you use.</string>
+    <!-- %1$s is the name of another music app. -->
+    <string name="spotify_jam_found">This is a jam from %1$s.</string>
+    <string name="spotify_jam_join_here">Join here (experimental)</string>
+    <string name="spotify_jam_title">Spotify Jam</string>
+    <string name="spotify_jam_subtitle">Experimental. Music plays on the host's device.</string>
+    <string name="spotify_jam_warning">Spotify does not allow other apps to join its Jams, so it could ban the account you sign in with. Use only a spare account that you can afford to lose, never your main one.</string>
+    <string name="spotify_jam_warning_scope">You sign in on Spotify's own page. This app keeps the session in secure storage until you remove the account. The music plays on the host's device, not on this one.</string>
+    <string name="spotify_jam_warning_accept">I understand, sign in</string>
+    <!-- %1$s is the name of a Spotify account. -->
+    <string name="spotify_jam_account">Signed in as %1$s</string>
+    <string name="spotify_jam_account_question">Join with this account? If it is not your spare account, remove it and sign in again.</string>
+    <string name="spotify_jam_sign_out">Remove Spotify account</string>
+    <string name="spotify_jam_waiting">Nothing is playing in this jam yet.</string>
+    <string name="spotify_jam_search">Search Spotify for a song to add</string>
+    <string name="spotify_jam_no_results">No songs found.</string>
+    <string name="spotify_jam_added">Added</string>
+    <string name="spotify_jam_command_failed">Spotify did not accept that. The host may not let guests control the music.</string>
+    <string name="spotify_jam_error_link">This Spotify Jam link could not be read. Ask the host for a new one.</string>
+    <string name="spotify_jam_error_not_allowed">Spotify did not let this account into the jam.</string>
+    <string name="spotify_jam_error_sign_in">Spotify ended the sign-in. Sign in again to join.</string>
+    <string name="spotify_jam_error_unreachable">The Spotify Jam could not be reached. Check your internet connection and try again.</string>
     <string name="jam_error_camera">Auxly cannot use the camera. Allow it in the system settings, or paste the jam link.</string>
 </resources>

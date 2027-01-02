@@ -19,6 +19,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Scale
 import com.metrolist.shared.settings.PlayerThumbnailStyle
+import com.metrolist.shared.state.ChosenCovers
 import com.metrolist.shared.ui.components.PrefetchPlayerArtwork
 import com.metrolist.shared.ui.utils.configurePreparedArtwork
 import com.metrolist.shared.ui.utils.toImageBitmap
@@ -67,8 +68,9 @@ internal fun Flow<SongUiModel?>.withPlayerTrackArtwork(
     load: suspend (String) -> PlayerTrackArtwork,
 ): Flow<PlayerTrackPresentation> {
     var fallback: PlayerTrackArtwork? = initialArtwork
+    val songs = combine(this, ChosenCovers.revision) { song, _ -> song }
     val artwork =
-        map { it?.displayThumbnail }.distinctUntilChanged().mapLatest { url ->
+        songs.map { it?.displayThumbnail }.distinctUntilChanged().mapLatest { url ->
             if (url.isNullOrBlank()) {
                 PlayerTrackArtwork(url)
             } else {
@@ -81,7 +83,7 @@ internal fun Flow<SongUiModel?>.withPlayerTrackArtwork(
                 }
             }
         }
-    return combine(this, artwork.onStart { emit(PlayerTrackArtwork(fallback?.url)) }) { song, loaded ->
+    return combine(songs, artwork.onStart { emit(PlayerTrackArtwork(fallback?.url)) }) { song, loaded ->
         val replacement = loaded.takeIf { it.url == song?.displayThumbnail && (it.image != null || it.bitmap != null) }
         if (replacement != null || fallback?.url != song?.displayThumbnail) fallback = null
         val matchingArtwork =

@@ -35,9 +35,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
+import com.metrolist.desktop.spotifyimport.AppleMusicJamDialog
+import com.metrolist.desktop.spotifyimport.SpotifyLoginDialog
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.content.ArtistState
@@ -73,13 +76,16 @@ import com.metrolist.shared.generated.resources.listen_together_guest_choice_tit
 import com.metrolist.shared.generated.resources.listen_together_guest_queue
 import com.metrolist.shared.generated.resources.listen_together_guest_solo
 import com.metrolist.shared.playback.ffmpeg.LinuxAudioOutput
+import com.metrolist.shared.spotifyjam.SpotifyJamManager
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.AppleMusicJamHost
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.JamDialogHost
 import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.PhoneMicDialogHost
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.SendspinPairingHost
+import com.metrolist.shared.ui.components.SpotifyJamHost
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -98,6 +104,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
+
+private val spotifyJams by lazy { SpotifyJamManager() }
 
 @Composable
 fun AppContentHost(
@@ -146,6 +154,15 @@ fun AppContentHost(
         onRejectPairing = DesktopDeviceConnect.manager::rejectPairing,
     )
     JamDialogHost(DesktopDeviceConnect.manager, platformContext = Unit)
+    SpotifyJamHost(spotifyJams) { onSessionCookie, onDismiss ->
+        SpotifyLoginDialog(
+            isAuthenticating = false,
+            authenticationFailed = false,
+            onDismissRequest = onDismiss,
+            onSessionCookie = onSessionCookie,
+        )
+    }
+    AppleMusicJamHost { url, onClose -> AppleMusicJamDialog(url, onClose) }
     PhoneMicDialogHost()
     var pendingPlaybackRequest by remember { mutableStateOf<ListenTogetherPlaybackRequest?>(null) }
     val scope = rememberCoroutineScope()
@@ -233,7 +250,9 @@ fun AppContentHost(
 
                 Screen.Library, Screen.Statistics, Screen.ListenTogether -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxSize()) {
+                        // The Jam page colors its whole background and limits its own content.
+                        val maxWidth = if (destination == Screen.ListenTogether) Dp.Unspecified else ContentMaxWidth
+                        Box(Modifier.widthIn(max = maxWidth).fillMaxSize()) {
                             when (destination) {
                                 Screen.Library -> {
                                     LibraryScreen(

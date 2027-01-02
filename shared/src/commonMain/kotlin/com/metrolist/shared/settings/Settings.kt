@@ -84,6 +84,8 @@ import com.metrolist.shared.constants.CastEnabledKey
 import com.metrolist.shared.constants.CastVolumeStepKey
 import com.metrolist.shared.constants.ClassicRecommendationsKey
 import com.metrolist.shared.constants.CollectionCoversKey
+import com.metrolist.shared.constants.CoverArtCacheJsonKey
+import com.metrolist.shared.constants.CoverArtSourceKey
 import com.metrolist.shared.constants.DatabaseLikesRecoveryVersionKey
 import com.metrolist.shared.constants.DefaultOpenTabKey
 import com.metrolist.shared.constants.DelegatedSessionDataSyncIdKey
@@ -425,6 +427,9 @@ class Settings(
     var accountThumbnail by preference("")
     var spotifySession by preference("")
 
+    /** Kept apart from [spotifySession], because Jams should use a spare account. */
+    var spotifyJamSession by preference("")
+
     private var storedAppLanguage by preference(AppLanguageKey, "SYSTEM")
     var appLanguage: String
         get() = canonicalAppLanguageTag(storedAppLanguage)
@@ -608,6 +613,9 @@ class Settings(
     /** What the operating system asks for. Each platform host keeps this current while the app runs. */
     var systemAccessibility by mutableStateOf(SystemAccessibility())
 
+    /** Battery saver or low power mode. Each phone host keeps this current while the app runs. */
+    var systemPowerSaving by mutableStateOf(false)
+
     val contrastLevel: Float
         get() = if (highContrast) 1f else systemAccessibility.contrast
 
@@ -700,12 +708,12 @@ class Settings(
 
     var hasCanvasToggle = false
 
-    /** [enableAnimatedCovers], unless motion is reduced. */
+    /** [enableAnimatedCovers], unless motion is reduced or the device saves power. */
     val showsAnimatedCovers: Boolean
-        get() = enableAnimatedCovers && !reducesMotion
+        get() = enableAnimatedCovers && !reducesMotion && !systemPowerSaving
 
     val isCanvasEnabled: Boolean
-        get() = !reducesMotion && if (hasCanvasToggle) playerCanvasEnabled else enableAnimatedCovers
+        get() = !reducesMotion && !systemPowerSaving && if (hasCanvasToggle) playerCanvasEnabled else enableAnimatedCovers
 
     private var hiddenCanvasSongIdsJson by preference(HiddenCanvasSongIdsJsonKey, "[]")
 
@@ -1117,7 +1125,19 @@ class Settings(
     var pendingScrobblesJson by preference("[]")
     var corruptPendingScrobblesJson by preference("")
     var systemInDarkTheme by preference(false)
-    var listenTogetherEnabled by preference(ListenTogetherEnabledKey, true)
+
+    /**
+     * Whether this build offers Listen Together. While it does not, nothing shows it and nothing
+     * contacts its server, and people keep the choice they saved.
+     */
+    var listenTogetherAvailable by mutableStateOf(false)
+        internal set
+    private var listenTogetherChosen by preference(ListenTogetherEnabledKey, true)
+    var listenTogetherEnabled: Boolean
+        get() = listenTogetherAvailable && listenTogetherChosen
+        set(value) {
+            listenTogetherChosen = value
+        }
     var listenTogetherDesktopSession by preference("")
     var listenTogetherUsername by preference("")
     var listenTogetherServerUrl by preference(DEFAULT_LISTEN_TOGETHER_SERVER_URL)
@@ -1127,6 +1147,10 @@ class Settings(
     var listenTogetherAutoApproveSongSuggestions by preference(false)
     var listenTogetherSyncHostVolume by preference(true)
     var listenTogetherBlockedUsers by preference("")
+
+    var jamAskBeforeJoining by preference(false)
+    var jamGuestsControlQueue by preference(true)
+    var spotifyJamEnabled by preference(false)
 
     var deviceConnectEnabled by preference(false)
     var deviceConnectDeviceId by preference("")
@@ -1178,8 +1202,11 @@ class Settings(
 
     var playbackClientHealthJson by blobPreference(PlaybackClientHealthJsonKey)
 
-    var enableAnimatedCovers by preference(false)
-    var disableAnimatedArtworkOnMobileData by preference(DisableAnimatedArtworkOnMobileDataKey, false)
+    var coverArtSource by preference(CoverArtSourceKey, CoverArtSource.AUTOMATIC)
+    var coverArtCacheJson by blobPreference(CoverArtCacheJsonKey)
+
+    var enableAnimatedCovers by preference(true)
+    var disableAnimatedArtworkOnMobileData by preference(DisableAnimatedArtworkOnMobileDataKey, true)
 
     fun isAnimatedArtworkAllowedOnNetwork(network: PlaybackNetworkState = PlaybackNetworkStateStore.current): Boolean =
         !disableAnimatedArtworkOnMobileData || !network.isCellular
@@ -1858,6 +1885,7 @@ class Settings(
                     SendspinCredentialsKey,
                     RemoteApiClientsKey,
                     "spotifySession",
+                    "spotifyJamSession",
                     LyricsOpenRouterOAuthSessionKey,
                     DiscordPendingAuthSessionKey,
                 )

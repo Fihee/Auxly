@@ -8,6 +8,7 @@ package com.metrolist.shared.deviceconnect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.ktor.http.Url
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.concurrent.Volatile
@@ -18,11 +19,15 @@ enum class JamRole { NONE, HOST, GUEST }
 
 enum class JamError {
     INVALID_LINK,
+
+    /** A newer version of the app made the link. */
+    UPDATE_NEEDED,
     NO_NETWORK,
     START_FAILED,
     ROOM_ACTIVE,
     UNREACHABLE,
     DECLINED,
+    REMOVED,
     ENDED,
 }
 
@@ -34,9 +39,9 @@ data class JamState(
     /** Whether a guest currently controls the host. */
     val connected: Boolean = false,
     val error: JamError? = null,
-    /** Devices that found this jam nearby and wait for the host to let them in. */
+    /** Devices that wait for the host to let them in. Empty unless the host chose to be asked. */
     val requests: List<JamRequest> = emptyList(),
-    /** The host this guest is waiting for, or null when it is not waiting to be let in. */
+    /** The host this guest asked to be let in by, blank when its name is unknown, or null when it is not asking. */
     val waitingFor: String? = null,
     /** Matches [JamRequest.code] on the host, so that people can tell who is asking. */
     val code: String = "",
@@ -59,33 +64,51 @@ data class NearbyJam(
 
 fun isJamLink(value: String): Boolean = value.trim().startsWith(JAM_LINK_PREFIX, ignoreCase = true)
 
-/** Everything a guest needs to reach and authenticate one jam. [secret] lives only as long as the jam. */
+/**
+ * Everything a guest needs to reach and authenticate one jam. [secret] lives only as long as the jam. It is empty when the
+ * host wants to be asked first, and then the guest asks like someone who found the jam nearby.
+ */
 internal class JamInvite(
     val hostId: String,
     val port: Int,
     val addresses: List<String>,
     val secret: ByteArray,
 ) {
+    val needsApproval: Boolean get() = secret.isEmpty()
+
     @OptIn(ExperimentalEncodingApi::class)
     fun toLink(): String {
+        val version = if (needsApproval) JAM_REQUEST_VERSION else JAM_INVITE_VERSION
         val bytes =
-            byteArrayOf(JAM_INVITE_VERSION, (port shr 8).toByte(), port.toByte(), addresses.size.toByte()) +
+            byteArrayOf(version, (port shr 8).toByte(), port.toByte(), addresses.size.toByte()) +
                 addresses.flatMap { address -> address.split('.').map { it.toInt().toByte() } } +
                 secret + hostId.encodeToByteArray()
         return JAM_LINK_PREFIX + jamBase64.encode(bytes)
     }
 
     companion object {
+        /** Finds the link in [text], because people often copy the whole message around it. */
         @OptIn(ExperimentalEncodingApi::class)
+        private fun payload(text: String): ByteArray? {
+            val code = jamLinkPattern.find(text)?.groupValues?.get(1) ?: return null
+            return runCatching { jamBase64.decode(code) }.getOrNull()
+        }
+
+        fun isFromNewerVersion(text: String): Boolean = (payload(text)?.firstOrNull() ?: return false) > JAM_REQUEST_VERSION
+
         fun parse(link: String): JamInvite? {
-            if (!isJamLink(link)) return null
-            val bytes =
-                runCatching { jamBase64.decode(link.trim().substring(JAM_LINK_PREFIX.length)) }.getOrNull() ?: return null
-            if (bytes.size < JAM_HEADER_BYTES || bytes[0] != JAM_INVITE_VERSION) return null
+            val bytes = payload(link) ?: return null
+            if (bytes.size < JAM_HEADER_BYTES) return null
+            val secretBytes =
+                when (bytes[0]) {
+                    JAM_INVITE_VERSION -> JAM_SECRET_BYTES
+                    JAM_REQUEST_VERSION -> 0
+                    else -> return null
+                }
             val port = (bytes[1].toInt() and 0xff shl 8) or (bytes[2].toInt() and 0xff)
             val addressCount = bytes[3].toInt()
             val secretStart = JAM_HEADER_BYTES + addressCount * 4
-            val idStart = secretStart + JAM_SECRET_BYTES
+            val idStart = secretStart + secretBytes
             if (port == 0 || addressCount !in 1..MAX_JAM_ADDRESSES || bytes.size <= idStart) return null
             val addresses =
                 List(addressCount) { index ->
@@ -103,12 +126,14 @@ internal class JamInvite(
 internal class JamVisit(
     val invite: JamInvite,
 ) {
-    val ended = MutableStateFlow(false)
+    /** Why the host ended this stay, or null while it lasts. */
+    val ended = MutableStateFlow<JamError?>(null)
 }
 
 /** One attempt to be let into a jam without its code. */
 internal class JamKnock(
     val jam: NearbyJam,
+    val addresses: List<String> = listOf(jam.host),
 ) {
     val invite = CompletableDeferred<JamInvite?>()
 
@@ -118,6 +143,25 @@ internal class JamKnock(
     fun refuse(reason: JamError) {
         if (!invite.isCompleted) error = reason
         val _ = invite.complete(null)
+    }
+}
+
+/** A music app whose own jams only that app can join. */
+internal enum class OtherJamApp(
+    private vararg val domains: String,
+) {
+    APPLE_MUSIC("apple.com", "apple.co"),
+    SPOTIFY("spotify.com", "spotify.link"),
+    ;
+
+    companion object {
+        /** The app that [link] belongs to, and the web link that opens it there. */
+        fun of(link: String): Pair<OtherJamApp, String>? {
+            val url = Regex("https://[^\\s]+", RegexOption.IGNORE_CASE).find(link)?.value ?: return null
+            val host = runCatching { Url(url).host.lowercase() }.getOrNull() ?: return null
+            val app = entries.firstOrNull { app -> app.domains.any { host == it || host.endsWith(".$it") } } ?: return null
+            return app to url
+        }
     }
 }
 
@@ -203,6 +247,44 @@ internal fun jamGuestCommand(command: DcPlaybackCommand): DcPlaybackCommand? =
             )
         }
 
+        DcPlaybackAction.REMOVE -> {
+            DcPlaybackCommand(
+                command.action,
+                index = command.index,
+                indices = command.indices,
+                advanceCurrentToSuccessor = command.advanceCurrentToSuccessor,
+                successorIndex = command.successorIndex,
+                expectedTrackRevision = command.expectedTrackRevision,
+            )
+        }
+
+        DcPlaybackAction.MOVE -> {
+            DcPlaybackCommand(command.action, index = command.index, toIndex = command.toIndex)
+        }
+
+        DcPlaybackAction.REORDER -> {
+            DcPlaybackCommand(command.action, order = command.order)
+        }
+
+        // Undoes a removal.
+        DcPlaybackAction.RESTORE_QUEUE -> {
+            DcPlaybackCommand(
+                command.action,
+                queue = command.queue,
+                indices = command.indices,
+                startPlaying = command.startPlaying,
+                preserveCurrentTrack = command.preserveCurrentTrack,
+            )
+        }
+
+        DcPlaybackAction.SHUFFLE -> {
+            DcPlaybackCommand(command.action, enabled = command.enabled)
+        }
+
+        DcPlaybackAction.REPEAT -> {
+            DcPlaybackCommand(command.action, repeatMode = command.repeatMode)
+        }
+
         DcPlaybackAction.REPLACE_QUEUE -> {
             command.songs.getOrNull(command.index)?.let { DcPlaybackCommand(DcPlaybackAction.ADD, songs = listOf(it)) }
         }
@@ -216,7 +298,9 @@ internal const val JAM_SECRET_BYTES = 16
 internal const val PROOF_JAM_JOIN = "jam-join"
 internal const val PROOF_JAM_ACCEPT = "jam-accept"
 private const val JAM_LINK_PREFIX = "metrolist://jam/"
+private val jamLinkPattern = Regex(JAM_LINK_PREFIX + "([A-Za-z0-9_-]+)", RegexOption.IGNORE_CASE)
 private const val JAM_INVITE_VERSION: Byte = 1
+private const val JAM_REQUEST_VERSION: Byte = 2
 private const val JAM_HEADER_BYTES = 4
 private const val MAX_JAM_ADDRESSES = 4
 

@@ -158,7 +158,6 @@ import com.metrolist.shared.generated.resources.lastfm_session_expired_descripti
 import com.metrolist.shared.generated.resources.lastfm_session_expired_title
 import com.metrolist.shared.generated.resources.library
 import com.metrolist.shared.generated.resources.liked_songs
-import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.logo
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
@@ -225,6 +224,8 @@ import com.metrolist.shared.ui.TokenLoginScreen
 import com.metrolist.shared.ui.YouTubeSyncSnackbar
 import com.metrolist.shared.ui.components.AccountPopupDialog
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.AppleMusicJamHost
+import com.metrolist.shared.ui.components.AppleMusicJamPage
 import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.BottomSheetState
 import com.metrolist.shared.ui.components.COLLAPSED_ANCHOR
@@ -415,6 +416,7 @@ fun MobileApp(
     formatHistoryMonth: (Long) -> String,
     deviceConnectManager: DeviceConnectManager? = null,
     jamScanner: JamScanner? = null,
+    appleMusicJamPage: AppleMusicJamPage,
     withMicrophone: PermissionAccess = { action, _ -> action() },
     oauthCallbackUrls: Flow<String> = emptyFlow(),
     initialSettingsPage: SettingsPageId? = null,
@@ -712,7 +714,7 @@ fun MobileApp(
     }
 
     fun open(route: MobileRoute) {
-        if (route is MobileRoute.ListenTogether && !usesLensLook && !Settings.shared.listenTogetherEnabled) return
+        if (route is MobileRoute.ListenTogether && route.initialRoomCode != null && !Settings.shared.listenTogetherEnabled) return
         setPlayerVisible(false)
         cancelVideoLookup()
         containers.pendingPopup = null
@@ -996,6 +998,7 @@ fun MobileApp(
             DeviceConnectPairingHost(deviceState, manager::approvePairing, manager::rejectPairing)
             JamDialogHost(manager, platformContext = Unit, scan = jamScanner)
         }
+        AppleMusicJamHost(appleMusicJamPage)
         PhoneMicDialogHost(scan = jamScanner, withMicrophone = withMicrophone)
         NavigationContentProvider(
             LocalNavigationContainerState provides containers,
@@ -1024,11 +1027,11 @@ fun MobileApp(
                         )
                     }
                 }
-                if (Settings.shared.listenTogetherEnabled && !usesLensLook) {
+                if (!usesLensLook) {
                     IconButton(onClick = { open(MobileRoute.ListenTogether()) }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             MetrolistIcons.Outlined.Group,
-                            contentDescription = stringResource(Res.string.listen_together),
+                            contentDescription = stringResource(Res.string.jam_title),
                             modifier = Modifier.size(24.dp),
                         )
                     }

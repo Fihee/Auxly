@@ -488,7 +488,7 @@ private fun resolveYouTubeUrl(url: String): String =
     }
 
 @OptIn(ExperimentalForeignApi::class)
-private class IosLoginDelegate :
+internal class IosLoginDelegate :
     NSObject(),
     WKNavigationDelegateProtocol,
     WKUIDelegateProtocol {

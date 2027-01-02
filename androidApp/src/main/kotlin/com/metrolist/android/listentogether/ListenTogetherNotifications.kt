@@ -41,12 +41,16 @@ internal class ListenTogetherNotifications(
     private var posted = emptyMap<String, ListenTogetherApprovalNotification>()
 
     init {
-        notifications.createNotificationChannel(
-            NotificationChannelCompat
-                .Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH)
-                .setName(application.getString(R.string.listen_together))
-                .build(),
-        )
+        if (Settings.shared.listenTogetherAvailable) {
+            notifications.createNotificationChannel(
+                NotificationChannelCompat
+                    .Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH)
+                    .setName(application.getString(R.string.listen_together))
+                    .build(),
+            )
+        } else {
+            notifications.deleteNotificationChannel(CHANNEL_ID)
+        }
         notifications.activeNotifications.filter { it.tag?.startsWith("metrolist-approval://") == true }.forEach {
             notifications.cancel(it.tag, it.id)
         }

@@ -80,6 +80,7 @@ private val secretKeys =
         "innerTubeAuthUser",
         "lastFmSession",
         "spotifySession",
+        "spotifyJamSession",
         "listenBrainzToken",
         SonosphereTokenKey,
         TealAppPasswordKey,
@@ -296,6 +297,7 @@ internal class DesktopFileSettings(
                 setOf(
                     "likedSongsJson",
                     "animatedCoverCacheJson",
+                    "coverArtCacheJson",
                     "musicVideoCacheJson",
                     "appleMusicArtistCacheJson",
                 )

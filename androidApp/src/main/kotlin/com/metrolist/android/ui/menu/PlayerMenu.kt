@@ -74,7 +74,7 @@ import com.metrolist.shared.generated.resources.could_not_queue_download
 import com.metrolist.shared.generated.resources.disliked_song
 import com.metrolist.shared.generated.resources.download_not_found
 import com.metrolist.shared.generated.resources.equalizer
-import com.metrolist.shared.generated.resources.listen_together
+import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.music_video_quality_auto
 import com.metrolist.shared.generated.resources.music_video_quality_resolution
 import com.metrolist.shared.generated.resources.music_video_resolution
@@ -538,22 +538,20 @@ fun PlayerMenu(
                                 )
                             }
 
-                            if (Settings.shared.listenTogetherEnabled) {
-                                item {
-                                    PlayerMenuActionGroup(
-                                        actions =
-                                            listOf(
-                                                PlayerMenuAction(
-                                                    icon = MetrolistIcons.Default.Groups,
-                                                    title = stringResource(Res.string.listen_together),
-                                                    onClick = {
-                                                        onDismiss()
-                                                        onNavigateToListenTogether()
-                                                    },
-                                                ),
+                            item {
+                                PlayerMenuActionGroup(
+                                    actions =
+                                        listOf(
+                                            PlayerMenuAction(
+                                                icon = MetrolistIcons.Outlined.Group,
+                                                title = stringResource(Res.string.jam_title),
+                                                onClick = {
+                                                    onDismiss()
+                                                    onNavigateToListenTogether()
+                                                },
                                             ),
-                                    )
-                                }
+                                        ),
+                                )
                             }
 
                             item {

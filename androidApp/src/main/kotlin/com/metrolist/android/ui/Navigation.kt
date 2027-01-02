@@ -45,7 +45,6 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.jam_title
-import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
 import com.metrolist.shared.generated.resources.new_label
@@ -96,7 +95,7 @@ val Screen.labelRes: StringResource?
             Screen.Settings -> Res.string.settings
             Screen.History -> Res.string.menu_history
             Screen.Statistics -> Res.string.statistics
-            Screen.ListenTogether -> Res.string.listen_together
+            Screen.ListenTogether -> Res.string.jam_title
             NewMusicScreen -> Res.string.new_label
             else -> null
         }
@@ -172,8 +171,7 @@ fun MetrolistNavigationScaffold(
             .takeIf { it in screens } ?: screens.first()
     val items =
         screens.mapNotNull { screen ->
-            val labelRes = if (screen == Screen.ListenTogether && !useDesktopUi) Res.string.jam_title else screen.labelRes
-            val label = labelRes?.let { stringResource(it) } ?: return@mapNotNull null
+            val label = screen.labelRes?.let { stringResource(it) } ?: return@mapNotNull null
             val icon = screen.icon ?: screen.iconFilled ?: return@mapNotNull null
             AdaptiveNavigationItem(
                 key = screen,
