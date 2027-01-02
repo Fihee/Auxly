@@ -85,9 +85,8 @@ import com.metrolist.shared.ui.components.isDark
 import com.metrolist.shared.ui.components.miniPlayerContainerColor
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
-import com.metrolist.shared.ui.design.lens.lensGlassBorder
+import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.lensGlassColor
-import com.metrolist.shared.ui.design.lens.lensGlassElevation
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
@@ -99,8 +98,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 val ExpressiveMiniPlayerHeight = 64.dp
-private val LensMiniPlayerHeight = 54.dp
-private val LensMiniPlayerArtworkShape = RoundedCornerShape(10.dp)
+private val LensMiniPlayerHeight = 48.dp
+private val LensMiniPlayerArtworkShape = RoundedCornerShape(7.dp)
 private val ExpressiveMiniPlayerRingedArtworkSize = 38.dp
 private val ExpressiveMiniPlayerProgressRingSize = 54.dp
 
@@ -230,10 +229,10 @@ fun ExpressiveMiniPlayer(
         cornerRadius = playerHeight / 2,
         expressive = !lens,
         color = containerColor,
-        elevation = if (lens) lensGlassElevation() else 3.dp,
-        border = if (lens) lensGlassBorder() else null,
+        elevation = if (lens) 0.dp else 3.dp,
+        glass = lens,
     ) {
-        Box(Modifier.fillMaxWidth().height(playerHeight)) {
+        Box(Modifier.fillMaxWidth().height(playerHeight).then(if (lens) Modifier.lensGlass(CircleShape) else Modifier)) {
             MiniPlayerBackgroundImage(
                 background = background,
                 artworkUrl = song.previewThumbnailUrl,
@@ -249,12 +248,12 @@ fun ExpressiveMiniPlayer(
                 val artworkSize =
                     when {
                         showProgress -> ExpressiveMiniPlayerRingedArtworkSize
-                        lens -> 40.dp
+                        lens -> 32.dp
                         else -> 44.dp
                     }
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(if (lens) 36.dp else 44.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,

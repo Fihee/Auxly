@@ -97,6 +97,12 @@ The settings preview draws the platform's own renderer. `SharedSettingsHost.mini
 
 "Blur content behind the player" is separate from the Blurred artwork background, which blurs the cover. `contentBackdropSource` records the app content into a graphics layer, and the player sheet draws that layer again with a blur under a 75 percent tint. The sheet turns opaque in the first fifth of its expansion. The player must stay outside the recorded content, or it would draw itself.
 
+## Lens glass
+
+`Modifier.lensGlass` draws the floating parts of the Lens look. Its backdrop comes from `LocalLensBackdrop`. A live backdrop records the page once per changed frame in `LensBackdropSource`, which `AdaptiveNavigationScaffold` puts around its content, and each piece of glass draws only its own part of that recording through `LensRefraction`: a blur, then a shader that bends the rim and brings the colors out. Android 12 and 12L have no runtime shaders and get the blur alone. Glass redraws when the page below it redraws, and never on its own.
+
+Glass inside the recorded page, in a dialog, in Battery Saver, with Reduce Transparency or on a device that cannot blur live content uses a still backdrop instead: the playing cover reduced to 16 by 16 pixels, softened once and stretched, which needs no blur while drawing. High contrast and Disable blur give a solid fill. `LensArt` loads those colors, and `Modifier.lensArtBackground` paints a page with them.
+
 The live blur needs API 32. API 31 has RenderEffect but does not redraw a layer that is drawn in two places when only its children change, so the blur would freeze while a list scrolls. Battery Saver on Android and Reduce Transparency on iOS pause it, and the player is then opaque. Video that plays in a `SurfaceView` behind the player cannot be captured.
 
 ## Desktop artwork blur
