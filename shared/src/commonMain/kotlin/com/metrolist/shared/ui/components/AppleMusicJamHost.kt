@@ -34,8 +34,9 @@ import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.ui.design.lens.LensGlow
 import com.metrolist.shared.ui.design.lens.LensGlowSurface
 import com.metrolist.shared.ui.design.lens.LensPill
-import com.metrolist.shared.ui.design.lens.LensRoundButton
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LensTopButton
+import com.metrolist.shared.ui.design.lens.LensTopButtons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
@@ -68,7 +69,7 @@ fun AppleMusicJamFrame(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LensRoundButton(MetrolistIcons.Filled.Close, stringResource(Res.string.close), onClose)
+                    LensTopButtons { LensTopButton(MetrolistIcons.Filled.Close, stringResource(Res.string.close), onClose) }
                     LensPill(onClick = onReopen) { Text(stringResource(Res.string.apple_music_jam_reopen)) }
                 }
                 LensTitle(stringResource(Res.string.apple_music_jam_title))

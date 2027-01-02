@@ -38,7 +38,6 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.ui.components.controls.LensSpinner
 import com.metrolist.shared.ui.components.sliders.rememberWavePhase
-import com.metrolist.shared.ui.design.lens.LensSpinner
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
@@ -60,7 +59,7 @@ fun ContainedLoadingIndicator(
 ) {
     if (usesLensLook()) {
         LensSpinner(
-            modifier.size(40.dp).semantics {
+            modifier.semantics {
                 contentDescription = label
                 liveRegion = LiveRegionMode.Polite
             },
