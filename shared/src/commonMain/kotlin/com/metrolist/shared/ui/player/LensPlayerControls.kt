@@ -276,7 +276,10 @@ internal fun LensMenuButton(
     )
 }
 
-/** Buttons that cannot work on this device are left out by passing null. */
+/**
+ * Buttons that cannot work on this device are left out by passing null. Tablets hold the buttons for listening with others
+ * and the ones for this song at opposite corners.
+ */
 @Composable
 internal fun LensBottomRow(
     isLyricsVisible: Boolean,
@@ -290,6 +293,7 @@ internal fun LensBottomRow(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     isQueueVisible: Boolean = false,
+    atCorners: Boolean = false,
 ) {
     val haptics = rememberMetrolistHaptics()
 
@@ -298,14 +302,7 @@ internal fun LensBottomRow(
             haptics.perform(HapticEvent.PRESS)
             action()
         }
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(contentPadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val lyrics: @Composable () -> Unit = {
         LensIconButton(
             icon = LensPlayerIcons.Lyrics,
             label = stringResource(Res.string.lyrics),
@@ -316,12 +313,16 @@ internal fun LensBottomRow(
                 onToggleLyrics()
             },
         )
+    }
+    val sound: @Composable () -> Unit = {
         LensIconButton(
             icon = LensPlayerIcons.Sound,
             label = stringResource(Res.string.equalizer),
             color = color,
             onClick = press(onOpenSound),
         )
+    }
+    val outputs: @Composable () -> Unit = {
         if (onOpenOutputs != null) {
             LensIconButton(
                 icon = LensPlayerIcons.PlayOn,
@@ -331,12 +332,16 @@ internal fun LensBottomRow(
                 onClick = press(onOpenOutputs),
             )
         }
+    }
+    val jam: @Composable () -> Unit = {
         LensIconButton(
             icon = LensPlayerIcons.People,
             label = stringResource(Res.string.jam_title),
             color = color,
             onClick = press(onOpenJam),
         )
+    }
+    val queue: @Composable () -> Unit = {
         LensIconButton(
             icon = LensPlayerIcons.Queue,
             label = stringResource(Res.string.queue),
@@ -344,6 +349,29 @@ internal fun LensBottomRow(
             selected = isQueueVisible,
             onClick = press(onOpenQueue),
         )
+    }
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(contentPadding),
+        horizontalArrangement = if (atCorners) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (atCorners) {
+            outputs()
+            jam()
+            Spacer(Modifier.weight(1f))
+            lyrics()
+            sound()
+            queue()
+        } else {
+            lyrics()
+            sound()
+            outputs()
+            jam()
+            queue()
+        }
     }
 }
 

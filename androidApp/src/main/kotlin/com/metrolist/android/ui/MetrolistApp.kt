@@ -340,6 +340,7 @@ import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
+import com.metrolist.shared.ui.components.rememberWidePlayerActions
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
 import com.metrolist.shared.ui.design.lens.LensLibraryActions
@@ -373,6 +374,7 @@ import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveHeightBreakpoint
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.DesktopContentMaxWidth
+import com.metrolist.shared.ui.navigation.LensSidebarAccount
 import com.metrolist.shared.ui.navigation.LocalAlbumArtworkSource
 import com.metrolist.shared.ui.navigation.LocalContentObscured
 import com.metrolist.shared.ui.navigation.LocalFloatingNavBar
@@ -1119,6 +1121,32 @@ fun MetrolistApp(
             LocalMouseScrollFactors provides rememberMouseScrollFactors(),
             LocalPlaylistAdder provides addToPlaylist,
         ) {
+            val accountMenu: @Composable (onClose: () -> Unit) -> Unit = { onClose ->
+                AccountMenu(
+                    onClose = onClose,
+                    onNavigateToLogin = { navigator.navigate(Screen.Login) },
+                    onNavigateToTokenLogin = { navigator.navigate(Screen.TokenLogin) },
+                    onNavigateToSwitchChannel = {
+                        navigator.navigate(Screen.SwitchChannel)
+                    },
+                    onNavigateToStatistics = { navigator.navigate(Screen.Statistics) },
+                    onNavigateToIntegrations = { navigator.navigate(Screen.Integrations) },
+                    onNavigateToSettings = { navigator.navigate(Screen.Settings) },
+                    onLogout = {
+                        coroutineScope.launch {
+                            authManager.clearAllCredentials()
+                            context.packageManager
+                                .getLaunchIntentForPackage(context.packageName)
+                                ?.apply {
+                                    addFlags(
+                                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                                            Intent.FLAG_ACTIVITY_CLEAR_TASK,
+                                    )
+                                }?.let(context::startActivitySafely)
+                        }
+                    },
+                )
+            }
             val appAccountButton: @Composable (Modifier) -> Unit = { buttonModifier ->
                 val accountName = authManager.accountName
                 val accountThumbnail = authManager.accountThumbnail
@@ -1150,30 +1178,7 @@ fun MetrolistApp(
                         )
                     }
                     if (showAccountMenu) {
-                        AccountMenu(
-                            onClose = { showAccountMenu = false },
-                            onNavigateToLogin = { navigator.navigate(Screen.Login) },
-                            onNavigateToTokenLogin = { navigator.navigate(Screen.TokenLogin) },
-                            onNavigateToSwitchChannel = {
-                                navigator.navigate(Screen.SwitchChannel)
-                            },
-                            onNavigateToStatistics = { navigator.navigate(Screen.Statistics) },
-                            onNavigateToIntegrations = { navigator.navigate(Screen.Integrations) },
-                            onNavigateToSettings = { navigator.navigate(Screen.Settings) },
-                            onLogout = {
-                                coroutineScope.launch {
-                                    authManager.clearAllCredentials()
-                                    context.packageManager
-                                        .getLaunchIntentForPackage(context.packageName)
-                                        ?.apply {
-                                            addFlags(
-                                                Intent.FLAG_ACTIVITY_NEW_TASK or
-                                                    Intent.FLAG_ACTIVITY_CLEAR_TASK,
-                                            )
-                                        }?.let(context::startActivitySafely)
-                                }
-                            },
-                        )
+                        accountMenu { showAccountMenu = false }
                     }
                 }
             }
@@ -1619,6 +1624,7 @@ fun MetrolistApp(
                                 acceptsFocus = { !railFocusGate.closed },
                                 onScrollToTop = ::requestScrollToTop,
                                 tvAccountButton = appAccountButton,
+                                sidebarAccount = { LensSidebarAccount(authManager.accountThumbnail, accountMenu) },
                                 onOpenPlayer =
                                     if (hasMedia) {
                                         {
@@ -2193,6 +2199,7 @@ fun MetrolistApp(
                                         },
                                         bottomSheetState = playerBottomSheetState,
                                         cardFocusRequester = miniPlayerFocusRequester,
+                                        wideActions = rememberWidePlayerActions(playerViewModel, playerBottomSheetState::expandSoft),
                                         modifier =
                                             Modifier
                                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))

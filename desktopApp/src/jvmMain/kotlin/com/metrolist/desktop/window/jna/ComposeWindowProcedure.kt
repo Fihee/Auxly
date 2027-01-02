@@ -490,6 +490,11 @@ internal class ComposeWindowProcedure(
 
         if (isWindows11OrLater()) {
             dwmApi?.getFunction("DwmSetWindowAttribute")?.apply {
+                // DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND: a window without a system title bar is not always rounded.
+                invoke(
+                    WinNT.HRESULT::class.java,
+                    arrayOf(windowHandle, 33, IntByReference(2), 4),
+                )
                 invoke(
                     WinNT.HRESULT::class.java,
                     arrayOf(windowHandle, 35, IntByReference((0xFFFFFFFE).toInt()), 4),

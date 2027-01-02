@@ -1,5 +1,6 @@
 package com.metrolist.desktop.ui.screens
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -10,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.content.ArtistState
@@ -25,6 +27,7 @@ import com.metrolist.desktop.ui.components.EpisodeContextMenu
 import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.SongContextMenu
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.model.AlbumItem
@@ -137,6 +140,7 @@ fun ArtistScreenHost() {
         },
     )
     ArtistScreen(
+        contentPadding = PaddingValues(bottom = LocalFloatingPlayerInset.current),
         artist = displayArtist,
         artistId = artistId,
         currentSongId = PlayerState.currentTrack?.id,

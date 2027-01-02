@@ -173,6 +173,7 @@ internal fun LensCard(
 /** Apple's glass buttons grow by about a tenth. A button as wide as the page has less room. */
 private const val PRESSED_SCALE = 1.1f
 private const val LARGE_PRESSED_SCALE = 1.03f
+private const val DISABLED_ALPHA = 0.45f
 
 /** In the accent color with [prominent], and a quiet fill otherwise. Use [glass] only where it floats over the page. */
 @Composable
@@ -182,6 +183,7 @@ internal fun LensPill(
     prominent: Boolean = false,
     large: Boolean = false,
     glass: Boolean = false,
+    enabled: Boolean = true,
     contentColor: Color = if (prominent) lensOnAccentFill() else MaterialTheme.colorScheme.onSurface,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -189,6 +191,7 @@ internal fun LensPill(
     val press = rememberLensPress(interactionSource)
     Button(
         onClick = onClick,
+        enabled = enabled,
         interactionSource = interactionSource,
         modifier =
             modifier
@@ -199,6 +202,8 @@ internal fun LensPill(
         shape = CircleShape,
         colors =
             ButtonDefaults.buttonColors(
+                disabledContainerColor = if (prominent) lensAccentFill().copy(alpha = DISABLED_ALPHA) else lensFill(),
+                disabledContentColor = contentColor.copy(alpha = DISABLED_ALPHA),
                 containerColor =
                     when {
                         glass -> Color.Transparent
@@ -241,22 +246,25 @@ internal fun LensTopButton(
 internal fun LensIconTile(
     icon: ImageVector,
     strong: Boolean = false,
+    large: Boolean = strong,
+    color: Color = if (strong) lensAccentFill() else lensFill(),
+    contentColor: Color = if (strong) lensOnAccentFill() else MaterialTheme.colorScheme.onSurface,
 ) {
     Box(
         modifier =
             Modifier
-                .size(if (strong) 50.dp else 38.dp)
+                .size(if (large) 50.dp else 38.dp)
                 .background(
-                    if (strong) lensAccentFill() else lensFill(),
-                    RoundedCornerShape(if (strong) 16.dp else 12.dp),
+                    color,
+                    RoundedCornerShape(if (large) 16.dp else 12.dp),
                 ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             icon,
             null,
-            Modifier.size(if (strong) 26.dp else 20.dp),
-            tint = if (strong) lensOnAccentFill() else MaterialTheme.colorScheme.onSurface,
+            Modifier.size(if (large) 26.dp else 20.dp),
+            tint = contentColor,
         )
     }
 }

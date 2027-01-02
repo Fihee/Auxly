@@ -64,6 +64,7 @@ import com.metrolist.desktop.ui.components.AlbumContextMenu
 import com.metrolist.desktop.ui.components.RetryableError
 import com.metrolist.desktop.ui.components.SongContextMenu
 import com.metrolist.desktop.ui.components.SongSwipeActions
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.desktop.utils.AppLogger
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error_occurred
@@ -298,11 +299,12 @@ fun AlbumScreen(albumId: String) {
                 songMenu.open()
             },
             listState = listState,
-            contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp + LocalFloatingPlayerInset.current),
             currentSongId = PlayerState.currentTrack?.id,
             isPlaying = PlayerState.isPlaying,
             description = page.description,
             otherVersions = page.otherVersions,
+            recommendations = page.artistAlbums.distinctBy { it.id },
             onAlbumClick = { PlaylistAlbumState.fetchAlbumData(it) },
             onAlbumArtworkClick = { id, token -> PlaylistAlbumState.fetchAlbumData(id, artworkSource = token) },
         )

@@ -44,6 +44,7 @@ import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.RetryableError
 import com.metrolist.desktop.ui.components.SongContextMenu
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.home_load_failed
@@ -159,7 +160,7 @@ fun HomeScreen() {
             isPlaying = remember { derivedStateOf { PlayerState.isPlaying } },
             listState = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = MdSpacing.sm, bottom = 32.dp),
+            contentPadding = PaddingValues(top = MdSpacing.sm, bottom = 32.dp + LocalFloatingPlayerInset.current),
             header = { horizontalShelves ->
                 if (lens) {
                     item(key = "home_title") {

@@ -115,6 +115,14 @@ fun lensGlassColor(): Color {
     return if (scheme.surface.luminance() < 0.5f) scheme.surfaceContainerHigh.compositeOver(scheme.surface) else scheme.surface
 }
 
+/** The tint of panes beside the page, such as the sidebar and the queue. Nothing scrolls below them, so they are fuller than a bar. */
+@Composable
+@ReadOnlyComposable
+fun lensPaneTint(): Color {
+    val scheme = MaterialTheme.colorScheme
+    return if (scheme.surface.luminance() < 0.5f) scheme.surfaceContainerLow else scheme.surfaceContainer
+}
+
 /** The light that catches the upper edge of the glass and fades toward the lower one. */
 @Composable
 fun lensGlassBorder(): BorderStroke {

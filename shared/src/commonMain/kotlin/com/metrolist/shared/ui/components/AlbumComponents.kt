@@ -35,6 +35,7 @@ import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.albumTotalDuration
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.menu.artistLinksText
 import com.metrolist.shared.ui.navigation.AlbumArtworkRole
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
@@ -54,6 +55,7 @@ fun AlbumHeader(
     showLessLabel: String,
     isMedium: Boolean = false,
     mediumArtworkSize: Dp = 176.dp,
+    besideCover: Boolean = false,
     actions: @Composable (() -> Unit)? = null,
     titleModifier: Modifier = Modifier,
 ) {
@@ -62,6 +64,7 @@ fun AlbumHeader(
         isMedium = isMedium,
         modifier = modifier,
         mediumArtworkSize = mediumArtworkSize,
+        besideCover = besideCover,
         artwork = { artworkModifier, cornerRadius -> AlbumHeaderArtwork(album, artworkModifier, cornerRadius) },
         actions = actions,
     ) {
@@ -145,7 +148,9 @@ fun OtherVersionItem(
     sourceAlbumId: String,
     onClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = album.year,
 ) {
+    val lens = usesLensLook()
     val thumbnailSize = currentGridThumbnailHeight()
     val token = "album:$sourceAlbumId:${album.id}"
     val artworkSource = AlbumArtworkSource(album, token) { onClick(token) }
@@ -158,7 +163,7 @@ fun OtherVersionItem(
                 .clickable {
                     artworkSource.select()
                 },
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = if (lens) Alignment.Start else Alignment.CenterHorizontally,
     ) {
         AsyncImage(
             url = album.thumbnail ?: "",
@@ -179,7 +184,7 @@ fun OtherVersionItem(
         )
 
         Text(
-            text = album.year ?: "",
+            text = subtitle.orEmpty(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

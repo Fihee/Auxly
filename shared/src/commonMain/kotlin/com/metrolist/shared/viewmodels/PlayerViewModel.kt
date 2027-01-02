@@ -183,6 +183,9 @@ interface PlayerPlatformServices {
     ): String = url
 }
 
+/** A part of the player that a mini player can open directly. */
+enum class PlayerPanel { QUEUE, SOUND }
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModel(
     private val playerConnection: PlayerSession,
@@ -1340,6 +1343,19 @@ class PlayerViewModel(
 
     fun setLyricsExpanded(expanded: Boolean) {
         _uiState.value = _uiState.value.copy(isLyricsExpanded = expanded)
+    }
+
+    private val _requestedPanel = MutableStateFlow<PlayerPanel?>(null)
+
+    /** What the player should open as soon as it shows. */
+    val requestedPanel: StateFlow<PlayerPanel?> = _requestedPanel.asStateFlow()
+
+    fun requestPanel(panel: PlayerPanel) {
+        _requestedPanel.value = panel
+    }
+
+    fun consumePanelRequest() {
+        _requestedPanel.value = null
     }
 
     fun setLyricsVisible(visible: Boolean) {

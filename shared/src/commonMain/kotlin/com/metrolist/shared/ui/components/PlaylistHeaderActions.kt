@@ -116,7 +116,7 @@ private fun LensHeaderActions(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .wrapContentWidth()
+                .wrapContentWidth(if (LocalCollectionTextBesideCover.current) Alignment.Start else Alignment.CenterHorizontally)
                 .widthIn(max = LensHeaderActionsMaxWidth)
                 .fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),

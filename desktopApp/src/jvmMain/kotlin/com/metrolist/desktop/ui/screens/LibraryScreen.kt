@@ -60,9 +60,11 @@ import com.metrolist.desktop.ui.components.LibraryItemContextMenu
 import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.SongContextMenu
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.desktop.utils.pickDesktopFile
 import com.metrolist.desktop.utils.playlistCoverExtensions
 import com.metrolist.desktop.utils.readPlaylistCover
+import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.isHistoryPlaylistId
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_cannot_be_undone
@@ -146,6 +148,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import org.koin.core.context.GlobalContext
 
 @Composable
 fun LibraryScreen(
@@ -235,6 +238,7 @@ fun LibraryScreen(
                 selectedFilter = selectedFilter,
                 manualOrder = manualOrder,
                 topPadding = MdSpacing.sm,
+                bottomPadding = LocalFloatingPlayerInset.current,
                 useGridItemSize = false,
                 onFilterChange = {
                     selectedFilter = it
@@ -280,6 +284,7 @@ fun LibraryScreen(
                 onLoadMoreContentMatches = LibraryContentState::loadMoreContentMatches,
                 onSearchDescendingChange = LibraryContentState::setSearchDescending,
                 scrollState = activeLibraryGridState,
+                pinDao = remember { GlobalContext.get().get<MusicDatabase>().speedDialDao() },
                 itemContainer = { hiddenItem, item, isGridView, onClick, itemContent ->
                     val playlist = item as? PlaylistItem
                     val contextMenu = rememberCursorContextMenuState()
@@ -424,7 +429,7 @@ fun LibraryScreen(
             label = stringResource(Res.string.new_playlist),
             onClick = { showNewPlaylistMenu = true },
             state = rememberScrollingFabState(activeLibraryGridState),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp + LocalFloatingPlayerInset.current),
         ) {
             FabMenuPopup(
                 expanded = showNewPlaylistMenu,
@@ -455,7 +460,7 @@ fun LibraryScreen(
         if (hiddenItems.isNotEmpty()) {
             FilledTonalButton(
                 onClick = { showHiddenItems = true },
-                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp).padding(bottom = LocalFloatingPlayerInset.current),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(Res.string.hidden_items_count, hiddenItems.size))
