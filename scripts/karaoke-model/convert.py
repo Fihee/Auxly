@@ -1,7 +1,7 @@
 """Converts UVR_MDXNET_9482.onnx into the files the app ships. Usage: convert.py <model.onnx> <shared/src> <songs>
 
 <songs> is a folder of *.raw song excerpts of 4 seconds or more, 16-bit stereo at 44.1 kHz. Different ones change the
-result a little. Needs onnx, onnxruntime, numpy and coremltools. See docs/karaoke-model.md.
+result a little. Needs onnx, onnxruntime, onnxconverter-common, numpy and coremltools. See docs/karaoke-model.md.
 """
 
 import hashlib
@@ -16,17 +16,13 @@ import onnx
 import onnxruntime as ort
 from coremltools.converters.mil import Builder as mb
 from onnx import helper, numpy_helper
-from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_static
+from onnxconverter_common import float16
 from onnxruntime.quantization.shape_inference import quant_pre_process
 
 SHA256 = "9d78f8566fa8198065214ab628be1de966a500c57786695aa4b13e2b27a7727d"
 FRAMES = 128
 TRAINED_BINS = 2048
 BINS = 896
-EIGHT_BIT_TYPES = ["Conv", "ConvTranspose", "MatMul"]
-
-# The first and last layers, which hold the full detail of the song.
-FLOAT_LAYERS = ["0", "3", "5", "7", "163", "165", "167", "177"]
 
 
 def spectrum(path):
@@ -86,33 +82,17 @@ def crop(model, songs):
     return model
 
 
-def eight_bit(model, songs, target):
-    """Stores the weights and runs most layers in 8 bits. The layers in FLOAT_LAYERS would lose too much."""
-    prepared = str(target) + ".tmp"
-    onnx.save(model, prepared)
-    quant_pre_process(prepared, prepared, skip_symbolic_shape=True)
-    graph = onnx.load(prepared).graph
-    layers = {node.name.split("_")[-1]: node.name for node in graph.node if node.op_type in EIGHT_BIT_TYPES}
+def half_precision(model):
+    """Runs the layers in 16-bit floats, which newer ARM processors calculate about 1.5 times as fast as 32-bit ones.
 
-    class Songs(CalibrationDataReader):
-        remaining = iter(songs)
-
-        def get_next(self):
-            song = next(self.remaining, None)
-            return None if song is None else {"input": song[:, :, :BINS]}
-
-    quantize_static(
-        prepared,
-        str(target),
-        Songs(),
-        quant_format=QuantFormat.QDQ,
-        per_channel=True,
-        activation_type=QuantType.QUInt8,
-        weight_type=QuantType.QInt8,
-        nodes_to_exclude=[layers[number] for number in FLOAT_LAYERS],
-        op_types_to_quantize=EIGHT_BIT_TYPES,
-    )
-    pathlib.Path(prepared).unlink()
+    Other processors use 32 bits. Running in 8 bits saves little more and leaves clearly more of the voice in many songs.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        source, prepared = pathlib.Path(folder) / "source.onnx", pathlib.Path(folder) / "prepared.onnx"
+        onnx.save(model, source)
+        # Merges the normalization layers into the ones before them.
+        quant_pre_process(str(source), str(prepared), skip_symbolic_shape=True)
+        return float16.convert_float_to_float16(onnx.load(prepared), keep_io_types=True)
 
 
 def core_ml(model):
@@ -191,7 +171,7 @@ def main():
         # The app puts the files back in their folders. See CoreMlVocalModel.kt.
         for file in ("Manifest.json", "Data/com.apple.CoreML/model.mlmodel", "Data/com.apple.CoreML/weights/weight.bin"):
             shutil.copy(package / file, resources)
-    eight_bit(model, songs, root / "jvmSharedMain/resources/karaoke/vocals.onnx")
+    onnx.save(half_precision(model), root / "jvmSharedMain/resources/karaoke/vocals.onnx")
 
 
 if __name__ == "__main__":
