@@ -883,6 +883,8 @@ compose.desktop {
             val runtimeModules =
                 buildList {
                     add("java.management")
+                    // Physical memory size, for compatibility mode.
+                    add("jdk.management")
                     add("java.prefs")
                     add("java.sql")
                     add("java.xml")

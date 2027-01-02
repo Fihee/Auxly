@@ -23,6 +23,9 @@ import platform.UIKit.UIAccessibilityIsReduceTransparencyEnabled
 import platform.UIKit.UIAccessibilityReduceMotionStatusDidChangeNotification
 import platform.UIKit.UIAccessibilityReduceTransparencyStatusDidChangeNotification
 
+/** iPhones and iPads with up to 3 GB, whose chips are also the slowest ones still in use. */
+private const val SLOW_DEVICE_MEMORY_BYTES = 3_300_000_000uL
+
 // Dynamic Type already reaches Compose through its density.
 private fun readSystemAccessibility() =
     SystemAccessibility(
@@ -38,6 +41,7 @@ internal fun IosSystemAccessibilityEffect() {
     remember {
         Settings.shared.systemAccessibility = readSystemAccessibility()
         Settings.shared.systemPowerSaving = NSProcessInfo.processInfo.isLowPowerModeEnabled()
+        Settings.shared.hasSlowHardware = NSProcessInfo.processInfo.physicalMemory < SLOW_DEVICE_MEMORY_BYTES
     }
     DisposableEffect(Unit) {
         val notifications = NSNotificationCenter.defaultCenter
