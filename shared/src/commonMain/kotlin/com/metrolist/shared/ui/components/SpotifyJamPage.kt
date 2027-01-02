@@ -70,7 +70,7 @@ import com.metrolist.shared.generated.resources.spotify_jam_warning_accept
 import com.metrolist.shared.generated.resources.spotify_jam_warning_scope
 import com.metrolist.shared.generated.resources.up_next
 import com.metrolist.shared.ui.components.images.AsyncImage
-import com.metrolist.shared.ui.design.lens.LensGlassCard
+import com.metrolist.shared.ui.design.lens.LensCard
 import com.metrolist.shared.ui.design.lens.LensPill
 import com.metrolist.shared.ui.design.lens.LensTextField
 import com.metrolist.shared.ui.design.lens.LensWaitingBar
@@ -179,7 +179,7 @@ internal fun SpotifyJamProblem(
 
 @Composable
 private fun SpotifyJamCard(content: @Composable ColumnScope.() -> Unit) {
-    LensGlassCard(contentPadding = PaddingValues(16.dp)) {
+    LensCard(contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }

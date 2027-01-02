@@ -1062,6 +1062,16 @@
     <string name="app_look_description">Lens has large covers, plain backgrounds and glass bars. Metrolist has the Material design of the original app</string>
     <!-- Translators: Name of a look in the App look setting. Metrolist is the name of an app. -->
     <string name="app_look_metrolist">Metrolist</string>
+    <!-- Translators: Title of a switch. Liquid Glass is Apple's name for see-through bars and buttons. -->
+    <string name="lens_glass">Liquid Glass</string>
+    <!-- Translators: Supporting text for the switch "Liquid Glass". -->
+    <string name="lens_glass_description">See-through bars, buttons and menus. Off, they are solid</string>
+    <!-- Translators: Supporting text for the switch "Liquid Glass" while the accessibility settings High contrast or Turn off blur keep it off. -->
+    <string name="lens_glass_description_overridden">High contrast or Turn off blur keeps it off</string>
+    <!-- Translators: Title of a slider that sets how clear or tinted see-through bars are. -->
+    <string name="lens_glass_tint">Glass tint</string>
+    <!-- Translators: Supporting text for the slider "Glass tint". Lower values are clearer, higher values are more tinted. -->
+    <string name="lens_glass_tint_description">Lower is clearer. Higher is easier to read</string>
     <!-- Translators: Title of a switch. Lens is the name of a look. Off, Lens uses its own blue for buttons and selected items. -->
     <string name="lens_theme_colors">Use theme colors in Lens</string>
     <!-- Translators: Supporting text for the switch "Use theme colors in Lens". -->

@@ -56,6 +56,8 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                     listOf(
                         "appLook",
                         "themeMode",
+                        "lensGlass",
+                        "lensGlassTint",
                         "lensThemeColors",
                         "matugen",
                         "materialYou",

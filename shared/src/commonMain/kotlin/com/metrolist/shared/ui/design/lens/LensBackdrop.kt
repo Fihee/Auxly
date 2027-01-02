@@ -60,28 +60,28 @@ fun Modifier.lensPopupGlass(
     val backdrop = remember(page) { if (page is LiveLensBackdrop) page.forPopup() else page }
     return lensGlass(
         shape = shape,
-        tint = if (tint.isSpecified) tint else lensGlassColor().copy(alpha = POPUP_FILL_ALPHA),
+        tint = if (tint.isSpecified) tint else lensGlassColor().copy(alpha = lensGlassStrength().between(0.3f, 0.5f, 0.86f)),
         backdrop = backdrop,
         blur = 14.dp,
     )
 }
 
-private const val POPUP_FILL_ALPHA = 0.5f
-
 /**
  * A backdrop that follows live content, captured with [LensBackdropSource].
  *
  * It is the still colors of the playing cover when [enabled] is off, in compatibility mode, in Battery Saver, with Reduce
- * Transparency and on Android versions that cannot blur live content. It is null with high contrast or Disable blur, which want solid bars.
+ * Transparency and on Android versions that cannot blur live content. It is null where glass is off in Settings, and with
+ * high contrast or Disable blur, which want solid bars.
  */
 @Composable
 fun rememberLensBackdrop(
     enabled: Boolean = true,
     art: LensArt? = LocalLensArt.current,
 ): LensBackdrop? {
-    val content = rememberContentBackdrop(enabled && Settings.shared.allowsLiveBlur)
+    val draws = Settings.shared.drawsLensGlass
+    val content = rememberContentBackdrop(enabled && draws && Settings.shared.allowsLiveBlur)
     val still = rememberLensArtBackdrop(art)
-    if (Settings.shared.removesBlur || Settings.shared.usesHighContrast) return null
+    if (!draws) return null
     return remember(content, still) { if (content == null) still else LiveLensBackdrop(content, still) }
 }
 

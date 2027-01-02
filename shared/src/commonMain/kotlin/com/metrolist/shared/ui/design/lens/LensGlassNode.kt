@@ -51,6 +51,7 @@ internal data class LensGlassColors(
     val page: Color,
     /** Stands in for the glass when there is no backdrop, so text on it stays readable. */
     val solidFill: Color,
+    val solidEdge: Color,
     val dark: Boolean,
 ) {
     /** Light from the upper left that leaves the glass at the lower right, for glass without a shader. */
@@ -105,8 +106,6 @@ internal class LensGlassNode(
     private var coordinates: LayoutCoordinates? = null
     private var position = Offset.Unspecified
 
-    // Glass beside the content shares its window. Glass of a menu or dialog lies in a window above it.
-    private var seesLiveContent = false
     private var behind: GraphicsLayer? = null
     private var glass: GraphicsLayer? = null
     private val lens = LensRefraction()
@@ -114,10 +113,8 @@ internal class LensGlassNode(
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         this.coordinates = coordinates
         val next = coordinates.positionInRoot()
-        val live = (backdrop as? LiveLensBackdrop)?.reaches(coordinates) == true
-        if (next != position || live != seesLiveContent) {
+        if (next != position) {
             position = next
-            seesLiveContent = live
             if (backdrop != null) invalidateDraw()
         }
     }
@@ -137,6 +134,7 @@ internal class LensGlassNode(
         val source = backdrop.visible()
         if (source == null || size.minDimension < 1f) {
             drawOutline(outline, colors.solidFill)
+            drawOutline(outline, colors.solidEdge, style = Stroke(0.5.dp.toPx()))
         } else {
             val surface = glass ?: requireGraphicsContext().createGraphicsLayer().also { glass = it }
             // A recording inside another one must not take its density from the scope that waits for it.
@@ -161,7 +159,10 @@ internal class LensGlassNode(
         drawContent()
     }
 
-    private fun LensBackdrop?.visible(): LensBackdrop? = if (this is LiveLensBackdrop && !seesLiveContent) still else this
+    // Glass beside the content shares its window. Glass of a menu or dialog lies in a window above it.
+    // Read while drawing, so glass that is drawn before its page is placed updates.
+    private fun LensBackdrop?.visible(): LensBackdrop? =
+        if (this is LiveLensBackdrop && coordinates?.let(::reaches) != true) still else this
 
     private fun DrawScope.drawLive(
         source: LiveLensBackdrop,

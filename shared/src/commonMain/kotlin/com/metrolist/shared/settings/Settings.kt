@@ -155,6 +155,8 @@ import com.metrolist.shared.constants.LastFmPhotoCacheJsonKey
 import com.metrolist.shared.constants.LastLibraryRefreshAccountKey
 import com.metrolist.shared.constants.LastLibraryRefreshEpochKey
 import com.metrolist.shared.constants.LastRemoteLibraryItemKeysJsonKey
+import com.metrolist.shared.constants.LensGlassKey
+import com.metrolist.shared.constants.LensGlassTintKey
 import com.metrolist.shared.constants.LensMiniPlayerButtonsKey
 import com.metrolist.shared.constants.LensThemeColorsKey
 import com.metrolist.shared.constants.LibraryGridColumnsKey
@@ -589,6 +591,16 @@ class Settings(
 
     /** Lens has its own accent color. With this on it uses the one from the theme settings instead. */
     var lensThemeColors by preference(LensThemeColorsKey, false)
+
+    /** Off, the floating parts of Lens are solid. */
+    var lensGlass by preference(LensGlassKey, true)
+
+    /** From 0, the clearest glass, to 100, the most tinted. */
+    var lensGlassTint by preference(LensGlassTintKey, 50f)
+
+    /** Whether Lens draws see-through glass. High contrast and Turn off blur want solid bars. */
+    val drawsLensGlass: Boolean
+        get() = lensGlass && !removesBlur && !usesHighContrast
 
     val usesLensLook: Boolean
         get() = appLook == AppLook.LENS
