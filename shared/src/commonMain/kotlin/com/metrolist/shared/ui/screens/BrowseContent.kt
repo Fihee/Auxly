@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TwoRowsTopAppBar
 import androidx.compose.runtime.Composable
@@ -81,6 +83,8 @@ import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableGrid
@@ -113,6 +117,7 @@ fun BrowseContent(
     onArtistClick: ((String) -> Unit)? = null,
     isItemEnabled: (YTItem) -> Boolean = { true },
     headerContent: (@Composable () -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
     songContainer: @Composable (SongItem, @Composable () -> Unit) -> Unit = { _, content -> content() },
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -130,12 +135,32 @@ fun BrowseContent(
             (hasMore && !isLoadingMore && loadMoreError != null)
     val categoriesOnly =
         page.sections.any { it.items.isNotEmpty() } && page.sections.all { section -> section.items.all { it is BrowseItem } }
+    val lens = usesLensLook()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
+            if (lens && onBackClick == null) {
+                TopAppBar(
+                    title = { LensTitle(title.orEmpty().ifBlank { stringResource(Res.string.browse) }) },
+                    actions = actions ?: {},
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surface,
+                        ),
+                )
+                return@Scaffold
+            }
             TwoRowsTopAppBar(
-                expandedHeight = 128.dp,
+                expandedHeight = if (lens) 112.dp else 128.dp,
                 title = { expanded ->
+                    if (lens && expanded) {
+                        LensTitle(
+                            title.orEmpty().ifBlank { stringResource(Res.string.browse) },
+                            Modifier.padding(end = 16.dp),
+                        )
+                        return@TwoRowsTopAppBar
+                    }
                     Text(
                         title.orEmpty().ifBlank { stringResource(Res.string.browse) },
                         style =

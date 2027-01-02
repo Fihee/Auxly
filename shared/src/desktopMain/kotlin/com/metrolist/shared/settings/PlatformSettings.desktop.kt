@@ -296,6 +296,7 @@ internal class DesktopFileSettings(
                 setOf(
                     "likedSongsJson",
                     "animatedCoverCacheJson",
+                    "coverArtCacheJson",
                     "musicVideoCacheJson",
                     "appleMusicArtistCacheJson",
                 )

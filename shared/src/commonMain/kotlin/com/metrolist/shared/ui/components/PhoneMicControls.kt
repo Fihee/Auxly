@@ -1,15 +1,27 @@
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.karaoke_vocal_level_value
 import com.metrolist.shared.generated.resources.loudness_value
@@ -21,6 +33,7 @@ import com.metrolist.shared.generated.resources.phone_mic_treble
 import com.metrolist.shared.generated.resources.phone_mic_volume
 import com.metrolist.shared.karaoke.mic.PhoneMic
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.sliders.FillBar
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -63,20 +76,38 @@ internal enum class PhoneMicControl(
     }
 }
 
+/** The bars fill without a handle, like the volume bar of the player. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PhoneMicControls() {
+    val color = MaterialTheme.colorScheme.primary
     PhoneMicControl.entries.forEach { control ->
         val label = stringResource(control.label)
+        val interactionSource = remember { MutableInteractionSource() }
+        val dragged by interactionSource.collectIsDraggedAsState()
+        val pressed by interactionSource.collectIsPressedAsState()
+        val sliderState = rememberSliderState(value = control.value, trackRange = control.range)
+        val value = control.value
+        LaunchedEffect(value) { sliderState.value = value }
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth()) {
                 Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 Text(control.valueLabel(), style = MaterialTheme.typography.labelLarge)
             }
             Slider(
-                value = control.value,
+                state = sliderState,
                 onValueChange = { control.value = it },
-                valueRange = control.range,
-                modifier = Modifier.semantics { contentDescription = label },
+                modifier = Modifier.materialFocusOutline(CircleShape).semantics { contentDescription = label },
+                interactionSource = interactionSource,
+                thumb = { Spacer(Modifier.size(0.dp)) },
+                track = {
+                    val span = control.range.endInclusive - control.range.start
+                    FillBar(
+                        fraction = { (control.value - control.range.start) / span },
+                        color = color,
+                        touched = dragged || pressed,
+                    )
+                },
             )
         }
     }

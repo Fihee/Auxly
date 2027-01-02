@@ -10,6 +10,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
 
 // Morph-safe so the expressive components that morph between theme shapes cannot reach negative corners.
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -50,6 +51,9 @@ object ComponentShapes {
     val SearchItemCornerRadius = 6.dp
 }
 
-fun gridCellShape(): RoundedCornerShape = EnhancedThumbnailShape
+private val LensThumbnailShape = RoundedCornerShape(10.dp)
 
-fun gridCellInset(): Dp = 4.dp
+fun gridCellShape(): RoundedCornerShape = if (Settings.shared.usesLensLook) LensThumbnailShape else EnhancedThumbnailShape
+
+/** Room around a cover for the press and focus shape. Lens covers line up with the titles above them instead. */
+fun gridCellInset(): Dp = if (Settings.shared.usesLensLook) 0.dp else 4.dp

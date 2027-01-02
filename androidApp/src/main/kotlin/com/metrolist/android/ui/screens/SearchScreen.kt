@@ -103,6 +103,7 @@ import com.metrolist.shared.generated.resources.voice_search_unavailable
 import com.metrolist.shared.generated.resources.youtube_music
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
+import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.EpisodeItem
 import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.PodcastItem
@@ -120,6 +121,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.design.lens.LocalLensTabActions
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.loadMediaItemSongs
 import com.metrolist.shared.ui.menu.rememberSongWithAlbum
@@ -372,6 +374,10 @@ fun SearchScreen(
                 playSong(item.toSongItem(), playerConnection, scope)
             }
 
+            is BrowseItem -> {
+                navigator.navigate(Screen.Browse(item.id, item.params, item.title))
+            }
+
             else -> {}
         }
     }
@@ -584,6 +590,7 @@ fun SearchScreen(
                         onMicrophoneClick = launchVoiceSearch.takeIf { voiceSearchEnabled },
                         focusRequester = focusRequester,
                         searchBarEndPadding = searchBarEndPadding,
+                        titleActions = LocalLensTabActions.current.takeIf { !isResultsPage },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

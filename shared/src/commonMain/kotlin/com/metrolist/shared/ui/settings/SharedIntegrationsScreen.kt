@@ -705,7 +705,9 @@ private fun buildIntegrationsRegistry(
     if (remoteApiSupported) {
         builder.remoteApiPage(host.onCopyText, host.onCopySensitiveText, host.onRequestLocalNetworkAccess, host.onMessage)
     }
-    if (host.listenTogetherManager != null || host.onOpenListenTogether != null) {
+    val showListenTogether =
+        settings.listenTogetherAvailable && (host.listenTogetherManager != null || host.onOpenListenTogether != null)
+    if (showListenTogether) {
         builder.customPage(
             SettingsPageId.LISTEN_TOGETHER,
             stringResource(Res.string.listen_together),
@@ -756,7 +758,7 @@ private fun buildIntegrationsRegistry(
             SettingsPageId.SCROBBLING,
             SettingsPageId.DEVICE_CONNECT.takeIf { host.deviceConnect != null },
             SettingsPageId.REMOTE_API.takeIf { remoteApiSupported },
-            SettingsPageId.LISTEN_TOGETHER.takeIf { host.listenTogetherManager != null || host.onOpenListenTogether != null },
+            SettingsPageId.LISTEN_TOGETHER.takeIf { showListenTogether },
             SettingsPageId.CAR_LIGHTS.takeIf { host.carLightsSettings != null },
         ).toTypedArray(),
     )

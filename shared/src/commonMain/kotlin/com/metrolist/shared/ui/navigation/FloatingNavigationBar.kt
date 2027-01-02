@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.spatialMotion
 
 val LocalFloatingNavBar = compositionLocalOf { false }
@@ -67,7 +68,18 @@ internal fun <T> FloatingNavigation(
 ) {
     val density = LocalDensity.current
     // Snap like the classic bar: animating the size clips the pill and moves the mini player every frame.
-    if (navigationVisible) {
+    if (navigationVisible && usesLensLook()) {
+        LensTabBar(
+            items = items,
+            selectedKey = selectedKey,
+            onSelect = onSelect,
+            itemModifier = itemModifier,
+            modifier =
+                modifier.onSizeChanged { size ->
+                    onBarHeightChanged(with(density) { size.height.toDp() })
+                },
+        )
+    } else if (navigationVisible) {
         FloatingNavigationBar(
             items = items,
             selectedKey = selectedKey,

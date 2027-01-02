@@ -92,6 +92,8 @@ import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.design.lens.LensHomeActions
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.menu.MediaMenuModel
@@ -213,6 +215,7 @@ fun HomeScreen(
 
     val showTopRefreshIndicator = isRefreshing || uiState.isRefreshing
     val isTv = LocalIsTv.current
+    val usesLensLook = usesLensLook()
     val showFloatingActions = remember { mutableStateOf(true) }
     val fabNestedScrollConnection =
         remember {
@@ -392,10 +395,22 @@ fun HomeScreen(
                     }
 
                     else -> {
-                        if (!Settings.shared.hideHomeGenreChips || selectedChip != null) {
+                        val showsChips = !Settings.shared.hideHomeGenreChips || selectedChip != null
+                        if (usesLensLook || showsChips) {
                             item {
                                 ChipShelf(
-                                    options = uiState.chips,
+                                    leadingContent =
+                                        if (usesLensLook) {
+                                            {
+                                                LensHomeActions(
+                                                    onShuffle = ::shuffleHomeContent,
+                                                    onRecognizeMusic = onNavigateToRecognition,
+                                                )
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                    options = if (showsChips) uiState.chips else emptyList(),
                                     selectedOption = selectedChip,
                                     onSelectionChange = viewModel.shared::toggleChip,
                                     label = { it.title },
@@ -442,7 +457,7 @@ fun HomeScreen(
             homeContent()
         }
 
-        if (!isTv) {
+        if (!isTv && !usesLensLook) {
             HomeFloatingActions(
                 visibleState = showFloatingActions,
                 bottomInsetState = floatingActionsBottomInset,

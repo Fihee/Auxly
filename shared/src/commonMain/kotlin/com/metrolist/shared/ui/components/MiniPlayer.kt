@@ -145,7 +145,7 @@ fun MiniPlayer(
             onSubscribeToggle = onSubscribeToggle.takeIf { !artistId.isNullOrBlank() },
             onLike = onLike,
         )
-    if (settings.miniPlayerType == MiniPlayerType.EXPRESSIVE) {
+    if (settings.miniPlayerType.isPill) {
         val pixelSensitivity = (173f - settings.swipeSensitivity.coerceIn(0f, 100f)) / 100f
         ExpressiveMiniPlayer(
             song = song,
@@ -154,7 +154,7 @@ fun MiniPlayer(
             onExpand = onExpand,
             swipeThresholdPx = with(LocalDensity.current) { 80.dp.toPx() } * pixelSensitivity,
             isVisible = true,
-            modifier = modifier.padding(horizontal = 12.dp),
+            modifier = modifier.padding(horizontal = ModernMiniPlayerHorizontalPadding),
             progress = { if (durationMs > 0L) (positionMs().toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
             progressAvailable = !song.isLive && durationMs > 0L,
         )

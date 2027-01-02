@@ -1,6 +1,7 @@
 package com.metrolist.android.ui.screens.settings
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ fun ListenTogetherScreen(
     onNavigateBack: () -> Unit,
     onNavigateToSettings: () -> Unit,
     initialRoomCode: String? = null,
+    tabActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val manager = LocalListenTogetherManager.current
@@ -48,6 +50,7 @@ fun ListenTogetherScreen(
     val clipLabel = stringResource(Res.string.listen_together_debug_clip_label)
     SharedListenTogetherScreen(
         initialRoomCode = initialRoomCode,
+        tabActions = tabActions,
         manager = manager,
         onNavigateBack = onNavigateBack,
         onNavigateToSettings = onNavigateToSettings,

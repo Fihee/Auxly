@@ -176,6 +176,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.settings.getAutomotivePinnedPlaylists
+import com.metrolist.shared.state.ChosenCovers
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.PodcastLibrary
@@ -1879,6 +1880,7 @@ class MusicService :
                 if (Settings.shared.enableDiscordIntegration) syncDiscordState()
             }
         }
+        serviceScope.launch { ChosenCovers.follow(player.queueState) }
         serviceScope.launch {
             SongMetadataState.revision.collectLatest {
                 if (Settings.shared.enableDiscordIntegration) syncDiscordState()
@@ -3503,7 +3505,7 @@ class MusicService :
                 ) { songState, _, _, _, _ -> songState },
                 player.isPlaying,
                 player.duration,
-                SongMetadataState.revision,
+                merge(SongMetadataState.revision, ChosenCovers.revision),
                 snapshotFlow { Settings.shared.artistNameAliasesJson to Settings.shared.podcastSeekOnSkip },
             ) { songState, _, _, _, _ -> songState }
                 .collectLatest { (song, liked, requested) -> updateWidgetsSnapshot(song, liked, requested) }

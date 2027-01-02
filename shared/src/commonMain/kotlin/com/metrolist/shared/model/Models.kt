@@ -3,6 +3,7 @@ package com.metrolist.shared.model
 import androidx.compose.runtime.Immutable
 import com.metrolist.shared.api.PlaylistPage
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.state.ChosenCovers
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.utils.containsNormalized
 import com.metrolist.shared.utils.normalizeForSearch
@@ -534,7 +535,12 @@ val SongItem.canSwitchToAudioTrack: Boolean
             !id.startsWith("local_") &&
             !isPodcast
 
+/** The cover from the source picked in the settings. */
 val SongItem.previewThumbnailUrl: String?
+    get() = originalThumbnailUrl?.let(ChosenCovers::urlFor)
+
+/** The cover from YouTube, whatever source is picked. */
+internal val SongItem.originalThumbnailUrl: String?
     get() =
         if (isVideoSong && id.isNotBlank() && (thumbnail == null || thumbnail.contains("i.ytimg.com/vi/"))) {
             "https://i.ytimg.com/vi/$id/mqdefault.jpg"

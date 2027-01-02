@@ -89,6 +89,23 @@ class DeviceConnectManagerIntegrationTest {
                 assertEquals(0, hostPort.state.value.queue.currentIndex)
                 assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.NEXT)))
                 awaitHost { it.queue.currentIndex == 1 }
+                assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.ADD, songs = listOf(jamSong("last")))))
+                awaitHost { it.queue.displayedItems.size == 3 }
+
+                suspend fun guestEdits(
+                    command: DcPlaybackCommand,
+                    vararg expected: String,
+                ) {
+                    // Queue positions count from the host's latest queue.
+                    val latest = hostPort.state.value.queue
+                    withTimeout(TEST_TIMEOUT_MS.milliseconds) { guestPort.state.first { sameDcQueue(it.queue, latest) } }
+                    assertTrue(guest.remote.intercept(command))
+                    val ids = expected.toList()
+                    awaitHost { state -> state.queue.displayedItems.map { it.id } == ids }
+                }
+                guestEdits(DcPlaybackCommand(DcPlaybackAction.MOVE, index = 2, toIndex = 0), "last", "song", "chosen")
+                guestEdits(DcPlaybackCommand(DcPlaybackAction.REMOVE, index = 1), "last", "chosen")
+                guestEdits(DcPlaybackCommand(DcPlaybackAction.REORDER, order = listOf(1, 0)), "chosen", "last")
 
                 // A changed guest app could send anything, so the host has to refuse by itself.
                 val session = guest.remote.state.value.sessionId
@@ -142,57 +159,69 @@ class DeviceConnectManagerIntegrationTest {
         }
 
     @Test
-    fun nearbyGuestsNeedTheHostToLetThemIn() =
-        runBlocking {
+    fun theHostRemovesGuestsAndDecidesWhetherToBeAsked() =
+        runBlocking<Unit> {
             val address = assumedLanAddress()
             val hostPort = MemoryPlaybackPort(playingState())
-            val host = manager(Settings(MapSettings()), { signedIdentity("host") }, LEFT_INFO)
+            val hostSettings = Settings(MapSettings())
+            val host = manager(hostSettings, { signedIdentity("host") }, LEFT_INFO)
             val guest = manager(Settings(MapSettings()), { signedIdentity("guest") }, RIGHT_INFO)
             val stranger = manager(Settings(MapSettings()), { signedIdentity("host") }, IMPOSTOR_INFO)
 
             suspend fun DeviceConnectManager.awaitJam(predicate: (JamState) -> Boolean) =
                 withTimeout(TEST_TIMEOUT_MS.milliseconds) { jam.first(predicate) }
 
+            suspend fun DeviceConnectManager.awaitJamError() = awaitJam { it.role == JamRole.NONE && it.error != null }.error
+
             try {
                 host.remote.attach(hostPort)
                 guest.remote.attach(MemoryPlaybackPort(DcLocalPlaybackState()))
                 host.startJam(null)
+                val openLink = host.jam.value.link
                 val nearby = NearbyJam(LEFT_ID, LEFT_INFO.deviceName, address, host.state.value.serverPort)
 
+                guest.joinNearbyJam(nearby, null)
+                guest.awaitJam { it.connected }
+                host.awaitState { it.jamPeerIds == setOf(RIGHT_ID) }
+                stranger.joinJam(openLink, null)
+                stranger.awaitJam { it.connected }
+
+                host.removeJamGuest(IMPOSTOR_INFO.deviceId)
+                assertEquals(JamError.REMOVED, stranger.awaitJamError())
+                stranger.joinJam(openLink, null)
+                assertEquals(JamError.REMOVED, stranger.awaitJamError())
                 stranger.joinNearbyJam(nearby, null)
+                assertEquals(JamError.REMOVED, stranger.awaitJamError())
+
+                // Without control of the queue, guests can still add songs.
+                hostSettings.jamGuestsControlQueue = false
+                assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.PAUSE)))
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { guest.remote.state.first { it.error == DcSyncError.NOT_ALLOWED } }
+                assertTrue(hostPort.state.value.playing)
+                assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.ADD, songs = listOf(jamSong("added")))))
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { hostPort.state.first { it.queue.displayedItems.size == 2 } }
+
+                host.stopJam()
+                assertEquals(JamError.ENDED, guest.awaitJamError())
+
+                hostSettings.jamAskBeforeJoining = true
+                host.startJam(null)
+                val link = host.jam.value.link
+                assertTrue(checkNotNull(JamInvite.parse(link)).needsApproval)
+                stranger.joinJam(link, null)
                 val refused = host.awaitJam { it.requests.isNotEmpty() }.requests.single()
                 assertEquals(refused.code, stranger.awaitJam { it.code.isNotEmpty() }.code)
-                assertTrue(
-                    host.state.value.jamPeerIds
-                        .isEmpty(),
-                )
                 host.answerJamRequest(refused.id, accept = false)
-                assertEquals(JamError.DECLINED, stranger.awaitJam { it.role == JamRole.NONE && it.error != null }.error)
+                assertEquals(JamError.DECLINED, stranger.awaitJamError())
                 // Someone who was turned away cannot keep asking.
-                stranger.joinNearbyJam(nearby, null)
-                assertEquals(JamError.DECLINED, stranger.awaitJam { it.role == JamRole.NONE && it.error != null }.error)
-                assertTrue(
-                    host.jam.value.requests
-                        .isEmpty(),
-                )
+                stranger.joinJam(link, null)
+                assertEquals(JamError.DECLINED, stranger.awaitJamError())
 
-                guest.joinNearbyJam(nearby, null)
+                guest.joinJam(link, null)
                 val request = host.awaitJam { it.requests.isNotEmpty() }.requests.single()
                 assertFalse(guest.jam.value.connected)
                 host.answerJamRequest(request.id, accept = true)
                 guest.awaitJam { it.connected }
-                host.awaitState { it.jamPeerIds == setOf(RIGHT_ID) }
-                assertTrue(guest.remote.intercept(DcPlaybackCommand(DcPlaybackAction.PAUSE)))
-                withTimeout(TEST_TIMEOUT_MS.milliseconds) { hostPort.state.first { !it.playing } }
-
-                stranger.joinJam(host.jam.value.link, null)
-                stranger.awaitJam { it.connected }
-                assertTrue(
-                    host.jam.value.requests
-                        .isEmpty(),
-                )
-                host.stopJam()
-                assertEquals(JamError.ENDED, guest.awaitJam { it.role == JamRole.NONE && it.error != null }.error)
             } finally {
                 release(host, guest, stranger)
             }
@@ -213,6 +242,13 @@ class DeviceConnectManagerIntegrationTest {
         assertEquals(54_321, parsed.port)
         assertEquals(listOf("192.168.1.200", "10.0.0.7"), parsed.addresses)
         assertTrue(secret.contentEquals(parsed.secret))
+        val asking = checkNotNull(JamInvite.parse(JamInvite(LEFT_ID, 54_321, listOf("10.0.0.7"), ByteArray(0)).toLink()))
+        assertTrue(asking.needsApproval)
+        assertEquals(LEFT_ID, asking.hostId)
+        assertEquals(LEFT_ID, JamInvite.parse("Join my jam: $link See you there")?.hostId)
+        assertNull(OtherJamApp.of(link))
+        assertEquals(OtherJamApp.APPLE_MUSIC, OtherJamApp.of("https://music.apple.com/jam/1")?.first)
+        assertNull(OtherJamApp.of("https://notapple.com/jam/1"))
         assertNull(JamInvite.parse(link.dropLast(LEFT_ID.length * 2)))
         assertNull(JamInvite.parse("metrolist://jam/"))
         assertNull(JamInvite.parse(JamInvite(LEFT_ID, 54_321, listOf("8.8.8.8"), secret).toLink()))

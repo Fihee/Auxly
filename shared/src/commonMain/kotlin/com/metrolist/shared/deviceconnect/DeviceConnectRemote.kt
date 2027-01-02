@@ -39,6 +39,7 @@ class DeviceConnectRemote(
     private val defaultDeviceId: () -> String? = { null },
     private val useLegacyShuffle: () -> Boolean = { false },
     private val onJamLeft: () -> Unit = {},
+    private val jamGuestsControlQueue: () -> Boolean = { true },
 ) {
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
     private val events = Channel<suspend () -> Unit>(128)
@@ -83,7 +84,11 @@ class DeviceConnectRemote(
 
     @Volatile private var port: DeviceConnectPlaybackPort? = null
 
-    @Volatile private var canonical: DcPlaybackSnapshot? = null
+    private val _snapshot = MutableStateFlow<DcPlaybackSnapshot?>(null)
+
+    /** What the device that plays the music last reported. */
+    val snapshot: StateFlow<DcPlaybackSnapshot?> = _snapshot.asStateFlow()
+    private var canonical: DcPlaybackSnapshot? by _snapshot::value
     private var controllerAnchorMs = 0L
 
     @Volatile private var selectionRevision = 0L
@@ -545,6 +550,7 @@ class DeviceConnectRemote(
                 if (isFollowing || peerId !in controllers || message.sessionId != state.value.sessionId) return
                 val command = message.command?.let(::jamGuestCommand) ?: return sendError(peerId, DcSyncError.NOT_ALLOWED)
                 val adds = command.action == DcPlaybackAction.ADD || command.action == DcPlaybackAction.PLAY_NEXT
+                if (!adds && !jamGuestsControlQueue()) return sendError(peerId, DcSyncError.NOT_ALLOWED)
                 val empty =
                     canonical
                         ?.playback

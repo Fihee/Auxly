@@ -37,15 +37,17 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.home
-import com.metrolist.shared.generated.resources.listen_together
+import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
+import com.metrolist.shared.generated.resources.new_label
 import com.metrolist.shared.generated.resources.recognize_nearby_music
 import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -55,6 +57,7 @@ import com.metrolist.shared.ui.navigation.AdaptiveNavigationScaffold
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.NavigationState
 import com.metrolist.shared.ui.navigation.Navigator
+import com.metrolist.shared.ui.navigation.NewMusicScreen
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.navigation.isNavigationBar
 import com.metrolist.shared.ui.navigation.visibleSidebarScreens
@@ -64,6 +67,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
+
+/** Tabs that only the Lens look has. The other look opens their pages from elsewhere. */
+internal val LensTabs = setOf(NewMusicScreen, Screen.ListenTogether)
 
 val Screen.labelRes: StringResource?
     get() =
@@ -75,7 +81,8 @@ val Screen.labelRes: StringResource?
             Screen.Settings -> Res.string.settings
             Screen.History -> Res.string.menu_history
             Screen.Statistics -> Res.string.statistics
-            Screen.ListenTogether -> Res.string.listen_together
+            Screen.ListenTogether -> Res.string.jam_title
+            NewMusicScreen -> Res.string.new_label
             else -> null
         }
 
@@ -89,6 +96,7 @@ val Screen.icon: ImageVector?
             Screen.History -> MetrolistIcons.Outlined.History
             Screen.Statistics -> MetrolistIcons.Outlined.SsidChart
             Screen.ListenTogether -> MetrolistIcons.Outlined.Group
+            NewMusicScreen -> MetrolistIcons.Outlined.GridView
             else -> null
         }
 
@@ -103,6 +111,7 @@ val Screen.iconFilled: ImageVector?
             Screen.History -> MetrolistIcons.Filled.History
             Screen.Statistics -> MetrolistIcons.Filled.SsidChart
             Screen.ListenTogether -> MetrolistIcons.Outlined.Group
+            NewMusicScreen -> MetrolistIcons.Filled.GridView
             else -> null
         }
 
@@ -131,6 +140,8 @@ fun MetrolistNavigationScaffold(
     val screens =
         if (useDesktopUi) {
             (visibleSidebarScreens(Settings.shared.sidebarNavItems) + Screen.Search + Screen.Settings).distinct()
+        } else if (usesLensLook()) {
+            lensNavigationItems()
         } else if (useFloatingNavigation) {
             floatingNavigationItems()
         } else {
@@ -197,7 +208,7 @@ fun MetrolistNavigationScaffold(
             } else {
                 hapticManager.perform(HapticEvent.PRESS)
                 val shouldScrollToTop =
-                    navigationState.topLevelRoute == screen &&
+                    navigationState.currentRoute == screen &&
                         (screen == Screen.Home || screen == Screen.Library)
                 navigator.navigate(screen)
                 if (shouldScrollToTop) onScrollToTop(screen)
@@ -248,6 +259,15 @@ fun MetrolistNavigationScaffold(
         content = { content() },
     )
 }
+
+private fun lensNavigationItems(): List<Screen> =
+    buildList {
+        if (Settings.shared.showBottomNavHome) add(Screen.Home)
+        add(NewMusicScreen)
+        add(Screen.ListenTogether)
+        if (Settings.shared.showBottomNavLibrary) add(Screen.Library)
+        if (Settings.shared.showBottomNavSearch) add(Screen.Search)
+    }
 
 private fun floatingNavigationItems(): List<Screen> =
     buildList {

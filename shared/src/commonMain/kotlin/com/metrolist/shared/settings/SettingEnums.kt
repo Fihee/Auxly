@@ -154,6 +154,12 @@ enum class FontOption {
     CUSTOM,
 }
 
+enum class CoverArtSource {
+    AUTOMATIC,
+    APPLE_MUSIC,
+    YOUTUBE_MUSIC,
+}
+
 enum class AnimatedCoverResolution {
     LOW_360,
     MEDIUM_720,
@@ -207,6 +213,19 @@ enum class MiniPlayerType {
     MODERN,
     VINTAGE,
     EXPRESSIVE,
+
+    // Last, since portable settings store the ordinal.
+    LENS,
+    ;
+
+    // These types float over the page as a rounded pill.
+    val isPill: Boolean get() = this == EXPRESSIVE || this == LENS
+}
+
+/** The look of everything around the player. [METROLIST] is the Material design the app is based on. */
+enum class AppLook {
+    LENS,
+    METROLIST,
 }
 
 enum class DensityScale(

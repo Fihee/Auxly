@@ -106,6 +106,7 @@ import com.metrolist.shared.generated.resources.youtube_request_failed
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.ArtistTiny
+import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.EpisodeItem
 import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.PodcastItem
@@ -146,6 +147,10 @@ import com.metrolist.shared.ui.components.isAiLabeled
 import com.metrolist.shared.ui.components.loadingShimmer
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.components.visibleRecommendations
+import com.metrolist.shared.ui.design.lens.LensBrowse
+import com.metrolist.shared.ui.design.lens.LensBrowseRow
+import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
@@ -297,6 +302,7 @@ fun SearchContent(
 
                     SearchPresentation.IDLE -> {
                         SearchEmptyState(
+                            onBrowseClick = onItemClick,
                             recentSearchItems = if (Settings.shared.hideRecentSearches) emptyList() else uiState.recentSearchItems,
                             searchHistory = uiState.searchHistory,
                             searchHistoryRemovalCount = uiState.searchHistoryRemovalCount,
@@ -364,6 +370,7 @@ private fun SearchEnterMotion(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SearchEmptyState(
+    onBrowseClick: (BrowseItem) -> Unit,
     recentSearchItems: List<YTItem>,
     searchHistory: List<String>,
     searchHistoryRemovalCount: Int?,
@@ -437,17 +444,23 @@ private fun SearchEmptyState(
         )
     }
 
+    val browseItems = if (usesLensLook()) LensBrowse.categories else emptyList()
+    val browseColumns = if (isWide) 4 else 2
+    if (usesLensLook()) LaunchedEffect(Unit) { LensBrowse.load() }
+
+    // The tiles sit closer together than the groups above them.
+    val groupGap = if (usesLensLook()) 12.dp else 0.dp
     val listState = rememberLazyListState()
     DragScrollableColumn(
         desktopScrollbar = true,
         state = listState,
         modifier = modifier.fillMaxWidth().desktopArrowScroll(listState),
         contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + bottomContentPadding),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 12.dp else 24.dp),
     ) {
         if (recentSearchItems.isNotEmpty()) {
             item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.fillMaxWidth().padding(bottom = groupGap), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
                         RecentSectionTitle(
                             title = text.recentFromSearches,
@@ -494,7 +507,7 @@ private fun SearchEmptyState(
 
         if (searchHistory.isNotEmpty() || searchHistoryRemovalCount != null) {
             item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.fillMaxWidth().padding(bottom = groupGap), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
                         RecentSectionTitle(
                             title = text.recentSearches,
@@ -562,7 +575,7 @@ private fun SearchEmptyState(
                     }
                 }
             }
-        } else if (recentSearchItems.isEmpty()) {
+        } else if (recentSearchItems.isEmpty() && browseItems.isEmpty()) {
             item {
                 Box(
                     modifier = Modifier.fillParentMaxSize(),
@@ -575,6 +588,16 @@ private fun SearchEmptyState(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
+                }
+            }
+        }
+
+        if (browseItems.isNotEmpty()) {
+            val rows = browseItems.chunked(browseColumns)
+            items(rows.size, key = { "browse_$it" }, contentType = { "browse" }) { index ->
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (index == 0) LensSectionHeading(text.browse, Modifier.padding(horizontal = 16.dp))
+                    LensBrowseRow(rows[index], index * browseColumns, browseColumns, onBrowseClick)
                 }
             }
         }
@@ -595,8 +618,13 @@ private fun RecentSectionTitle(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
-            color = MaterialTheme.colorScheme.primary,
+            style =
+                if (usesLensLook()) {
+                    MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                } else {
+                    MaterialTheme.typography.headlineMediumEmphasized
+                },
+            color = if (usesLensLook()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
         )
         if (progressLabel != null) {

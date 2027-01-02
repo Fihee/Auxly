@@ -3,6 +3,7 @@
 package com.metrolist.shared.ui.mobile
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -54,11 +55,12 @@ internal fun MobileBrowseScreen(
     model: BrowseViewModel,
     currentSongId: State<String?>,
     isPlaying: State<Boolean>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onItemClick: (YTItem, List<SongItem>) -> Unit,
     modifier: Modifier = Modifier,
     onSongMenu: ((YTItem) -> Unit)? = null,
     bottomContentPadding: Dp = 0.dp,
+    actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val blockedVersion by BlockedContent.version.collectAsState()
     val loadErrorText = stringResource(Res.string.error)
@@ -85,6 +87,7 @@ internal fun MobileBrowseScreen(
         onLoadMoreRetry = model::loadMore,
         currentSongId = currentSongId,
         isPlaying = isPlaying,
+        actions = actions,
     )
 }
 

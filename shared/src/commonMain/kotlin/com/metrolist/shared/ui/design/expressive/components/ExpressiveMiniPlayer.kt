@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -67,10 +68,10 @@ import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.previewThumbnailUrl
-import com.metrolist.shared.settings.MiniPlayerLayout
 import com.metrolist.shared.settings.MiniPlayerType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
+import com.metrolist.shared.settings.layout
 import com.metrolist.shared.settings.miniPlayerButtons
 import com.metrolist.shared.ui.components.MiniPlayerBackgroundImage
 import com.metrolist.shared.ui.components.MiniPlayerButtons
@@ -84,6 +85,8 @@ import com.metrolist.shared.ui.components.isDark
 import com.metrolist.shared.ui.components.miniPlayerContainerColor
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
+import com.metrolist.shared.ui.design.lens.lensGlassBorder
+import com.metrolist.shared.ui.design.lens.lensGlassColor
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
@@ -95,21 +98,25 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 val ExpressiveMiniPlayerHeight = 64.dp
+private val LensMiniPlayerHeight = 54.dp
+private val LensMiniPlayerArtworkShape = RoundedCornerShape(10.dp)
 private val ExpressiveMiniPlayerRingedArtworkSize = 38.dp
 private val ExpressiveMiniPlayerProgressRingSize = 54.dp
 
-/** Height that grows with the expressive mini player title and artist line heights. */
+/** Height of the pill mini players, which grows with the title and artist line heights. */
 @Composable
 fun expressiveMiniPlayerHeight(): Dp =
     with(LocalDensity.current) {
         val titleLineHeight = MaterialTheme.typography.titleSmall.lineHeight
         val subtitleLineHeight = MaterialTheme.typography.bodySmall.lineHeight
+        val lens = Settings.shared.miniPlayerType == MiniPlayerType.LENS
         maxOf(
-            ExpressiveMiniPlayerHeight,
-            titleLineHeight.toDp() + subtitleLineHeight.toDp() + 4.dp + 16.dp,
+            if (lens) LensMiniPlayerHeight else ExpressiveMiniPlayerHeight,
+            titleLineHeight.toDp() + subtitleLineHeight.toDp() + if (lens) 10.dp else 20.dp,
         )
     }
 
+/** The pill mini player, drawn as [MiniPlayerType.EXPRESSIVE] or [MiniPlayerType.LENS]. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveMiniPlayer(
@@ -131,16 +138,28 @@ fun ExpressiveMiniPlayer(
     val canSkipNext = controls.canSkipNext
     val canSkipPrevious = controls.canSkipPrevious
     val scheme = MaterialTheme.colorScheme
-    val background = settings.displayedMiniPlayerBackground(MiniPlayerType.EXPRESSIVE).forArtwork(song.previewThumbnailUrl)
-    val containerColor = miniPlayerContainerColor(background, scheme.primaryContainer)
-    val onContainer = if (background.isDark) Color.White else scheme.onPrimaryContainer
-    val artworkShape = if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else CircleShape
+    val lens = settings.miniPlayerType == MiniPlayerType.LENS
+    val type = if (lens) MiniPlayerType.LENS else MiniPlayerType.EXPRESSIVE
+    val background = settings.displayedMiniPlayerBackground(type).forArtwork(song.previewThumbnailUrl)
+    val containerColor = miniPlayerContainerColor(background, if (lens) lensGlassColor() else scheme.primaryContainer)
+    val onContainer =
+        when {
+            background.isDark -> Color.White
+            lens -> scheme.onSurface
+            else -> scheme.onPrimaryContainer
+        }
+    val artworkShape =
+        when {
+            lens -> LensMiniPlayerArtworkShape
+            settings.expressiveMiniPlayerCookieArtwork -> currentSongArtworkShape()
+            else -> CircleShape
+        }
     val marquee = rememberTrackMarquee(song.id, active, 3_000L)
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
     val artworkMotionScale = rememberMotionDurationScale()
     val artworkMotionEnabled =
-        settings.expressiveMiniPlayerCookieArtwork && settings.expressiveMiniPlayerShapeMotion &&
+        !lens && settings.expressiveMiniPlayerCookieArtwork && settings.expressiveMiniPlayerShapeMotion &&
             artworkMotionScale > 0f && !rememberReducedMotion()
     val artworkShapeRotation =
         rememberArtworkShapeRotation(
@@ -208,9 +227,10 @@ fun ExpressiveMiniPlayer(
                 ),
         onClick = onExpand,
         cornerRadius = playerHeight / 2,
-        expressive = true,
+        expressive = !lens,
         color = containerColor,
-        elevation = 3.dp,
+        elevation = if (lens) 8.dp else 3.dp,
+        border = if (lens) lensGlassBorder() else null,
     ) {
         Box(Modifier.fillMaxWidth().height(playerHeight)) {
             MiniPlayerBackgroundImage(
@@ -221,11 +241,16 @@ fun ExpressiveMiniPlayer(
                 modifier = Modifier.fillMaxSize(),
             )
             Row(
-                modifier = Modifier.fillMaxSize().padding(start = 10.dp, end = 12.dp),
+                modifier = Modifier.fillMaxSize().padding(start = if (lens) 7.dp else 10.dp, end = if (lens) 6.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val showProgress = settings.showExpressiveMiniPlayerProgress && progressAvailable
-                val artworkSize = if (showProgress) ExpressiveMiniPlayerRingedArtworkSize else 44.dp
+                val showProgress = !lens && settings.showExpressiveMiniPlayerProgress && progressAvailable
+                val artworkSize =
+                    when {
+                        showProgress -> ExpressiveMiniPlayerRingedArtworkSize
+                        lens -> 40.dp
+                        else -> 44.dp
+                    }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(44.dp),
@@ -238,7 +263,7 @@ fun ExpressiveMiniPlayer(
                                 .turn { artworkShapeRotation.value }
                                 .clip(artworkShape)
                                 .then(
-                                    if (settings.expressiveMiniPlayerArtworkPlayback) {
+                                    if (!lens && settings.expressiveMiniPlayerArtworkPlayback) {
                                         Modifier
                                             .tvFocusHighlight(artworkShape, scale = 1f, outlined = true)
                                             .clickable(
@@ -292,7 +317,7 @@ fun ExpressiveMiniPlayer(
                         )
                     }
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(if (lens) 9.dp else 12.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                     Text(
                         text = song.title,
@@ -320,8 +345,8 @@ fun ExpressiveMiniPlayer(
                 }
                 Spacer(Modifier.width(8.dp))
                 MiniPlayerButtons(
-                    layout = MiniPlayerLayout.EXPRESSIVE,
-                    buttons = settings.miniPlayerButtons(MiniPlayerLayout.EXPRESSIVE),
+                    layout = type.layout,
+                    buttons = settings.miniPlayerButtons(type.layout),
                     controls = controls,
                     contentColor = onContainer,
                 )

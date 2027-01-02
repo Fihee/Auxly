@@ -37,7 +37,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
             }
 
             SettingsPageId.PLAYER_ARTWORK -> {
-                listOf("animatedCovers", "sources", "youtubeCanvas", "artistArtwork")
+                listOf("coverArt", "animatedCovers", "sources", "youtubeCanvas", "artistArtwork")
             }
 
             else -> {
@@ -54,7 +54,9 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
             when (page to group.id) {
                 SettingsPageId.APPEARANCE to "theme" -> {
                     listOf(
+                        "appLook",
                         "themeMode",
+                        "lensThemeColors",
                         "matugen",
                         "materialYou",
                         "themeColor",

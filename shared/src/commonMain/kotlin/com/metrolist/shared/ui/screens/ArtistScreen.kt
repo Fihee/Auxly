@@ -183,6 +183,7 @@ import com.metrolist.shared.ui.components.currentSongSemantics
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.loadingShimmer
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberCurrentSongArtworkRotation
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -766,7 +767,7 @@ private fun ArtistTopAppBarOverlay(
         navigationIcon = {
             if (onBackClick != null) {
                 IconButton(onClick = onBackClick, modifier = buttonModifier, shapes = IconButtonDefaults.shapes()) {
-                    Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back), tint = iconColor)
+                    Icon(pageBackIcon(), stringResource(Res.string.back), tint = iconColor)
                 }
             }
         },
