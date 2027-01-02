@@ -80,7 +80,7 @@ class VocalMask(
 
     internal companion object {
         // Change it with the model or the bands, so that masks saved by an older version are not used.
-        private const val FORMAT = 0x41554D41534B0002L
+        private const val FORMAT = 0x41554D41534B0003L
         private const val HEADER_BYTES = 24
 
         /** Null when [bytes] are not a mask of this version. */
@@ -119,21 +119,23 @@ class VocalMask(
         const val PIECE_ROWS = 121
         const val PIECE_FRAMES = PIECE_ROWS * ROW_FRAMES
 
-        // Above about 5.5 kHz, four bins share a value without a measurable loss. The last band is everything that the
-        // model does not hear.
+        // Above about 5.5 kHz, four bins share a value without a measurable loss. The last bands are what the model
+        // does not hear, see HighNotes.
         private const val NARROW_BANDS = 512
         private const val WIDE_BAND_BINS = 4
         private const val WIDE_BANDS = 20
-        const val BANDS = NARROW_BANDS + WIDE_BANDS + 1
+        private const val HIGH_BANDS = 8
+        private const val HIGH_BAND_BINS = 102
+        const val BANDS = NARROW_BANDS + WIDE_BANDS + HIGH_BANDS
         const val HEARD_BINS = NARROW_BANDS + WIDE_BANDS * WIDE_BAND_BINS
-        const val BINS = 1408
+        const val BINS = HEARD_BINS + HIGH_BANDS * HIGH_BAND_BINS
         private const val SAVED_PIECE_BYTES = (PIECE_ROWS * BANDS + 1) / 2
 
         fun firstBin(band: Int): Int =
             when {
                 band <= NARROW_BANDS -> band
-                band < BANDS -> NARROW_BANDS + (band - NARROW_BANDS) * WIDE_BAND_BINS
-                else -> BINS
+                band <= NARROW_BANDS + WIDE_BANDS -> NARROW_BANDS + (band - NARROW_BANDS) * WIDE_BAND_BINS
+                else -> HEARD_BINS + (band - NARROW_BANDS - WIDE_BANDS) * HIGH_BAND_BINS
             }
     }
 }

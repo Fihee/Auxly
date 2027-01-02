@@ -8,11 +8,19 @@ Karaoke needs to know which part of a song is the singer. A neural network, `UVR
 
 The model expects 44.1 kHz. Songs at 48 kHz go in unchanged, which sounds 9% slower to the model, and the result stays within 0.5 dB.
 
+## Above the model's range
+
+Hi-hats and cymbals share the range above 6.4 kHz with the "s" of a singer. `HighNotes` is a neural network of about 1,800 numbers that runs once per 1,024 samples. It compares the voice and music that the model found below with the loudness of the song above, whether that changes suddenly and whether both channels share it. Using the share of the highest notes below for everything above, as before, took the hi-hats out whenever the singer was loud.
+
+In the 6 to 15 kHz range, the loudest tenth of the drums now loses 1.0 dB on average and 1.9 dB or more in the worst tenth of 144 songs. Before, it was 1.6 and 4.2 dB, and with the original model 1.0 and 2.3 dB. With 640 frequencies it went from 2.9 and 6.6 dB to 1.0 and 1.7 dB. The voice up there falls by 6.4 dB, against 6.7 before. `high_notes.py` trained the network on the same songs. On songs left out of its training, the loudest tenth of all music up there loses 1.1 dB on average and 2.7 dB in the worst tenth of songs, against 1.6 and 5.1 dB before.
+
+The simpler filter, which plays when no mask is ready, stops at 7 kHz for the same reason.
+
 ## Cost
 
 Nearly all the work is the model; the live filter takes under 1% of a core. The original model needs 56 billion multiplications per piece. Two changes lower that, and `convert.py` makes both:
 
-- It keeps the lowest 896 of 2,048 frequencies, up to 6.4 kHz. The layers that mix all frequencies get the average of what they lost instead. Above that range the voice's share follows the highest notes that the model hears.
+- It keeps the lowest 896 of 2,048 frequencies, up to 6.4 kHz. The layers that mix all frequencies get the average of what they lost instead. `HighNotes` finds the voice above that range, see below.
 - On newer 64-bit ARM processors the convolutions run in 16-bit floats, from `layers16.onnx`. Everything else runs in 32 bits. Other processors, including 32-bit ARM and all from Intel and AMD, use `layers32.onnx`. ONNX Runtime 1.22.0 could run 16-bit layers there too, but it would convert the weights again in every run.
 
 A device that twice needs more than half of a piece's playing time for it switches to the lowest 640 frequencies, up to 4.6 kHz, until karaoke has been off for a minute. That takes about 28% less work. Core ML always uses 896. A device that still needs longer than the music lasts gives up and uses the simpler filter.
@@ -23,7 +31,7 @@ Running most layers in 8 bits is not worth it. With eight layers left in 32 bits
 
 ## Results
 
-On excerpts of [MUSDB18-7](https://zenodo.org/records/3270814), the app's own code lowered the voice by 18.9 dB and the music by 0.5 dB (average of all 144 songs), against 19.3 and 0.5 with the original model. The signal-to-distortion ratio of the music fell from 12.9 to 12.3 dB. The filter used without a mask managed 11 dB and 2.2 dB on 24 of them. With 640 frequencies it is 18.5 and 0.6 dB, and the ratio 11.9 dB. In 23 songs the voice stays at least 2 dB louder than with the original model, mostly because that one hears higher notes. Check a change on all songs, because the median of a few hides this.
+On excerpts of [MUSDB18-7](https://zenodo.org/records/3270814), the app's own code lowered the voice by 18.9 dB and the music by 0.5 dB (average of all 144 songs), against 19.3 and 0.5 with the original model. The signal-to-distortion ratio of the music fell from 12.9 to 12.4 dB. The filter used without a mask managed 11 dB and 2.2 dB on 24 of them. With 640 frequencies it is 18.6 and 0.5 dB, and the ratio 12.2 dB. In 23 songs the voice stays at least 2 dB louder than with the original model, mostly because that one hears higher notes. Check a change on all songs, because the median of a few hides this.
 
 ## Converting the model
 
@@ -34,6 +42,14 @@ python scripts/karaoke-model/convert.py UVR_MDXNET_9482.onnx shared/src songs
 ```
 
 `songs` holds short excerpts that set the averages. The app's files used 20 from MUSDB18-7, which are among the 144 above.
+
+After a change of the model or its range, train `HighNotes` again. This needs PyTorch and writes `HighNoteWeights.kt`:
+
+```sh
+python scripts/karaoke-model/high_notes.py shared/src songs
+```
+
+Here `songs` holds `<name>.mix.raw` and `<name>.voice.raw` for every song, in the same format.
 
 Change `COMPILED_MODEL` in `CoreMlVocalModel.kt` with the model, because iPhones keep the compiled copy, and `FORMAT` in `VocalMask.kt`, because every device keeps masks.
 
