@@ -71,7 +71,7 @@ jobs:
         arch: ${{ fromJSON(inputs.architectures) }}
     env:
       SIGNING_VERSION: ${{ inputs.test-signing-version }}
-      PACKAGE_ZIP: dist/${{ matrix.arch == 'arm64' && 'Metrolist-Desktop-Windows-arm64.zip' || 'Metrolist-Desktop-Windows.zip' }}
+      PACKAGE_ZIP: dist/${{ matrix.arch == 'arm64' && 'Auxly-Windows-arm64.zip' || 'Auxly-Windows.zip' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -184,7 +184,7 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           set -euo pipefail
-          rm -f "$PACKAGE_ZIP" dist/Metrolist-Desktop-Windows.zip
+          rm -f "$PACKAGE_ZIP" dist/Auxly-Windows.zip
           verification=()
           if [[ '${{ inputs.run-verification }}' == 'true' ]]; then
             verification+=(:desktopApp:jvmTest)
@@ -196,8 +196,8 @@ jobs:
             -Pmetrolist.desktop.arch=${{ matrix.arch == 'arm64' && 'aarch64' || 'x86_64' }} \
             --no-daemon \
             --no-configuration-cache
-          if [[ "dist/Metrolist-Desktop-Windows.zip" != "$PACKAGE_ZIP" ]]; then
-            mv dist/Metrolist-Desktop-Windows.zip "$PACKAGE_ZIP"
+          if [[ "dist/Auxly-Windows.zip" != "$PACKAGE_ZIP" ]]; then
+            mv dist/Auxly-Windows.zip "$PACKAGE_ZIP"
           fi
 
       # The artifact quota can be full, so failed test details go to the log.

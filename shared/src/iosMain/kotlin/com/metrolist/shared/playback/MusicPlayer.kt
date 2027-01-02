@@ -25,11 +25,13 @@ import com.metrolist.shared.karaoke.Karaoke
 import com.metrolist.shared.listentogether.PlaybackReadiness
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.artworkExplicitness
+import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.network.OfflineModeException
 import com.metrolist.shared.network.endWhenOfflineModeBlocks
 import com.metrolist.shared.settings.AnimatedCoverResolution
 import com.metrolist.shared.settings.MixedPlaylists
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.state.ChosenCovers
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongLikeState
@@ -409,6 +411,7 @@ class MusicPlayer internal constructor(
     private var hasActiveNowPlayingSession = false
     private var nowPlayingArtwork: MPMediaItemArtwork? = null
     private var nowPlayingArtworkImage: UIImage? = null
+    private var nowPlayingArtworkUrl: String? = null
     private var nowPlayingAnimatedArtwork: Map<String, Any> = emptyMap()
     private var activeAnimatedArtworkIds: Set<String> = emptySet()
     private var animatedArtworkAlbumId: String? = null
@@ -739,6 +742,13 @@ class MusicPlayer internal constructor(
         }
         scope.launch {
             SongMetadataState.revision.collect { updateNowPlayingInfo() }
+        }
+        scope.launch { ChosenCovers.follow(queueState) }
+        scope.launch {
+            ChosenCovers.revision.collect {
+                val song = nowPlayingSong.value ?: return@collect
+                if (hasActiveNowPlayingSession && song.previewThumbnailUrl != nowPlayingArtworkUrl) loadNowPlayingStillArtwork(song)
+            }
         }
         scope.launch {
             PlaybackNetworkStateStore.blocked.collect { blocked -> if (blocked) releaseInternetItems() }
@@ -3661,12 +3671,21 @@ class MusicPlayer internal constructor(
     private fun loadNowPlayingArtwork(song: SongItem) {
         hasActiveNowPlayingSession = true
         nowPlayingSong.value = song
-        val generation = ++nowPlayingArtworkGeneration
-        artworkJob?.cancel()
+        nowPlayingArtworkGeneration++
         nowPlayingArtwork = null
         nowPlayingArtworkImage = null
         loadNowPlayingAnimatedArtwork(song)
-        val artworkUrl = song.thumbnail ?: return
+        loadNowPlayingStillArtwork(song)
+    }
+
+    /** Keeps the artwork on display until the new one has loaded. */
+    @OptIn(BetaInteropApi::class)
+    private fun loadNowPlayingStillArtwork(song: SongItem) {
+        val generation = nowPlayingArtworkGeneration
+        artworkJob?.cancel()
+        val artworkUrl = song.previewThumbnailUrl
+        nowPlayingArtworkUrl = artworkUrl
+        if (artworkUrl == null) return
         artworkJob =
             scope.launch {
                 val context = PlatformContext.INSTANCE

@@ -24,6 +24,7 @@ import com.metrolist.shared.network.sharedOkHttpClient
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.storage.ResizableImageDiskCache
 import com.metrolist.shared.utils.ArtworkSizingInterceptor
+import com.metrolist.shared.utils.ChosenCoverInterceptor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
@@ -48,6 +49,7 @@ fun createAppImageLoader(context: Context): ImageLoader {
         ImageLoader
             .Builder(appContext)
             .components {
+                add(ChosenCoverInterceptor())
                 add(DownloadedArtworkFallbackInterceptor(appContext))
                 add(ArtworkSizingInterceptor { imageLoader })
                 add(

@@ -158,7 +158,6 @@ import com.metrolist.shared.generated.resources.lastfm_session_expired_descripti
 import com.metrolist.shared.generated.resources.lastfm_session_expired_title
 import com.metrolist.shared.generated.resources.library
 import com.metrolist.shared.generated.resources.liked_songs
-import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.logo
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
@@ -712,7 +711,7 @@ fun MobileApp(
     }
 
     fun open(route: MobileRoute) {
-        if (route is MobileRoute.ListenTogether && !usesLensLook && !Settings.shared.listenTogetherEnabled) return
+        if (route is MobileRoute.ListenTogether && route.initialRoomCode != null && !Settings.shared.listenTogetherEnabled) return
         setPlayerVisible(false)
         cancelVideoLookup()
         containers.pendingPopup = null
@@ -1024,11 +1023,11 @@ fun MobileApp(
                         )
                     }
                 }
-                if (Settings.shared.listenTogetherEnabled && !usesLensLook) {
+                if (!usesLensLook) {
                     IconButton(onClick = { open(MobileRoute.ListenTogether()) }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             MetrolistIcons.Outlined.Group,
-                            contentDescription = stringResource(Res.string.listen_together),
+                            contentDescription = stringResource(Res.string.jam_title),
                             modifier = Modifier.size(24.dp),
                         )
                     }

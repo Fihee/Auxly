@@ -67,6 +67,7 @@ import com.metrolist.shared.settings.MusicVideoQuality
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.state.ChosenCovers
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
@@ -397,7 +398,8 @@ class PlayerViewModel(
         val artworkVisible = platform.artworkVisible.stateIn(viewModelScope, SharingStarted.Eagerly, false)
         viewModelScope.launch {
             combine(
-                playerConnection.currentSong.map { it?.id to it?.previewThumbnailUrl }.distinctUntilChanged(),
+                combine(playerConnection.currentSong, ChosenCovers.revision) { song, _ -> song?.id to song?.previewThumbnailUrl }
+                    .distinctUntilChanged(),
                 snapshotFlow { Settings.shared.displayedPlayerBackgroundStyle },
             ) { (id, thumbnail), style ->
                 id to
@@ -412,7 +414,8 @@ class PlayerViewModel(
             combine(
                 playerConnection.queueState,
                 snapshotFlow { Settings.shared.maxImageCacheSize != 0 },
-            ) { queue, cacheEnabled ->
+                ChosenCovers.revision,
+            ) { queue, cacheEnabled, _ ->
                 if (cacheEnabled && queue.currentIndex >= 0) {
                     queue.entries
                         .asSequence()
@@ -457,7 +460,8 @@ class PlayerViewModel(
             combine(
                 playerConnection.queueState.map { it.entries }.distinctUntilChanged(),
                 SongMetadataState.revision,
-            ) { entries, _ -> entries }
+                ChosenCovers.revision,
+            ) { entries, _, _ -> entries }
                 .mapLatest { entries ->
                     withContext(Dispatchers.Default) {
                         entries to

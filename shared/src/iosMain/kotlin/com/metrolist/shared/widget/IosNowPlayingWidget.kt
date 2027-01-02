@@ -3,9 +3,11 @@ package com.metrolist.shared.widget
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import com.metrolist.shared.model.RepeatMode
+import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.playback.IosPlaybackController
 import com.metrolist.shared.playback.MusicPlayer
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.state.ChosenCovers
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.playback.PlaybackUiState
@@ -113,9 +115,9 @@ object IosNowPlayingWidget {
         this.controller = controller
         this.player = player
         val artwork =
-            controller.presentationState
-                .map { state -> state.currentSong?.let(SongMetadataState::apply)?.thumbnail }
-                .distinctUntilChanged()
+            combine(controller.presentationState, ChosenCovers.revision) { state, _ ->
+                state.currentSong?.let(SongMetadataState::apply)?.previewThumbnailUrl
+            }.distinctUntilChanged()
                 .transformLatest { url ->
                     if (url == null) {
                         emit(WidgetArtwork(null, null, null))
@@ -234,7 +236,7 @@ private fun PlaybackUiState.toSnapshot(
         canRepeat = song != null && !controller.guestLocked,
         repeatMode = repeatMode,
         // Artwork still loading belongs to the previous song.
-        artwork = artwork.file?.takeIf { song != null && artwork.url == song.thumbnail },
+        artwork = artwork.file?.takeIf { song != null && artwork.url == song.previewThumbnailUrl },
         palette = palette,
     )
 }
