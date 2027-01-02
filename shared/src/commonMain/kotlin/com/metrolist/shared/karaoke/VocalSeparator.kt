@@ -36,6 +36,8 @@ internal class VocalSeparator(
     private val maskWindow = FloatArray(VocalMask.TRANSFORM) { sin(PI * (it + 0.5) / VocalMask.TRANSFORM).toFloat() }
     private val real = FloatArray(MODEL_TRANSFORM)
     private val imaginary = FloatArray(MODEL_TRANSFORM)
+    private val songReal = FloatArray(VocalMask.TRANSFORM)
+    private val songImaginary = FloatArray(VocalMask.TRANSFORM)
     private val spectrum = FloatArray(MODEL_VALUES)
     private val voice = FloatArray((INPUT_FRAMES + MODEL_TRANSFORM) * 2)
     private val voicePower = FloatArray(VocalMask.HEARD_BINS)
@@ -51,12 +53,14 @@ internal class VocalSeparator(
         light: Boolean = false,
     ): ByteArray {
         require(samples.size == INPUT_FRAMES * 2)
-        val bins = if (light && model.hasLightSize) LIGHT_BINS else MODEL_BINS
+        val lighter = light && model.hasLightSize
+        val bins = if (lighter) LIGHT_BINS else MODEL_BINS
         analyze(samples)
         model.relax(relaxed)
         model.run(spectrum, spectrum, bins)
         synthesize(bins)
-        return measure(samples, minOf(VocalMask.HEARD_BINS, bins * VocalMask.TRANSFORM / MODEL_TRANSFORM))
+        val heardBins = minOf(VocalMask.HEARD_BINS, bins * VocalMask.TRANSFORM / MODEL_TRANSFORM)
+        return measure(samples, heardBins, if (lighter) LIGHT_HIGH_NOTES else FULL_HIGH_NOTES)
     }
 
     private fun analyze(samples: FloatArray) {
@@ -121,63 +125,77 @@ internal class VocalSeparator(
     private fun measure(
         samples: FloatArray,
         heardBins: Int,
+        highNotes: HighNotes,
     ): ByteArray {
+        // The rows right before and after the piece show whether a sound in its first or last row is sudden.
         val shares = ByteArray(VocalMask.PIECE_ROWS * VocalMask.BANDS)
-        for (row in 0 until VocalMask.PIECE_ROWS) {
+        for (row in 1 - HighNotes.REACH until VocalMask.PIECE_ROWS + HighNotes.REACH) {
             val start = CONTEXT_FRAMES + row * VocalMask.ROW_FRAMES - VocalMask.TRANSFORM / 2
+            transform(songReal, songImaginary) { samples[2 * start + it] }
+            if (row !in 0 until VocalMask.PIECE_ROWS) {
+                highNotes.add(row, songReal, songImaginary, null, null)
+                continue
+            }
             val voiceStart = start + MODEL_TRANSFORM / 2
-            power(voicePower) { voice[2 * voiceStart + it] }
-            power(musicPower) { samples[2 * start + it] - voice[2 * voiceStart + it] }
+            transform(real, imaginary) { voice[2 * voiceStart + it] }
+            measurePower()
+            highNotes.add(row, songReal, songImaginary, voicePower, musicPower)
             val offset = row * VocalMask.BANDS
-            // Above its range the voice is mostly breath and hiss, which follow the highest notes that the model hears.
-            val hiss = share(heardBins - HISS_BINS, heardBins, averagePower = true)
             for (band in 0 until VocalMask.BANDS) {
                 val end = VocalMask.firstBin(band + 1)
-                shares[offset + band] = if (end <= heardBins) share(VocalMask.firstBin(band), end) else hiss
+                if (end <= heardBins) shares[offset + band] = encode(share(VocalMask.firstBin(band), end).pow(SHARE_EXPONENT))
+            }
+        }
+        for (row in 0 until VocalMask.PIECE_ROWS) {
+            val highShares = highNotes.find(row)
+            var highBand = 0
+            for (band in 0 until VocalMask.BANDS) {
+                if (VocalMask.firstBin(band + 1) <= heardBins) continue
+                while (VocalMask.firstBin(band) >= highNotes.unheard[highBand + 1]) highBand++
+                shares[row * VocalMask.BANDS + band] = encode(highShares[highBand])
             }
         }
         return shares
     }
 
-    private inline fun power(
-        target: FloatArray,
+    private inline fun transform(
+        targetReal: FloatArray,
+        targetImaginary: FloatArray,
         sample: (Int) -> Float,
     ) {
         for (i in 0 until VocalMask.TRANSFORM) {
-            real[i] = sample(2 * i) * maskWindow[i]
-            imaginary[i] = sample(2 * i + 1) * maskWindow[i]
+            targetReal[i] = sample(2 * i) * maskWindow[i]
+            targetImaginary[i] = sample(2 * i + 1) * maskWindow[i]
         }
-        maskFft.forward(real, imaginary)
-        for (bin in target.indices) {
+        maskFft.forward(targetReal, targetImaginary)
+    }
+
+    /** The music is what the voice leaves of the song. */
+    private fun measurePower() {
+        for (bin in voicePower.indices) {
             val mirror = (VocalMask.TRANSFORM - bin) and (VocalMask.TRANSFORM - 1)
-            target[bin] =
-                real[bin] * real[bin] + imaginary[bin] * imaginary[bin] +
-                real[mirror] * real[mirror] + imaginary[mirror] * imaginary[mirror]
+            voicePower[bin] = square(real[bin]) + square(imaginary[bin]) + square(real[mirror]) + square(imaginary[mirror])
+            musicPower[bin] =
+                square(songReal[bin] - real[bin]) + square(songImaginary[bin] - imaginary[bin]) +
+                square(songReal[mirror] - real[mirror]) + square(songImaginary[mirror] - imaginary[mirror])
         }
     }
+
+    private fun square(value: Float): Float = value * value
 
     private fun share(
         from: Int,
         to: Int,
-        averagePower: Boolean = false,
-    ): Byte {
+    ): Float {
         var share = 0f
-        if (averagePower) {
-            var voice = 0f
-            var total = 0f
-            for (bin in from until to) {
-                voice += voicePower[bin]
-                total += voicePower[bin] + musicPower[bin]
-            }
-            if (total > SILENCE) share = voice / total
-        } else {
-            for (bin in from until to) {
-                val total = voicePower[bin] + musicPower[bin]
-                if (total > SILENCE) share += voicePower[bin] / total / (to - from)
-            }
+        for (bin in from until to) {
+            val total = voicePower[bin] + musicPower[bin]
+            if (total > SILENCE) share += voicePower[bin] / total / (to - from)
         }
-        return (share.pow(SHARE_EXPONENT) * 255f + 0.5f).toInt().toByte()
+        return share
     }
+
+    private fun encode(share: Float): Byte = (share * 255f + 0.5f).toInt().toByte()
 
     companion object {
         /** Up to about 6.4 kHz. The original model hears twice as much at twice the work. */
@@ -189,7 +207,6 @@ internal class VocalSeparator(
         private const val PART = MODEL_BINS * COLUMNS
         const val MODEL_VALUES = 4 * PART
         private const val MODEL_TRANSFORM = 6144
-        private const val HISS_BINS = 100
         private const val SILENCE = 1e-9f
         private const val HOP = 1024
 

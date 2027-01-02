@@ -36,7 +36,8 @@ class VocalReducer(
     private val voiceBand =
         FloatArray(bins) {
             val frequency = it.toFloat() * sampleRate / size
-            smoothStep(130f, 230f, frequency) * (1f - smoothStep(6000f, 9500f, frequency))
+            // Above that it would take the hi-hats, which are in the middle too, along with little of the voice.
+            smoothStep(130f, 230f, frequency) * (1f - smoothStep(5000f, 7000f, frequency))
         }
 
     // Left is packed as the real part and right as the imaginary part, so one transform covers both.
