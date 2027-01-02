@@ -572,10 +572,11 @@ fun PlayerMenu(
                                             tempoPitchMenuAction(Settings.shared.varispeed) { showPlaybackSpeed = true },
                                             playerSession?.takeUnless { isGuest || hasSleepTimerButton }?.let { session ->
                                                 val sleepTimer by session.sleepTimerState.collectAsState()
+                                                val timerText = sleepTimerContentDescription(sleepTimer)
                                                 PlayerMenuAction(
                                                     icon = MetrolistIcons.Outlined.Bedtime,
                                                     title = stringResource(Res.string.sleep_timer),
-                                                    description = sleepTimer.takeIf { it.isActive }?.let { sleepTimerContentDescription(it) },
+                                                    description = if (sleepTimer.isActive) timerText else null,
                                                     onClick = { showSleepTimer = true },
                                                 )
                                             },
