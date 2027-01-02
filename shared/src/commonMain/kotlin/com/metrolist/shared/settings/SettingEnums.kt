@@ -248,6 +248,14 @@ enum class DensityScale(
     }
 }
 
+/** Lighter glass and shorter movement for slow devices. */
+enum class CompatibilityMode {
+    /** On when the device is slow, misses frames, saves battery or asks for less motion or transparency. */
+    AUTOMATIC,
+    ON,
+    OFF,
+}
+
 enum class AnimationPreference {
     SYSTEM,
     FASTER,

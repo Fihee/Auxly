@@ -6,12 +6,15 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SystemAccessibility
 import com.metrolist.shared.utils.OsUtil
+import com.sun.jna.Memory
 import com.sun.jna.NativeLibrary
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.WinReg
+import com.sun.management.OperatingSystemMXBean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.lang.management.ManagementFactory
 
 /**
  * Reads the system's accessibility choices when the window opens and each time it gets focus, because changing them
@@ -21,9 +24,38 @@ import kotlinx.coroutines.withContext
 internal fun SystemAccessibilityEffect() {
     val focused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(focused) {
+        withContext(Dispatchers.IO) { readBatterySaver() }?.let { Settings.shared.systemPowerSaving = it }
         val current = withContext(Dispatchers.IO) { readSystemAccessibility() } ?: return@LaunchedEffect
         Settings.shared.systemAccessibility = current
     }
+}
+
+/** SYSTEM_POWER_STATUS is 12 bytes long, and its fourth one is 1 while battery saver is on. */
+private const val POWER_STATUS_BYTES = 12L
+private const val BATTERY_SAVER_OFFSET = 3L
+
+/** Battery saver on Windows. Other desktops have no common way to ask. */
+private fun readBatterySaver(): Boolean? {
+    if (!OsUtil.isWindows) return null
+    return try {
+        Memory(POWER_STATUS_BYTES).use { status ->
+            val read = NativeLibrary.getInstance("kernel32").getFunction("GetSystemPowerStatus").invokeInt(arrayOf(status)) != 0
+            if (read) status.getByte(BATTERY_SAVER_OFFSET).toInt() == 1 else null
+        }
+    } catch (_: LinkageError) {
+        null
+    }
+}
+
+private const val SLOW_COMPUTER_MEMORY_BYTES = 4_500_000_000L
+private const val SLOW_COMPUTER_PROCESSORS = 2
+
+/** A window without graphics acceleration draws every blurred pixel on the processor. */
+internal fun hasSlowHardware(softwareRendering: Boolean): Boolean {
+    val memory = (ManagementFactory.getOperatingSystemMXBean() as? OperatingSystemMXBean)?.totalMemorySize
+    return softwareRendering ||
+        Runtime.getRuntime().availableProcessors() <= SLOW_COMPUTER_PROCESSORS ||
+        (memory != null && memory < SLOW_COMPUTER_MEMORY_BYTES)
 }
 
 private fun readSystemAccessibility(): SystemAccessibility? =

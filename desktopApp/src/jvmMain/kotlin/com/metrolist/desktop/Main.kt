@@ -161,6 +161,7 @@ import com.metrolist.desktop.utils.configureDesktopJvmErrorFile
 import com.metrolist.desktop.utils.configureLinuxWebKitRenderer
 import com.metrolist.desktop.utils.desktopRenderApiOverride
 import com.metrolist.desktop.utils.desktopRestartCommand
+import com.metrolist.desktop.utils.hasSlowHardware
 import com.metrolist.desktop.utils.isDesktopPlatformSupported
 import com.metrolist.desktop.utils.isOmarchy
 import com.metrolist.desktop.utils.openStopOmarchy
@@ -1729,6 +1730,7 @@ private fun runDesktopApp(args: Array<String>) {
                     softwareRendering = false
                     AppLogger.info("Main", "Native Wayland backend active (Tao EGL)")
                 }
+                Settings.shared.hasSlowHardware = hasSlowHardware(softwareRendering)
             }
             // A hidden window stays on the loading shell; the app composes when the window is first shown.
             if (!backendReady || ComposeTrayManager.isHiddenAtStart) {
