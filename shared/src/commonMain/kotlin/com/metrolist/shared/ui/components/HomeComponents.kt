@@ -5,6 +5,7 @@ package com.metrolist.shared.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.lens.LensActionButton
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.artistArtworkShape
 import org.jetbrains.compose.resources.stringResource
@@ -92,7 +94,8 @@ fun SectionTitle(
     onShuffleClick: (() -> Unit)? = null,
     isWide: Boolean = false,
 ) {
-    val lens = usesLensLook()
+    val lensTv = usesLensTvLook()
+    val lens = usesLensLook() || lensTv
     val titleStyle =
         when {
             lens -> MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
@@ -101,6 +104,7 @@ fun SectionTitle(
         }
     val rowHeight =
         when {
+            lensTv && label == null -> 40.dp
             isWide || label != null -> 60.dp
             lens -> 44.dp
             else -> 50.dp
@@ -109,7 +113,7 @@ fun SectionTitle(
     Row(
         modifier =
             modifier
-                .fillMaxWidth()
+                .then(if (lensTv && onClick != null) Modifier.width(IntrinsicSize.Max) else Modifier.fillMaxWidth())
                 .heightIn(min = rowHeight)
                 .then(
                     if (onClick != null) {
@@ -232,7 +236,7 @@ private fun SectionActionButton(
     onClick: (() -> Unit)? = null,
     isWide: Boolean = false,
 ) {
-    if (usesLensLook() && onClick != null) {
+    if ((usesLensLook() || usesLensTvLook()) && onClick != null) {
         LensActionButton(icon = icon, contentDescription = contentDescription, onClick = onClick)
         return
     }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -70,8 +71,11 @@ import com.metrolist.android.ui.utils.playSong
 import com.metrolist.android.viewmodels.HomeViewModel
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.home_load_failed
+import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.no_playable_items
+import com.metrolist.shared.generated.resources.offline_mode
 import com.metrolist.shared.generated.resources.pin_to_speed_dial
 import com.metrolist.shared.generated.resources.player_not_ready
 import com.metrolist.shared.generated.resources.recognize_music
@@ -92,8 +96,11 @@ import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.design.lens.LensActionButton
 import com.metrolist.shared.ui.design.lens.LensHomeActions
+import com.metrolist.shared.ui.design.lens.LensTvPageHeader
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.menu.MediaMenuModel
@@ -132,6 +139,7 @@ fun HomeScreen(
     onNavigateToPlaylist: (String, String?) -> Unit = { _, _ -> },
     onNavigateToPodcast: (String) -> Unit = {},
     onNavigateToRecognition: () -> Unit = {},
+    onNavigateToHistory: () -> Unit = {},
     onNavigateToWrapped: () -> Unit = {},
     onNavigateToBrowse: (String, String?, String) -> Unit = { _, _, _ -> },
     onNavigateToVideoBrowse: (String, String?, String) -> Unit = onNavigateToBrowse,
@@ -216,6 +224,7 @@ fun HomeScreen(
     val showTopRefreshIndicator = isRefreshing || uiState.isRefreshing
     val isTv = LocalIsTv.current
     val usesLensLook = usesLensLook()
+    val usesLensTvLook = usesLensTvLook()
     val showFloatingActions = remember { mutableStateOf(true) }
     val fabNestedScrollConnection =
         remember {
@@ -239,7 +248,7 @@ fun HomeScreen(
 
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
     val enablePullToRefresh = !isTv
-    val topPadding = tabContentTopPadding()
+    val topPadding = if (usesLensTvLook) 20.dp else tabContentTopPadding()
 
     fun shuffleHomeContent() {
         if (playerConnection == null) {
@@ -352,7 +361,47 @@ fun HomeScreen(
                     .then(layoutTrackModifier)
                     .focusRestorer(),
             header = { horizontalShelves ->
-                if (isTv) {
+                if (usesLensTvLook) {
+                    item(key = "tv_header") {
+                        LensTvPageHeader(
+                            title = stringResource(Res.string.home),
+                            detail = stringResource(Res.string.offline_mode).takeIf { isOffline },
+                            modifier = Modifier.padding(start = 24.dp),
+                        ) {
+                            // Apart from the moods, so the actions stay in view while those scroll.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                LensActionButton(
+                                    MetrolistIcons.Rounded.Shuffle,
+                                    stringResource(Res.string.shuffle),
+                                    ::shuffleHomeContent,
+                                )
+                                LensActionButton(
+                                    MetrolistIcons.Outlined.AudioCapture,
+                                    stringResource(Res.string.recognize_music),
+                                    onNavigateToRecognition,
+                                )
+                                LensActionButton(
+                                    MetrolistIcons.Outlined.MusicHistory,
+                                    stringResource(Res.string.menu_history),
+                                    onNavigateToHistory,
+                                )
+                                LensActionButton(
+                                    MetrolistIcons.Outlined.Refresh,
+                                    stringResource(if (showTopRefreshIndicator) Res.string.refreshing else Res.string.refresh),
+                                    // Disabling the button while it refreshes would drop the remote's focus.
+                                    onClick = { if (!showTopRefreshIndicator) refreshHome() },
+                                )
+                            }
+                            ChipShelf(
+                                options =
+                                    if (!Settings.shared.hideHomeGenreChips || selectedChip != null) uiState.chips else emptyList(),
+                                selectedOption = selectedChip,
+                                onSelectionChange = viewModel.shared::toggleChip,
+                                label = { it.title },
+                            )
+                        }
+                    }
+                } else if (isTv) {
                     item(key = "tv_refresh") {
                         Button(
                             // Disabling the button while it refreshes would drop the remote's focus.
@@ -396,7 +445,7 @@ fun HomeScreen(
 
                     else -> {
                         val showsChips = !Settings.shared.hideHomeGenreChips || selectedChip != null
-                        if (usesLensLook || showsChips) {
+                        if (!usesLensTvLook && (usesLensLook || showsChips)) {
                             item {
                                 ChipShelf(
                                     leadingContent =

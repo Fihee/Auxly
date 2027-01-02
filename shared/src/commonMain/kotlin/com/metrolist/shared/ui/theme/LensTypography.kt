@@ -6,11 +6,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 
 /** Lens sets its small text without the extra space between letters that Material adds. */
 @Composable
 fun Typography.appLook(): Typography {
-    if (!usesLensLook()) return this
+    if (!usesLensLook() && !usesLensTvLook()) return this
     return remember(this) {
         fun TextStyle.tight() = copy(letterSpacing = 0.sp)
         copy(

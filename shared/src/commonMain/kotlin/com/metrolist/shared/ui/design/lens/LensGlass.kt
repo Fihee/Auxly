@@ -16,6 +16,11 @@ import com.metrolist.shared.ui.LocalIsTv
 @ReadOnlyComposable
 fun usesLensLook(): Boolean = Settings.shared.usesLensLook && !LocalIsTv.current
 
+/** Whether the television screens use the Lens look. */
+@Composable
+@ReadOnlyComposable
+fun usesLensTvLook(): Boolean = Settings.shared.usesLensLook && LocalIsTv.current
+
 /** The fill of the floating bars. Opaque, because blurring live content behind them on every scrolled frame is too slow on phones. */
 @Composable
 fun lensGlassColor(): Color {
