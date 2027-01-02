@@ -1,6 +1,6 @@
 name: Auxly combined test apps
 
-# Temporary: packages the combined test branch (version 9) on GitHub's free runners. Not meant for main.
+# Temporary: packages the combined test branch (version 10) on GitHub's free runners. Not meant for main.
 on:
   push:
     branches: [claude/project-thread-ii30sf]
