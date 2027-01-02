@@ -302,6 +302,7 @@ import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.BuiltinPlaylist
 import com.metrolist.shared.model.SearchFilter
 import com.metrolist.shared.model.SongItem
+import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.musiclink.parseExternalMusicLink
 import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.playback.PlaybackSnackbarEvents
@@ -344,9 +345,13 @@ import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayer
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTvAmbientBackground
 import com.metrolist.shared.ui.design.lens.LensTvMenuWidth
+import com.metrolist.shared.ui.design.lens.LocalLensArt
+import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.LocalLensTabActions
 import com.metrolist.shared.ui.design.lens.LocalLensTvAmbience
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
+import com.metrolist.shared.ui.design.lens.rememberLensArt
+import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -1521,7 +1526,10 @@ fun MetrolistApp(
                         }
                     }
 
-                    val miniPlayerBackdrop = rememberContentBackdrop(Settings.shared.miniPlayerContentBlur && shouldRenderMiniPlayer)
+                    val miniPlayerBackdrop =
+                        rememberContentBackdrop(Settings.shared.miniPlayerContentBlur && shouldRenderMiniPlayer && !usesLensLook)
+                    val lensArt = rememberLensArt(currentSong?.previewThumbnailUrl)
+                    val lensBackdrop = rememberLensBackdrop(usesLensLook, lensArt)
                     Box(Modifier.fillMaxSize()) {
                         val playerHandlesBack by remember(playerBottomSheetState) {
                             derivedStateOf { playerBottomSheetState.progress > 0.2f && !playerBottomSheetState.isDismissed }
@@ -1556,6 +1564,8 @@ fun MetrolistApp(
                         }
                         CompositionLocalProvider(
                             LocalLensTabActions provides lensTabActions,
+                            LocalLensArt provides lensArt,
+                            LocalLensBackdrop provides lensBackdrop,
                             LocalContentObscured provides contentObscured,
                             LocalFloatingNavBar provides useFloatingNavBar,
                             LocalPlayerExpanded provides isPlayerExpanded,
@@ -2117,7 +2127,11 @@ fun MetrolistApp(
                             morphCollapsedContainer = true,
                             collapsedContent = {
                                 if (!shouldRenderMiniPlayer) return@BottomSheet
-                                CompositionLocalProvider(LocalContentBackdrop provides miniPlayerBackdrop) {
+                                CompositionLocalProvider(
+                                    LocalContentBackdrop provides miniPlayerBackdrop,
+                                    LocalLensArt provides lensArt,
+                                    LocalLensBackdrop provides lensBackdrop,
+                                ) {
                                     MiniPlayer(
                                         useDesktopLayout = useDesktopMiniPlayer,
                                         isVisible = !immersiveContent.value && !playerBottomSheetState.isDismissed,

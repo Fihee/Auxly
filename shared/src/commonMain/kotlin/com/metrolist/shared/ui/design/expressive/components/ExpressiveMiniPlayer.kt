@@ -85,11 +85,8 @@ import com.metrolist.shared.ui.components.isDark
 import com.metrolist.shared.ui.components.miniPlayerContainerColor
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
-import com.metrolist.shared.ui.design.lens.lensGlassBorder
+import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.lensGlassColor
-import com.metrolist.shared.ui.design.lens.lensGlassElevation
-import com.metrolist.shared.ui.design.lens.lensTvGlass
-import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
@@ -101,8 +98,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 val ExpressiveMiniPlayerHeight = 64.dp
-private val LensMiniPlayerHeight = 54.dp
-private val LensMiniPlayerArtworkShape = RoundedCornerShape(10.dp)
+private val LensMiniPlayerHeight = 48.dp
+private val LensMiniPlayerArtworkShape = RoundedCornerShape(7.dp)
 private val ExpressiveMiniPlayerRingedArtworkSize = 38.dp
 private val ExpressiveMiniPlayerProgressRingSize = 54.dp
 
@@ -143,13 +140,11 @@ fun ExpressiveMiniPlayer(
     val scheme = MaterialTheme.colorScheme
     val lens = settings.miniPlayerType == MiniPlayerType.LENS
     val type = if (lens) MiniPlayerType.LENS else MiniPlayerType.EXPRESSIVE
-    val glass = lens && usesLensTvLook()
     val background = settings.displayedMiniPlayerBackground(type).forArtwork(song.previewThumbnailUrl)
     val containerColor =
         miniPlayerContainerColor(
             background,
             when {
-                glass -> Color.Transparent
                 lens -> lensGlassColor()
                 else -> scheme.primaryContainer
             },
@@ -236,22 +231,15 @@ fun ExpressiveMiniPlayer(
                     } else {
                         Modifier
                     },
-                ).then(if (glass) Modifier.lensTvGlass(CircleShape) else Modifier),
+                ),
         onClick = onExpand,
         cornerRadius = playerHeight / 2,
         expressive = !lens,
         color = containerColor,
-        elevation =
-            if (glass) {
-                0.dp
-            } else if (lens) {
-                lensGlassElevation()
-            } else {
-                3.dp
-            },
-        border = if (lens && !glass) lensGlassBorder() else null,
+        elevation = if (lens) 0.dp else 3.dp,
+        glass = lens,
     ) {
-        Box(Modifier.fillMaxWidth().height(playerHeight)) {
+        Box(Modifier.fillMaxWidth().height(playerHeight).then(if (lens) Modifier.lensGlass(CircleShape) else Modifier)) {
             MiniPlayerBackgroundImage(
                 background = background,
                 artworkUrl = song.previewThumbnailUrl,
@@ -267,12 +255,12 @@ fun ExpressiveMiniPlayer(
                 val artworkSize =
                     when {
                         showProgress -> ExpressiveMiniPlayerRingedArtworkSize
-                        lens -> 40.dp
+                        lens -> 32.dp
                         else -> 44.dp
                     }
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(if (lens) 36.dp else 44.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,

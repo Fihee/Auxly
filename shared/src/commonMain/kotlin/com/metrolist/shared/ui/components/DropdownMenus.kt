@@ -92,10 +92,19 @@ fun DropdownMenuGroup(
     shapes: MenuGroupShapes,
     modifier: Modifier = Modifier,
     containerColor: Color = MenuDefaults.groupStandardContainerColor,
+    tonalElevation: Dp = MenuDefaults.TonalElevation,
+    shadowElevation: Dp = MenuDefaults.ShadowElevation,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!usesLensTvLook()) {
-        MaterialDropdownMenuGroup(shapes = shapes, modifier = modifier, containerColor = containerColor, content = content)
+        MaterialDropdownMenuGroup(
+            shapes = shapes,
+            modifier = modifier,
+            containerColor = containerColor,
+            tonalElevation = tonalElevation,
+            shadowElevation = shadowElevation,
+            content = content,
+        )
         return
     }
     MaterialDropdownMenuGroup(

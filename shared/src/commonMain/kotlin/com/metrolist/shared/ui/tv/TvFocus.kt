@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -52,14 +53,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.withResumed
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.design.lens.LensTvFocus
 import com.metrolist.shared.ui.design.lens.lensTvFocus
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.theme.contrastRatio
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
@@ -172,16 +174,16 @@ fun RequestTvFocus(
 @Composable
 fun Modifier.tvMainAction(): Modifier {
     if (!LocalIsTv.current) return this
-    val focusRequester = remember { FocusRequester() }
+    val requester = remember { FocusRequester() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var opened by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(lifecycle) {
         if (opened) return@LaunchedEffect
         // The page below saves its place while the new one still moves in.
-        lifecycle.withResumed { }
-        opened = focusRequester.requestFocusWhenReady()
+        lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+        opened = requester.requestFocusWhenReady()
     }
-    return focusRequester(focusRequester)
+    return focusRequester(requester)
 }
 
 /** Keeps a card's caption clear of the focus ring, which is drawn inside the card's edges. */

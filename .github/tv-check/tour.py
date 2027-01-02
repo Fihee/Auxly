@@ -89,6 +89,9 @@ def step(i, fn):
     if not sh('pidof ' + P).strip(): result(i, False, 'APP CLOSED')
 def launch():
     sh('am force-stop ' + P); sh('monkey -p %s -c android.intent.category.LEANBACK_LAUNCHER 1' % P); time.sleep(12)
+    if has('Enjoying the app.*'):
+        if go('Never show.*', 12): key('DPAD_CENTER', wait=1)
+        go('OK|Close|Not now|Dismiss', 8); key('DPAD_CENTER', wait=2); print('  closed the support window', has('Enjoying the app.*'))
 def rail(page):
     for _ in range(8):
         f = focused(dump())
@@ -134,7 +137,7 @@ def rail(page):
     return ok
 def play(title='Never Gonna Give You Up'):
     """Library, Downloaded, song: all with the remote."""
-    launch(); a = rail('Library'); b = go('Offline songs', 14)
+    launch(); a = rail('Library'); b = go('Downloaded|Offline songs', 14)
     if b: key('DPAD_CENTER', wait=4)
     c = go(title, 14, 'DPAD_DOWN')
     if c: key('DPAD_CENTER', wait=8)
@@ -303,7 +306,7 @@ def f_signin():
     if ok: key('DPAD_CENTER', wait=12)
     f = page('f32', 'sign-in'); result('f32-signin', ok, name(f))
 def f_playlist():
-    launch(); rail('Library'); ok = go('New playlist|Create playlist', 14)
+    launch(); rail('Library'); ok_on('Playlists', 10, 4); ok = go('New playlist|Create playlist', 14)
     if ok: key('DPAD_CENTER', wait=3)
     go('Create playlist', 4); key('DPAD_CENTER', wait=5); shot('new-playlist'); sh('input text "TV%stest"'); time.sleep(2); c = go('Create.*|Save|OK|Done', 8)
     if c: key('DPAD_CENTER', wait=4)
@@ -324,9 +327,9 @@ def f_look1():
     result('look1', True)
 def f_look2():
     launch(); rail('Library'); see('library'); key('DPAD_RIGHT', wait=2); see('library-in'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('library-down')
-    ok_on('Offline songs', 14); see('offline'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('offline-down'); a = go('More options|More', 8, 'DPAD_RIGHT'); key('DPAD_CENTER', wait=3); see('song-menu'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1); see('song-menu-down')
+    ok_on('Downloaded|Offline songs', 14); see('offline'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('offline-down'); a = go('More options|More', 8, 'DPAD_RIGHT'); key('DPAD_CENTER', wait=3); see('song-menu'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1); see('song-menu-down')
     launch(); rail('Library'); ok_on('Songs', 12); see('library-songs'); ok_on('Date added.*|Sort.*', 8, 3, 'DPAD_UP'); see('sort-menu')
-    launch(); rail('Library'); ok_on('New playlist|Create playlist|.*playlist.*', 14, 3); see('playlist-menu'); ok_on('Create playlist', 4); see('playlist-dialog')
+    launch(); rail('Library'); ok_on('Playlists', 10, 4); see('playlists'); p = ok_on('New playlist|Create playlist', 14, 3); print('  new playlist', p); see('playlist-menu'); ok_on('Create playlist', 4); see('playlist-dialog')
     result('look2', a)
 def f_look3():
     settings('Appearance.*'); see('settings-look'); key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', wait=1); see('settings-look-down')

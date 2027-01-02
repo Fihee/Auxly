@@ -89,6 +89,7 @@ import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.settings.miniPlayerButtons
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
+import com.metrolist.shared.ui.design.lens.LensBarSideGap
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.theme.dimmed
@@ -154,7 +155,10 @@ fun MiniPlayer(
             onExpand = onExpand,
             swipeThresholdPx = with(LocalDensity.current) { 80.dp.toPx() } * pixelSensitivity,
             isVisible = true,
-            modifier = modifier.padding(horizontal = ModernMiniPlayerHorizontalPadding),
+            modifier =
+                modifier.padding(
+                    horizontal = if (settings.miniPlayerType == MiniPlayerType.LENS) LensBarSideGap else ModernMiniPlayerHorizontalPadding,
+                ),
             progress = { if (durationMs > 0L) (positionMs().toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
             progressAvailable = !song.isLive && durationMs > 0L,
         )
