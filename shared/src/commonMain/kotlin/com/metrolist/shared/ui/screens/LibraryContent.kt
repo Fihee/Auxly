@@ -54,6 +54,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -86,6 +87,7 @@ import com.metrolist.shared.constants.GridTileSpacing
 import com.metrolist.shared.constants.SectionGridCells
 import com.metrolist.shared.constants.currentGridCells
 import com.metrolist.shared.constants.gridTileColumns
+import com.metrolist.shared.db.daos.SpeedDialDao
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.display_density
 import com.metrolist.shared.generated.resources.filter_downloaded
@@ -132,6 +134,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.settings.displayTitle
+import com.metrolist.shared.settings.libraryRows
 import com.metrolist.shared.settings.moveLibraryItems
 import com.metrolist.shared.settings.orderLibraryItems
 import com.metrolist.shared.state.SongLikeState
@@ -151,12 +154,18 @@ import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.isAiLabeled
 import com.metrolist.shared.ui.components.libraryArtwork
 import com.metrolist.shared.ui.components.libraryCover
+import com.metrolist.shared.ui.components.localizedBuiltinPlaylist
 import com.metrolist.shared.ui.components.menuAnchorSemantics
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.design.lens.LensActionButton
 import com.metrolist.shared.ui.design.lens.LensEmptyMessage
 import com.metrolist.shared.ui.design.lens.LensLibraryBack
+import com.metrolist.shared.ui.design.lens.LensLibraryEdit
+import com.metrolist.shared.ui.design.lens.LensLibraryEditor
 import com.metrolist.shared.ui.design.lens.LensLibraryRow
+import com.metrolist.shared.ui.design.lens.LensLibrarySections
+import com.metrolist.shared.ui.design.lens.LensPin
+import com.metrolist.shared.ui.design.lens.LensPinGrid
 import com.metrolist.shared.ui.design.lens.LensSegment
 import com.metrolist.shared.ui.design.lens.LensSegments
 import com.metrolist.shared.ui.design.lens.LensSortRow
@@ -173,6 +182,7 @@ import com.metrolist.shared.ui.menu.trackPressPosition
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
+import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.player.staticConnectedLeadingButtonShapes
@@ -187,6 +197,8 @@ import com.metrolist.shared.utils.normalizeForSearch
 import com.metrolist.shared.viewmodels.LibraryPresentation
 import com.metrolist.shared.viewmodels.LibraryPresentationInput
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -309,6 +321,7 @@ fun LibraryContent(
     downloadedItems: List<SongItem> = emptyList(),
     downloadedAlbums: List<AlbumItem> = emptyList(),
     downloadedCollectionSongIds: Map<String, List<String>> = emptyMap(),
+    pinDao: SpeedDialDao? = null,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
@@ -513,7 +526,24 @@ fun LibraryContent(
     val lens = usesLensLook()
     BoxWithConstraints(modifier.fillMaxSize()) {
         val lensColumns = if (maxWidth < LensListMaxWidth) 1 else 2
+        val pinned by remember(pinDao) { pinDao?.getAll() ?: flowOf(emptyList()) }.collectAsStateWithLifecycle(emptyList())
+        val pins =
+            remember(pinned) { pinned.map { it.toYTItem() } }
+                .filterNot { it.isAiLabeled() }
+                .map { if (it is PlaylistItem) localizedBuiltinPlaylist(it) else it }
         val showsLensRoot = lens && effectiveFilter == null && !isSearchOpen && searchQuery.isBlank()
+        val editing = LensLibraryEditor.editing.takeIf { showsLensRoot }
+        DisposableEffect(showsLensRoot) { onDispose { LensLibraryEditor.editing = null } }
+        NavigationBackHandler(editing != null) { LensLibraryEditor.editing = null }
+        if (editing == LensLibraryEdit.SECTIONS) {
+            LensLibrarySections(
+                PaddingValues(start = 20.dp, top = topPadding, end = 20.dp, bottom = bottomPadding + extraBottomPadding),
+                label = { text.lensLabel(LibraryFilter.valueOf(it.name)) },
+                icon = { it.lensIcon },
+            )
+            return@BoxWithConstraints
+        }
+        val pinScope = rememberCoroutineScope()
         val prepared = preparedItems
         if (prepared == null) {
             ContainedLoadingIndicator(Modifier.align(Alignment.Center))
@@ -640,6 +670,31 @@ fun LibraryContent(
                                     onSearchToggle = toggleSearch,
                                     onFilterChange = onFilterChange,
                                     onGridViewChange = onGridViewChange,
+                                    pins = pins,
+                                    isEditingPins = editing == LensLibraryEdit.PINS,
+                                    onMovePins = { ids -> pinScope.launch { pinDao?.reorder(ids) } },
+                                    onUnpin = { pin -> pinScope.launch { pinDao?.unpin(pin.id) } },
+                                    pin = { pin ->
+                                        val autoType = BuiltinPlaylist.fromId(pin.id)?.collectionType
+                                        Box {
+                                            itemContainer(
+                                                if (autoType != null) {
+                                                    HiddenLibraryItem(HiddenLibraryItemType.AUTO, autoType, pin.title)
+                                                } else {
+                                                    HiddenLibraryItem.from(pin)
+                                                },
+                                                pin.takeIf { autoType == null },
+                                                true,
+                                                {
+                                                    when {
+                                                        autoType != null -> onAutoPlaylistClick(autoType)
+                                                        pin is SongItem -> onPlaySongs(listOf(pin), 0)
+                                                        else -> onItemClick(pin)
+                                                    }
+                                                },
+                                            ) { LensPin(pin) }
+                                        }
+                                    },
                                 )
                                 return@item
                             }
@@ -1024,16 +1079,17 @@ private fun LibraryHeader(
 /** From this width the list of a Lens Library takes two columns, so that its lines stay short. */
 private val LensListMaxWidth = 600.dp
 
-private val LensLibraryRows =
-    listOf(
-        LibraryFilter.PLAYLISTS to LensIcons.Playlists,
-        LibraryFilter.ARTISTS to LensIcons.Person,
-        LibraryFilter.ALBUMS to LensIcons.Album,
-        LibraryFilter.TRACKS to LensIcons.Songs,
-        LibraryFilter.LIKED to LensIcons.Heart,
-        LibraryFilter.DOWNLOADED to LensIcons.Download,
-        LibraryFilter.PODCASTS to MetrolistIcons.Outlined.Podcasts,
-    )
+private val LibraryFilterType.lensIcon: ImageVector
+    get() =
+        when (this) {
+            LibraryFilterType.ARTISTS -> LensIcons.Person
+            LibraryFilterType.ALBUMS -> LensIcons.Album
+            LibraryFilterType.TRACKS -> LensIcons.Songs
+            LibraryFilterType.LIKED -> LensIcons.Heart
+            LibraryFilterType.DOWNLOADED -> LensIcons.Download
+            LibraryFilterType.PODCASTS -> MetrolistIcons.Outlined.Podcasts
+            else -> LensIcons.Playlists
+        }
 
 @Composable
 private fun LibraryContentText.lensLabel(filter: LibraryFilter): String =
@@ -1052,6 +1108,11 @@ private fun LensLibraryHeader(
     onSearchToggle: () -> Unit,
     onFilterChange: (LibraryFilter?) -> Unit,
     onGridViewChange: (Boolean) -> Unit,
+    pins: List<YTItem>,
+    isEditingPins: Boolean,
+    onMovePins: (List<String>) -> Unit,
+    onUnpin: (YTItem) -> Unit,
+    pin: @Composable (YTItem) -> Unit,
 ) {
     val sortingFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
     val sorting = Settings.shared.librarySorting(sortingFilter)
@@ -1062,7 +1123,13 @@ private fun LensLibraryHeader(
             LensTitle(stringResource(Res.string.filter_library), Modifier.padding(top = 20.dp, bottom = 8.dp))
         }
         if (rowColumns > 0) {
-            val rows = LensLibraryRows.filterNot { (filter, _) -> filter == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts }
+            LensPinGrid(pins, 3 * rowColumns, isEditingPins, onMovePins, onUnpin, pin)
+            val rows =
+                Settings.shared.libraryRows().filter { it.visible }.map {
+                    LibraryFilter.valueOf(
+                        it.filter.name,
+                    ) to it.filter.lensIcon
+                }
             val lines = rows.chunked(rowColumns)
             lines.forEach { line ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {

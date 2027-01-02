@@ -302,6 +302,7 @@ internal fun MobileLibrary(
         ) {
             LibraryContent(
                 presentation = viewModel.presentation,
+                pinDao = database.speedDialDao(),
                 text = libraryContentText(),
                 items = uiState.items,
                 albumItems = uiState.albums,

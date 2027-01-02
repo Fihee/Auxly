@@ -162,6 +162,7 @@ import com.metrolist.shared.constants.LensThemeColorsKey
 import com.metrolist.shared.constants.LibraryGridColumnsKey
 import com.metrolist.shared.constants.LibraryManualOrderKey
 import com.metrolist.shared.constants.LibraryPinchColumnsKey
+import com.metrolist.shared.constants.LibraryRowsKey
 import com.metrolist.shared.constants.LibrarySortDirectionKey
 import com.metrolist.shared.constants.LibrarySortingByFilterKey
 import com.metrolist.shared.constants.LibraryViewsByFilterKey
@@ -1297,6 +1298,9 @@ class Settings(
     var albumFilter by preference(AlbumFilterKey, AlbumFilter.LIKED)
     var artistFilter by preference(ArtistFilterKey, ArtistFilter.LIKED)
     var libraryManualOrder by preference(LibraryManualOrderKey, "")
+
+    /** Read and written through [libraryRows] and [saveLibraryRows]. */
+    internal var savedLibraryRows by preference(LibraryRowsKey, "")
     var playlistPickerSort by preference(PlaylistPickerSortKey, PlaylistPickerSort.LIBRARY)
     var playlistPickerSortDirection by preference(PlaylistPickerSortDirectionKey, SortDirection.ASCENDING)
     var playlistEditLock by preference(PlaylistEditLockKey, true)
