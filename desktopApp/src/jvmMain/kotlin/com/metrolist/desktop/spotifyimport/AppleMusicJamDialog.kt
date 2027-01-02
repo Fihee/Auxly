@@ -12,13 +12,16 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.metrolist.desktop.utils.prepareDesktopWebViewDataDirectory
 import com.metrolist.desktop.web.rememberDesktopBrowser
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.apple_music_jam_title
 import com.metrolist.shared.generated.resources.close
+import com.metrolist.shared.ui.components.AppleMusicJamHint
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -28,9 +31,12 @@ internal fun AppleMusicJamDialog(
     onClose: () -> Unit,
 ) {
     ProviderBrowserWindow(stringResource(Res.string.apple_music_jam_title), onClose) {
-        val browser = rememberDesktopBrowser(initialUrl = url)
+        // A persistent profile keeps the Apple sign-in for the next jam.
+        val profile = remember { runCatching(::prepareDesktopWebViewDataDirectory).getOrNull() }
+        val browser = rememberDesktopBrowser(initialUrl = url, dataDirectory = profile)
         Column(Modifier.fillMaxSize()) {
             if (browser.isLoading) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+            AppleMusicJamHint { browser.loadUrl(url) }
             browser.Content(Modifier.fillMaxWidth().weight(1f))
             TextButton(
                 onClick = onClose,

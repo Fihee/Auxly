@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +48,7 @@ import com.metrolist.shared.generated.resources.apple_music_jam_load_failed
 import com.metrolist.shared.generated.resources.apple_music_jam_title
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.retry
+import com.metrolist.shared.ui.components.AppleMusicJamHint
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.utils.BlockScreenshots
@@ -55,7 +57,7 @@ import org.jetbrains.compose.resources.stringResource
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 internal fun AppleMusicJamScreen(
-    url: String,
+    jamUrl: String,
     onClose: () -> Unit,
 ) {
     if (webViewSignInBlocked(onClose)) return
@@ -77,78 +79,81 @@ internal fun AppleMusicJamScreen(
                 )
             },
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { context ->
-                        WebView(context).apply {
-                            webView = this
-                            CookieManager.getInstance().setAcceptCookie(true)
-                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                            webViewClient =
-                                object : WebViewClient() {
-                                    override fun onPageStarted(
-                                        view: WebView,
-                                        url: String?,
-                                        favicon: Bitmap?,
-                                    ) {
-                                        isLoading = true
-                                        failed = false
-                                    }
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                AppleMusicJamHint { webView?.loadUrl(jamUrl) }
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { context ->
+                            WebView(context).apply {
+                                webView = this
+                                CookieManager.getInstance().setAcceptCookie(true)
+                                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                                webViewClient =
+                                    object : WebViewClient() {
+                                        override fun onPageStarted(
+                                            view: WebView,
+                                            url: String?,
+                                            favicon: Bitmap?,
+                                        ) {
+                                            isLoading = true
+                                            failed = false
+                                        }
 
-                                    override fun onPageFinished(
-                                        view: WebView,
-                                        url: String?,
-                                    ) {
-                                        isLoading = false
-                                    }
+                                        override fun onPageFinished(
+                                            view: WebView,
+                                            url: String?,
+                                        ) {
+                                            isLoading = false
+                                        }
 
-                                    override fun onReceivedError(
-                                        view: WebView,
-                                        request: WebResourceRequest,
-                                        error: WebResourceError,
-                                    ) {
-                                        if (request.isForMainFrame) failed = true
-                                    }
+                                        override fun onReceivedError(
+                                            view: WebView,
+                                            request: WebResourceRequest,
+                                            error: WebResourceError,
+                                        ) {
+                                            if (request.isForMainFrame) failed = true
+                                        }
 
-                                    override fun shouldOverrideUrlLoading(
-                                        view: WebView,
-                                        request: WebResourceRequest,
-                                    ): Boolean {
-                                        val target = request.url.toString()
-                                        if (!request.isForMainFrame || isTrustedLoginUrl(target, url)) return false
-                                        openExternalLoginUrl(view.context, target)
-                                        return true
+                                        override fun shouldOverrideUrlLoading(
+                                            view: WebView,
+                                            request: WebResourceRequest,
+                                        ): Boolean {
+                                            val target = request.url.toString()
+                                            if (!request.isForMainFrame || isTrustedLoginUrl(target, jamUrl)) return false
+                                            openExternalLoginUrl(view.context, target)
+                                            return true
+                                        }
                                     }
+                                webChromeClient = WebChromeClient()
+                                settings.apply {
+                                    javaScriptEnabled = true
+                                    domStorageEnabled = true
+                                    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                                    allowFileAccess = false
+                                    allowContentAccess = false
                                 }
-                            webChromeClient = WebChromeClient()
-                            settings.apply {
-                                javaScriptEnabled = true
-                                domStorageEnabled = true
-                                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                                allowFileAccess = false
-                                allowContentAccess = false
+                                loadUrl(jamUrl)
                             }
-                            loadUrl(url)
-                        }
-                    },
-                    onRelease = {
-                        it.stopLoading()
-                        it.destroy()
-                        webView = null
-                    },
-                )
-                if (isLoading && !failed) ContainedLoadingIndicator(Modifier.align(Alignment.Center))
-                if (failed) {
-                    Surface(Modifier.fillMaxSize()) {
-                        Column(
-                            Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                        ) {
-                            Text(stringResource(Res.string.apple_music_jam_load_failed), color = MaterialTheme.colorScheme.error)
-                            Button(onClick = { webView?.loadUrl(url) }, shapes = ButtonDefaults.shapes()) {
-                                Text(stringResource(Res.string.retry))
+                        },
+                        onRelease = {
+                            it.stopLoading()
+                            it.destroy()
+                            webView = null
+                        },
+                    )
+                    if (isLoading && !failed) ContainedLoadingIndicator(Modifier.align(Alignment.Center))
+                    if (failed) {
+                        Surface(Modifier.fillMaxSize()) {
+                            Column(
+                                Modifier.padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                            ) {
+                                Text(stringResource(Res.string.apple_music_jam_load_failed), color = MaterialTheme.colorScheme.error)
+                                Button(onClick = { webView?.loadUrl(jamUrl) }, shapes = ButtonDefaults.shapes()) {
+                                    Text(stringResource(Res.string.retry))
+                                }
                             }
                         }
                     }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +37,7 @@ import com.metrolist.shared.generated.resources.apple_music_jam_load_failed
 import com.metrolist.shared.generated.resources.apple_music_jam_title
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.retry
+import com.metrolist.shared.ui.components.AppleMusicJamHint
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.signInBlockedByOfflineMode
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -90,36 +92,39 @@ internal fun IosAppleMusicJamPage(
                 )
             },
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
-                UIKitView(
-                    factory = {
-                        WKWebView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0), configuration = WKWebViewConfiguration()).apply {
-                            navigationDelegate = delegate
-                            UIDelegate = delegate
-                            allowsBackForwardNavigationGestures = true
-                            webView = this
-                            loadRequest(request)
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                    onRelease = {
-                        it.stopLoading()
-                        it.navigationDelegate = null
-                        it.UIDelegate = null
-                        webView = null
-                    },
-                )
-                if (isLoading) ContainedLoadingIndicator(Modifier.align(Alignment.Center))
-                if (failed) {
-                    Surface(Modifier.fillMaxSize()) {
-                        Column(
-                            Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                        ) {
-                            Text(stringResource(Res.string.apple_music_jam_load_failed), color = MaterialTheme.colorScheme.error)
-                            Button(onClick = { webView?.loadRequest(request) }, shapes = ButtonDefaults.shapes()) {
-                                Text(stringResource(Res.string.retry))
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                AppleMusicJamHint { webView?.loadRequest(request) }
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    UIKitView(
+                        factory = {
+                            WKWebView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0), configuration = WKWebViewConfiguration()).apply {
+                                navigationDelegate = delegate
+                                UIDelegate = delegate
+                                allowsBackForwardNavigationGestures = true
+                                webView = this
+                                loadRequest(request)
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        onRelease = {
+                            it.stopLoading()
+                            it.navigationDelegate = null
+                            it.UIDelegate = null
+                            webView = null
+                        },
+                    )
+                    if (isLoading) ContainedLoadingIndicator(Modifier.align(Alignment.Center))
+                    if (failed) {
+                        Surface(Modifier.fillMaxSize()) {
+                            Column(
+                                Modifier.padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                            ) {
+                                Text(stringResource(Res.string.apple_music_jam_load_failed), color = MaterialTheme.colorScheme.error)
+                                Button(onClick = { webView?.loadRequest(request) }, shapes = ButtonDefaults.shapes()) {
+                                    Text(stringResource(Res.string.retry))
+                                }
                             }
                         }
                     }
