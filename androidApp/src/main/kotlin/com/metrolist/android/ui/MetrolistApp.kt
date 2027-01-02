@@ -344,6 +344,7 @@ import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayer
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTvAmbience
 import com.metrolist.shared.ui.design.lens.LensTvAmbientBackground
+import com.metrolist.shared.ui.design.lens.LensTvMenuWidth
 import com.metrolist.shared.ui.design.lens.LocalLensTabActions
 import com.metrolist.shared.ui.design.lens.LocalLensTvAmbience
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
@@ -1043,7 +1044,9 @@ fun MetrolistApp(
             maxOf(navigationBottomInset, hiddenMiniPlayerBottomOffset) -
                 if (navigationConsumesSpace) navigationBottomInset else 0.dp
         val miniPlayerRailPadding = {
-            if (
+            if (usesLensTvLook) {
+                LensTvMenuWidth * navigationVisibilityProgress.value
+            } else if (
                 adaptiveFormFactor == AdaptiveFormFactor.TOUCH &&
                 useNavigationRail
             ) {
@@ -1305,6 +1308,22 @@ fun MetrolistApp(
                         playerBottomSheetState.snapTo(0.dp)
                     }
 
+                    if (usesDirectionalNavigation) {
+                        // Back can close the player while nothing in it has the focus, and a remote can't start from nothing.
+                        var wasExpanded by remember { mutableStateOf(false) }
+                        LaunchedEffect(isPlayerExpandedOrExpanding) {
+                            if (isPlayerExpandedOrExpanding) {
+                                wasExpanded = true
+                            } else if (wasExpanded) {
+                                wasExpanded = false
+                                delay(250.milliseconds)
+                                if (!tvAppHasFocusProvider()) {
+                                    val _ = runCatching { miniPlayerFocusRequester.requestFocus() }
+                                }
+                            }
+                        }
+                    }
+
                     LaunchedEffect(incomingIntent) {
                         val intent = incomingIntent ?: return@LaunchedEffect
                         if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
@@ -1533,6 +1552,7 @@ fun MetrolistApp(
                         if (usesLensTvLook) {
                             LensTvAmbientBackground(
                                 artworkUrl = (tvAmbience.focusedArtwork ?: currentSong?.thumbnail).takeIf { !pureBlack },
+                                visible = currentRoute in LensTvAmbientScreens,
                             )
                         }
                         CompositionLocalProvider(

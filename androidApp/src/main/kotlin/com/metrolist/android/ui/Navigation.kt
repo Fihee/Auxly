@@ -83,6 +83,9 @@ import kotlin.time.Duration.Companion.milliseconds
 /** Tabs that only the Lens look has. The other look opens their pages from elsewhere. */
 internal val LensTabs = setOf(NewMusicScreen, Screen.ListenTogether)
 
+/** The television pages without a background of their own. */
+internal val LensTvAmbientScreens = setOf(Screen.Home, Screen.Search, Screen.Library, NewMusicScreen)
+
 val Screen.labelRes: StringResource?
     get() =
         when (this) {

@@ -41,7 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
 
-private val MenuWidth = 72.dp
+val LensTvMenuWidth = 72.dp
 private val MenuButtonSize = 44.dp
 
 /**
@@ -62,7 +62,7 @@ fun <T> LensTvMenu(
     Column(
         modifier =
             modifier
-                .width(MenuWidth)
+                .width(LensTvMenuWidth)
                 .fillMaxHeight()
                 .focusGroup()
                 .padding(vertical = 20.dp),

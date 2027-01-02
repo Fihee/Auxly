@@ -33,8 +33,10 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
+import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -134,6 +136,7 @@ private fun LensBrowseTile(
     Box(
         modifier
             .height(104.dp)
+            .then(if (LocalIsTv.current) Modifier.tvFocusHighlight(TileShape) else Modifier)
             .graphicsLayer {
                 shape = TileShape
                 clip = true

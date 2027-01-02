@@ -1,6 +1,7 @@
 package com.metrolist.shared.ui.design.lens
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,11 +51,13 @@ private const val FADE_MILLIS = 700
  * The colors of a cover, spread over the whole screen.
  *
  * The cover is reduced to a few pixels and softened once. Stretching that costs one image per frame, while a real blur of
- * a full television picture is too slow for streaming sticks.
+ * a full television picture is too slow for streaming sticks. Pages with their own background hide it with [visible],
+ * so the side menu has the color of the page beside it.
  */
 @Composable
 fun LensTvAmbientBackground(
     artworkUrl: String?,
+    visible: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalPlatformContext.current
@@ -63,6 +66,7 @@ fun LensTvAmbientBackground(
     var previous by remember { mutableStateOf<ImageBitmap?>(null) }
     var current by remember { mutableStateOf<ImageBitmap?>(null) }
     val fade = remember { Animatable(1f) }
+    val strength by animateFloatAsState(if (visible) 1f else 0f, tween(FADE_MILLIS / 2))
     LaunchedEffect(context, artworkUrl) {
         if (artworkUrl == null) return@LaunchedEffect
         // Covers the remote only passes over do not change the colors.
@@ -96,11 +100,13 @@ fun LensTvAmbientBackground(
             val floor = Brush.verticalGradient(0.45f to surface.copy(alpha = 0f), 1f to surface.copy(alpha = 0.6f))
             onDrawBehind {
                 drawRect(surface)
+                if (strength == 0f) return@onDrawBehind
                 previous?.let { drawAmbient(it, 1f) }
                 current?.let { drawAmbient(it, if (previous == null && fade.value == 1f) 1f else fade.value) }
                 if (current != null) {
                     drawRect(shade)
                     drawRect(floor)
+                    if (strength < 1f) drawRect(surface, alpha = 1f - strength)
                 }
             }
         },

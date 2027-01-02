@@ -61,9 +61,12 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
+/** The space between the side menu and what a page shows. */
+internal val LensTvPageInset = 24.dp
 internal val LensTvHeroSize = 204.dp
 internal val LensTvTileSize = 132.dp
 private val CoverSpacing = 20.dp
+private val SeeAllWidth = 168.dp
 private val CoverShape = RoundedCornerShape(10.dp)
 private const val FOCUSED_SCALE = 1.07f
 
@@ -145,7 +148,8 @@ internal fun LensTvCoverRow(
             }
             if (onSeeAll != null) {
                 item(key = "see_all", contentType = "tv_see_all") {
-                    Box(Modifier.height(coverSize), contentAlignment = Alignment.Center) {
+                    // Wide enough for the name that appears beside the focused button.
+                    Box(Modifier.size(SeeAllWidth, coverSize), contentAlignment = Alignment.CenterStart) {
                         LensTvMenuButton(
                             icon = MetrolistIcons.Outlined.ChevronRight,
                             label = stringResource(Res.string.see_all),
