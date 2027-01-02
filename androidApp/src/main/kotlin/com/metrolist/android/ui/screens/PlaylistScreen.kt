@@ -5,6 +5,7 @@
 
 package com.metrolist.android.ui.screens
 
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,7 +29,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -1006,7 +1006,7 @@ fun PlaylistScreen(
                             { song, _ ->
                                 val key = occurrenceKey(song)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(
+                                    SelectionCheckbox(
                                         checked = selection.isSelected(key),
                                         onCheckedChange = { selection.toggle(key) },
                                     )

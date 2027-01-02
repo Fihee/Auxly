@@ -2,7 +2,7 @@
 
 package com.metrolist.shared.ui.selection
 
-import androidx.compose.material3.Checkbox
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -69,7 +69,7 @@ fun SelectionTopBar(
             },
         actions = {
             if (showSelectAll) {
-                Checkbox(
+                SelectionCheckbox(
                     modifier =
                         Modifier.semantics(mergeDescendants = true) {
                             contentDescription = selectAllLabel

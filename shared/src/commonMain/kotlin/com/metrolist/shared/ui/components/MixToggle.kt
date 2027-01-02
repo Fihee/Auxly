@@ -1,5 +1,9 @@
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.design.lens.LensCapsule
+import com.metrolist.shared.ui.design.lens.usesLensLook
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -36,6 +40,17 @@ internal fun MixToggle(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (usesLensLook()) {
+        val summary = if (checked) analysisSummary() else null
+        LensCapsule(
+            label = listOfNotNull(mixingTitle(), summary).joinToString(" · "),
+            onClick = { onCheckedChange(!checked) },
+            modifier = modifier.semantics { selected = checked },
+            leadingIcon = MetrolistIcons.Outlined.Tune,
+            selected = checked,
+        )
+        return
+    }
     val height = ButtonDefaults.MinHeight
     ToggleButton(
         checked = checked,

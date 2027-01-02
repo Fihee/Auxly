@@ -4,6 +4,8 @@
 
 package com.metrolist.shared.ui.mobile
 
+import com.metrolist.shared.ui.components.RetryButton
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -19,9 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,7 +74,6 @@ import com.metrolist.shared.generated.resources.new_playlist
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.remove
 import com.metrolist.shared.generated.resources.remove_selected_count
-import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.stored_remove_selected_message
 import com.metrolist.shared.generated.resources.stored_remove_selected_title
 import com.metrolist.shared.model.BuiltinPlaylist
@@ -723,7 +722,6 @@ internal fun MobileSongCollectionScreen(
         rememberSongOrder(playlistSortingKey, baseSongs, sortedSongs, playlistSort, playlistSortDirection, selectionQuery, selection.active)
     val songs = order.songs
     val errorText = stringResource(Res.string.error)
-    val retryText = stringResource(Res.string.retry)
     val builtin = BuiltinPlaylist.fromId(localPlaylistId ?: "auto:$type")
     val resolvedTitle = builtin?.let { stringResource(it.title) } ?: title
 
@@ -740,9 +738,7 @@ internal fun MobileSongCollectionScreen(
             ) {
                 Text(errorText)
                 if (uploaded) UploadQueuePanel(uploadAction)
-                Button(onClick = { retryGeneration++ }, modifier = Modifier.padding(top = 12.dp), shapes = ButtonDefaults.shapes()) {
-                    Text(retryText)
-                }
+                RetryButton(onClick = { retryGeneration++ }, modifier = Modifier.padding(top = 12.dp))
             }
         }
 
@@ -977,7 +973,7 @@ internal fun MobileSongCollectionScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selection.active) {
                             val occurrenceKey = displayedRows[index].second
-                            Checkbox(checked = selection.isSelected(occurrenceKey), onCheckedChange = { selection.toggle(occurrenceKey) })
+                            SelectionCheckbox(checked = selection.isSelected(occurrenceKey), onCheckedChange = { selection.toggle(occurrenceKey) })
                         } else {
                             IconButton(
                                 modifier = Modifier.navigationPopupSource(),

@@ -78,7 +78,7 @@ fun LensSectionHeading(
     )
 }
 
-/** A quiet round action in the accent color. */
+/** A quiet round action. Only a [selected] one takes the accent color, as on Apple's glass. */
 @Composable
 fun LensActionButton(
     icon: ImageVector,
@@ -93,7 +93,7 @@ fun LensActionButton(
         modifier = modifier.minimumInteractiveComponentSize().size(36.dp),
         shape = CircleShape,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription, iconModifier.size(20.dp))

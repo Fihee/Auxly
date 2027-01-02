@@ -2,6 +2,10 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.components.RetryButton
+import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.LensCapsule
+import com.metrolist.shared.ui.design.lens.LensArtistActions
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,6 +95,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.translate
@@ -186,6 +191,7 @@ import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.loadingShimmer
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberCurrentSongArtworkRotation
+import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
@@ -366,7 +372,7 @@ private fun ArtistScreenLayout(
                     ) {
                         Text(stringResource(Res.string.error_occurred), color = MaterialTheme.colorScheme.error)
                         Text(errorMessage?.takeIf(String::isNotBlank) ?: stringResource(Res.string.error_unknown))
-                        Button(onClick = onRefresh, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+                        RetryButton(onClick = onRefresh)
                     }
                 }
 
@@ -1183,6 +1189,20 @@ private fun ArtistHeader(
                         horizontalPadding = 20.dp,
                         enabled = actionsEnabled && onUnblockClick != null,
                     )
+                } else if (usesLensLook()) {
+                    LensArtistActions(
+                        isSubscribed = isSubscribed,
+                        showSubscribe = showSubscribe,
+                        enabled = actionsEnabled,
+                        onPhoto = pillContent,
+                        behindPhotoText = if (isLightSurface) MaterialTheme.colorScheme.surface else Color.Black,
+                        onPlay = onPlayAllClick,
+                        onShuffle = onShuffleClick,
+                        onRadio = onMixClick,
+                        onSubscribe = onSubscribeClick,
+                        modifier = Modifier.weight(1f, fill = false),
+                        subscribeOverlay = { SubscribeConfetti(subscribeSuccessCount, it) },
+                    )
                 } else {
                     val pillPadding = if (useCompactControls) PaddingValues(horizontal = 12.dp) else ButtonDefaults.ContentPadding
                     val leadingToggleShapes = ButtonGroupDefaults.connectedLeadingButtonShapes().morphSafe()
@@ -1659,10 +1679,12 @@ private fun ArtistSectionContent(
             AlbumArtworkSource(release, token) {
                 onAlbumArtworkClick?.invoke(release, token) ?: onItemClick(release)
             }
+        val lens = usesLensLook()
         Surface(
             modifier = if (isWide) Modifier.padding(horizontal = 24.dp).fillMaxWidth() else artistCardModifier(false),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = if (lens) RectangleShape else MaterialTheme.shapes.large,
+            color = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Row(
                 modifier =
@@ -1677,7 +1699,7 @@ private fun ArtistSectionContent(
                             },
                             onLongClick = { onItemLongClick(release) },
                             onLongClickLabel = menuLabel,
-                        ).padding(16.dp),
+                        ).padding(if (lens) 0.dp else 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 AsyncImage(
@@ -1703,10 +1725,17 @@ private fun ArtistSectionContent(
                     Spacer(Modifier.weight(1f))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = if (isWide) Arrangement.Start else Arrangement.End,
+                        horizontalArrangement = if (isWide || lens) Arrangement.Start else Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (onPlayItem != null) {
+                        if (onPlayItem != null && lens) {
+                            LensCapsule(
+                                label = stringResource(Res.string.play),
+                                onClick = { onPlayItem(release) },
+                                leadingIcon = MetrolistIcons.Filled.PlayArrow,
+                                contentColor = MaterialTheme.colorScheme.primary,
+                            )
+                        } else if (onPlayItem != null) {
                             Button(onClick = { onPlayItem(release) }, shapes = ButtonDefaults.shapes()) {
                                 Icon(MetrolistIcons.Filled.PlayArrow, null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -1772,7 +1801,7 @@ private fun ArtistSectionContent(
         }
     } else if (!isVideo && isSongShelf) {
         if (isTopTracks) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = if (isWide) horizontalPadding else songRowHorizontalPadding())) {
                 ArtistSongRows(
                     songs = remember(items) { items.take(5) },
                     isWide = isWide,
@@ -1794,7 +1823,7 @@ private fun ArtistSectionContent(
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.heightIn(min = 56.dp * songRows).carouselScroll(pagerState, flingBehavior),
-                contentPadding = PaddingValues(horizontal = horizontalPadding),
+                contentPadding = PaddingValues(horizontal = if (isWide) horizontalPadding else songRowHorizontalPadding()),
                 pageSpacing = if (isWide) horizontalPadding else 8.dp,
                 flingBehavior = flingBehavior,
                 verticalAlignment = Alignment.Top,

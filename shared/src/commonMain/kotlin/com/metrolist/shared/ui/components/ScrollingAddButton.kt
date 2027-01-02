@@ -15,13 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,8 +35,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.LocalIsTv
-import com.metrolist.shared.ui.design.lens.lensGlassBorder
-import com.metrolist.shared.ui.design.lens.lensGlassColor
+import com.metrolist.shared.ui.design.lens.LensFloatingButton
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
@@ -165,16 +162,7 @@ fun ScrollingAddButton(
     ) {
         Box {
             if (usesLensLook()) {
-                Surface(
-                    onClick = onClick,
-                    modifier = Modifier.size(48.dp).navigationPopupSource(CircleShape),
-                    shape = CircleShape,
-                    color = lensGlassColor(),
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    border = lensGlassBorder(),
-                ) {
-                    Box(contentAlignment = Alignment.Center) { Icon(MetrolistIcons.Default.Add, contentDescription = label) }
-                }
+                LensFloatingButton(MetrolistIcons.Default.Add, label, onClick)
                 content()
                 return@Box
             }

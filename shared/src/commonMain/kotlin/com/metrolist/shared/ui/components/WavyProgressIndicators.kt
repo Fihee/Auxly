@@ -5,6 +5,8 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.LensSpinner
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -55,6 +57,15 @@ fun ContainedLoadingIndicator(
     indicatorColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
     label: String = stringResource(Res.string.loading),
 ) {
+    if (usesLensLook()) {
+        LensSpinner(
+            modifier.size(40.dp).semantics {
+                contentDescription = label
+                liveRegion = LiveRegionMode.Polite
+            },
+        )
+        return
+    }
     MaterialContainedLoadingIndicator(
         modifier =
             modifier.semantics {

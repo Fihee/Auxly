@@ -6,6 +6,7 @@
 
 package com.metrolist.android.ui.screens
 
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -33,7 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -913,7 +913,7 @@ fun LibraryScreen(
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(checked = createLocally, onCheckedChange = null)
+                        SelectionCheckbox(checked = createLocally, onCheckedChange = null)
                         Text(stringResource(Res.string.local_playlist))
                     }
                 }

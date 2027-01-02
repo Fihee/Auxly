@@ -5,6 +5,7 @@
 
 package com.metrolist.android.ui.screens
 
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -395,7 +395,7 @@ fun AlbumScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (selection.active) {
                                         val key = occurrenceKey(song)
-                                        Checkbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
+                                        SelectionCheckbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
                                     } else {
                                         IconButton(
                                             modifier = Modifier.navigationPopupSource(),

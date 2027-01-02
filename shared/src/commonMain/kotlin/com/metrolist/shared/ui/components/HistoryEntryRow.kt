@@ -2,6 +2,9 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.ui.graphics.Color
+import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -82,6 +84,7 @@ fun HistoryEntryRow(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
+    val lens = usesLensLook()
     val shape =
         when (groupPosition) {
             HistoryEntryGroupPosition.SINGLE -> {
@@ -110,7 +113,7 @@ fun HistoryEntryRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(vertical = 1.dp)
+                .padding(vertical = if (lens) 0.dp else 1.dp)
                 .focusOutline(shape)
                 .clip(shape)
                 .tvRowActions()
@@ -125,23 +128,29 @@ fun HistoryEntryRow(
         color =
             when {
                 isSelected -> MaterialTheme.colorScheme.primaryContainer
+                lens -> Color.Transparent
                 isSelectMode -> MaterialTheme.colorScheme.surfaceContainerLow
                 else -> MaterialTheme.colorScheme.surfaceContainerHigh
             },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier =
+                if (lens) {
+                    Modifier.padding(vertical = 8.dp)
+                } else {
+                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
                 url = thumbnailUrl ?: "",
-                modifier = Modifier.size(56.dp).clip(ComponentShapes.SmallThumbnailShape),
+                modifier = Modifier.size(if (lens) 48.dp else 56.dp).clip(ComponentShapes.SmallThumbnailShape),
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = if (lens) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = if (Settings.shared.multilineSongTitles) 3 else 1,
                     overflow = TextOverflow.Ellipsis,
@@ -166,7 +175,7 @@ fun HistoryEntryRow(
             }
             if (isSelectMode) {
                 Spacer(Modifier.width(8.dp))
-                Checkbox(checked = isSelected, onCheckedChange = null)
+                SelectionCheckbox(checked = isSelected, onCheckedChange = null)
             }
             Spacer(Modifier.width(4.dp))
             if (showInlineMenu && !isSelectMode) {
