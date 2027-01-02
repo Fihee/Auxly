@@ -47,10 +47,10 @@ import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
 import org.jetbrains.compose.resources.stringResource
 
-/** A line of the Library list. */
+/** A line of the Library list, or of another list of pages to open. */
 @Composable
 internal fun LensLibraryRow(
-    icon: ImageVector,
+    icon: ImageVector?,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -64,8 +64,10 @@ internal fun LensLibraryRow(
                     .heightIn(min = 54.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(25.dp), tint = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.width(14.dp))
+            if (icon != null) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(25.dp), tint = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.width(14.dp))
+            }
             Text(
                 text = label,
                 modifier = Modifier.weight(1f),

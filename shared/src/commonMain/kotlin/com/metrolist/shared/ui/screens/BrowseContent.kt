@@ -89,9 +89,13 @@ import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.design.lens.LensBrowseRow
 import com.metrolist.shared.ui.design.lens.LensCoverRow
 import com.metrolist.shared.ui.design.lens.LensFeatureCard
+import com.metrolist.shared.ui.design.lens.LensLibraryRow
 import com.metrolist.shared.ui.design.lens.LensPageInset
+import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.LensTileSize
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTvPageInset
 import com.metrolist.shared.ui.design.lens.lensArtBackground
@@ -357,12 +361,11 @@ fun BrowseContent(
                         if (headerContent != null) {
                             item(key = "section_actions", span = { GridItemSpan(maxLineSpan) }) { headerContent() }
                         }
+                        val isNewTab = lens && !lensTv && onBackClick == null && !categoriesOnly
                         // The New tab opens with wide pictures of its first albums or playlists.
                         val featured =
-                            page.sections.firstOrNull().takeIf { first ->
-                                lens && !lensTv && onBackClick == null && !categoriesOnly &&
-                                    first?.items.orEmpty().isNotEmpty() &&
-                                    first?.items.orEmpty().all { it is AlbumItem || it is PlaylistItem }
+                            page.sections.firstOrNull { it.items.isNotEmpty() && it.items.any { item -> item !is BrowseItem } }?.takeIf {
+                                isNewTab && it.items.all { item -> item is AlbumItem || item is PlaylistItem }
                             }
                         if (featured != null) {
                             item(key = "featured", span = { GridItemSpan(maxLineSpan) }) {
@@ -385,6 +388,62 @@ fun BrowseContent(
                         page.sections.forEachIndexed { sectionIndex, section ->
                             if (section.items.isEmpty() || section === featured) return@forEachIndexed
                             val songs = section.items.playableSongs()
+                            val title = section.title
+                            val links = section.items.filterIsInstance<BrowseItem>()
+                            if (isNewTab && links.size == section.items.size && links.size > MAX_LINK_ROWS) {
+                                item(key = "section_${sectionIndex}_title", span = { GridItemSpan(maxLineSpan) }) {
+                                    LensSectionHeading(title, Modifier.padding(vertical = 8.dp))
+                                }
+                                itemsIndexed(
+                                    items = links.chunked(2),
+                                    key = { row, _ -> "section_${sectionIndex}_tiles_$row" },
+                                    span = { _, _ -> GridItemSpan(maxLineSpan) },
+                                    contentType = { _, _ -> "category_tiles" },
+                                ) { row, tiles ->
+                                    Box(Modifier.reachPageEdges(sideInset)) {
+                                        LensBrowseRow(tiles, row * 2, 2) { link -> onItemClick(link, songs) }
+                                    }
+                                }
+                                return@forEachIndexed
+                            }
+                            if (isNewTab && links.size == section.items.size) {
+                                item(key = "section_${sectionIndex}_links", span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(Modifier.padding(bottom = 8.dp)) {
+                                        if (title.isNotBlank()) LensSectionHeading(title, Modifier.padding(vertical = 8.dp))
+                                        links.forEach { link ->
+                                            LensLibraryRow(icon = null, label = link.title, onClick = { onItemClick(link, songs) })
+                                        }
+                                    }
+                                }
+                                return@forEachIndexed
+                            }
+                            if (isNewTab && !section.isListStyle && section.items.none { it is SongItem || it is EpisodeItem }) {
+                                item(key = "section_${sectionIndex}_shelf", span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(Modifier.padding(bottom = 12.dp)) {
+                                        if (title.isNotBlank()) LensSectionHeading(title, Modifier.padding(vertical = 10.dp))
+                                        LensCoverRow(
+                                            items = section.items,
+                                            itemKey = { index, item -> "shelf_${item.id}_$index" },
+                                            horizontalPadding = sideInset,
+                                            modifier = Modifier.reachPageEdges(sideInset),
+                                        ) { item ->
+                                            CarouselItem(
+                                                item,
+                                                LensTileSize,
+                                                LensTileSize,
+                                                false,
+                                                isItemEnabled,
+                                                { onItemClick(it, songs) },
+                                                onItemLongClick,
+                                                onArtistClick,
+                                                currentSongId,
+                                                isPlaying,
+                                            )
+                                        }
+                                    }
+                                }
+                                return@forEachIndexed
+                            }
                             if (section.items.all { it is BrowseItem }) {
                                 if (!lensTv || section.title.isNotBlank()) {
                                     item(key = "section_${sectionIndex}_title", span = { GridItemSpan(maxLineSpan) }) {
@@ -538,6 +597,9 @@ private fun LoadMore(
         }
     }
 }
+
+/** More categories than this show as colored tiles, as on the Search tab. */
+private const val MAX_LINK_ROWS = 6
 
 /** Lets a row scroll from edge to edge inside a list that keeps [inset] free at both sides. */
 private fun Modifier.reachPageEdges(inset: Dp): Modifier =

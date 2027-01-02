@@ -967,7 +967,7 @@ private fun HomeCarouselShelf(
 }
 
 @Composable
-private fun CarouselItem(
+internal fun CarouselItem(
     item: YTItem,
     itemWidth: Dp,
     imageSize: Dp,
