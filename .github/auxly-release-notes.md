@@ -11,10 +11,7 @@ Auxly tells you when there is a new version and can install it from **Settings >
 2. In Downloader, enter `github.com/Fihee/Auxly/releases/latest/download/Auxly-Android.apk` and choose **Install**.
 
 ### Windows
-1. Download [Auxly-Windows.zip](https://github.com/Fihee/Auxly/releases/latest/download/Auxly-Windows.zip), right-click it and choose **Extract all**.
-2. Open **Auxly.exe** in the new folder. If Windows shows a blue warning, choose **More info**, then **Run anyway**. It appears because the app isn't signed with a paid certificate.
-
-To update, close Auxly and do the same with the new zip. Your downloads and settings stay.
+Not in this version yet. We're fixing its speed and online songs first.
 
 ### iPhone and iPad
 This takes more work. Apple only allows apps from outside the App Store if each person sets up [SideStore](https://docs.sidestore.io/) with their own Apple Account, and the app has to be refreshed at least every 7 days.

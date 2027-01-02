@@ -1,7 +1,7 @@
 name: Publish Auxly release
 
 # Started by hand from the Actions page. It publishes the version in gradle.properties with the iPhone and Windows
-# builds named in .github/auxly-release.json. Everyone with the link can download the result.
+# builds named in .github/auxly-release.json. A null windowsRun leaves Windows out. Everyone with the link can download the result.
 on:
   workflow_dispatch:
 
@@ -25,8 +25,8 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - name: Check that the iPhone and Windows builds are named
-        run: jq -e '.iosRun and .windowsRun' .github/auxly-release.json
+      - name: Check that the iPhone build is named
+        run: jq -e .iosRun .github/auxly-release.json
 
       - name: Prepare CI Gradle
         uses: ./.github/actions/prepare-ci-gradle
@@ -91,31 +91,32 @@ jobs:
           [[ "$version" == "$(awk -F= '$1 == "appVersion" { print $2 }' gradle.properties)" ]]
           echo "VERSION=$version" >> "$GITHUB_ENV"
           gh run download "$(jq -er .iosRun .github/auxly-release.json)" --repo "$GITHUB_REPOSITORY" --name Auxly-iPhone --dir ios
-          gh run download "$(jq -er .windowsRun .github/auxly-release.json)" --repo "$GITHUB_REPOSITORY" --name Auxly-Windows --dir windows
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name Auxly-Android-release --dir release
           mapfile -t ipas < <(find ios -name '*.ipa')
-          mapfile -t zips < <(find windows -name '*.zip')
-          [[ ${#ipas[@]} -eq 1 && ${#zips[@]} -eq 1 ]]
+          [[ ${#ipas[@]} -eq 1 ]]
           mv "${ipas[0]}" release/Auxly-iPhone.ipa
-          mv "${zips[0]}" release/Auxly-Windows.zip
+          if windows_run="$(jq -er .windowsRun .github/auxly-release.json)"; then
+            gh run download "$windows_run" --repo "$GITHUB_REPOSITORY" --name Auxly-Windows --dir windows
+            mapfile -t zips < <(find windows -name '*.zip')
+            [[ ${#zips[@]} -eq 1 ]]
+            mv "${zips[0]}" release/Auxly-Windows.zip
+            unzip -p release/Auxly-Windows.zip '*install-manifest.json' | tee /dev/stderr |
+              jq -e --arg version "$version" '.version == $version' > /dev/null
+          fi
           python3 scripts/generate_altstore_source.py "$GITHUB_REPOSITORY" "$version" release/Auxly-iPhone.ipa release/auxly-source.json
           cat release/auxly-source.json
 
       - name: Check the apps
         run: |
           set -euo pipefail
-          unzip -p release/Auxly-Windows.zip '*install-manifest.json' | tee /dev/stderr |
-            jq -e --arg version "$VERSION" '.version == $version' > /dev/null
-          for file in release/Auxly-Android.apk release/Auxly-iPhone.ipa release/Auxly-Windows.zip; do
+          for file in release/*.{apk,ipa,zip}; do
+            [[ -f "$file" ]] || continue
             if unzip -Z1 "$file" | grep -iE '\.(keystore|jks|p12|p8|mobileprovision|env)$|local\.properties$'; then
               echo "$file holds a file that must not be published" >&2
               exit 1
             fi
+            unzip -q "$file" -d "unpacked/$(basename "$file")"
           done
-          mkdir unpacked
-          unzip -q release/Auxly-Android.apk -d unpacked/android
-          unzip -q release/Auxly-iPhone.ipa -d unpacked/ios
-          unzip -q release/Auxly-Windows.zip -d unpacked/windows
           if grep -razlE 'ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{30}|PRIVATE KEY-----[[:space:]]+[A-Za-z0-9+/=]{40}' unpacked; then
             echo "A file above holds a key or token" >&2
             exit 1
@@ -124,7 +125,7 @@ jobs:
       - name: Publish the release
         run: |
           set -euo pipefail
-          files=(release/Auxly-Android.apk release/Auxly-iPhone.ipa release/Auxly-Windows.zip release/auxly-source.json)
+          files=(release/*)
           # Auxly 14.2.1 only finds an update under this name.
           if [[ "$VERSION" == 14.3.0 ]]; then
             cp release/Auxly-Android.apk release/Metrolist.apk
