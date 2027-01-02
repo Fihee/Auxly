@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.controls.lensFill
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 
 /** A translucent pill to type in. The [action] sits at its end. */
@@ -74,8 +76,8 @@ internal fun LensTextField(
                 Modifier
                     .heightIn(min = 48.dp)
                     .clip(CircleShape)
-                    .background(scheme.secondaryContainer)
-                    .border(1.dp, if (focused) scheme.onSurface else scheme.outlineVariant, CircleShape)
+                    .background(lensFill())
+                    .border(1.dp, if (focused) scheme.primary else Color.Transparent, CircleShape)
                     .padding(start = 16.dp, end = if (action == null) 16.dp else 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,

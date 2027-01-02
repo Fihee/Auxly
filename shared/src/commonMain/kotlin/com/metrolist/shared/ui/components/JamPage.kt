@@ -166,19 +166,15 @@ import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.controls.Button
-import com.metrolist.shared.ui.components.controls.OutlinedTextField
 import com.metrolist.shared.ui.components.images.AsyncImage
-import com.metrolist.shared.ui.design.lens.LensGlassCard
-import com.metrolist.shared.ui.design.lens.LensGlow
-import com.metrolist.shared.ui.design.lens.LensGlowLayout
-import com.metrolist.shared.ui.design.lens.LensGlowSurface
+import com.metrolist.shared.ui.design.lens.LensCard
+import com.metrolist.shared.ui.design.lens.LensFloatingLayout
 import com.metrolist.shared.ui.design.lens.LensIconTile
 import com.metrolist.shared.ui.design.lens.LensPill
 import com.metrolist.shared.ui.design.lens.LensSwap
 import com.metrolist.shared.ui.design.lens.LensTextField
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTopButton
-import com.metrolist.shared.ui.design.lens.LensTopButtons
 import com.metrolist.shared.ui.design.lens.LensTopButtonsHeight
 import com.metrolist.shared.ui.design.lens.LensWaitingBar
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -227,26 +223,24 @@ internal fun JamPage(
             access?.manager?.dismissJamError()
         }
     }
-    LensGlowSurface(LensGlow.JAM, Modifier.fillMaxSize()) {
-        Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) { inset ->
-            if (access == null) return@Scaffold
-            JamContent(
-                access = access,
-                invite = null,
-                onBack = onNavigateBack,
-                backIcon = MetrolistIcons.AutoMirrored.Filled.KeyboardArrowLeft,
-                backLabel = stringResource(Res.string.back),
-                actions = actions,
-                modifier = Modifier.fillMaxSize(),
-                padding =
-                    PaddingValues(
-                        start = 20.dp,
-                        top = inset.calculateTopPadding(),
-                        end = 20.dp,
-                        bottom = maxOf(inset.calculateBottomPadding(), bottomInset) + 16.dp,
-                    ),
-            )
-        }
+    Scaffold(containerColor = MaterialTheme.colorScheme.surface) { inset ->
+        if (access == null) return@Scaffold
+        JamContent(
+            access = access,
+            invite = null,
+            onBack = onNavigateBack,
+            backIcon = MetrolistIcons.AutoMirrored.Filled.KeyboardArrowLeft,
+            backLabel = stringResource(Res.string.back),
+            actions = actions,
+            modifier = Modifier.fillMaxSize(),
+            padding =
+                PaddingValues(
+                    start = 20.dp,
+                    top = inset.calculateTopPadding(),
+                    end = 20.dp,
+                    bottom = maxOf(inset.calculateBottomPadding(), bottomInset) + 16.dp,
+                ),
+        )
     }
 }
 
@@ -260,6 +254,7 @@ internal fun JamContent(
     backLabel: String,
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(20.dp),
+    background: Color = MaterialTheme.colorScheme.surface,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val manager = access.manager
@@ -312,15 +307,16 @@ internal fun JamContent(
             ?.name
             .takeIf { jam.connected }
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    LensGlowLayout(
+    LensFloatingLayout(
         modifier = modifier,
         padding = padding,
         maxWidth = 1100.dp,
+        background = background,
         top = {
-            if (onBack != null) LensTopButtons { LensTopButton(backIcon, backLabel, onBack) }
+            if (onBack != null) LensTopButton(backIcon, backLabel, onBack)
             Spacer(Modifier.weight(1f))
             if (step != JamStep.INVITE || actions != null) {
-                LensTopButtons {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (step != JamStep.INVITE) {
                         LensTopButton(
                             MetrolistIcons.Outlined.Settings,
@@ -349,7 +345,7 @@ internal fun JamContent(
                         onClick = spotify::leave,
                         large = true,
                         glass = true,
-                        contentColor = if (joined) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSecondaryContainer,
+                        contentColor = if (joined) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     ) { Text(stringResource(if (joined) Res.string.jam_leave else Res.string.cancel)) }
                 }
             } else {
@@ -497,7 +493,7 @@ internal fun JamProblem(
     message: String,
     help: @Composable ColumnScope.() -> Unit,
 ) {
-    LensGlassCard(contentPadding = PaddingValues(16.dp)) {
+    LensCard(contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 message,
@@ -582,7 +578,7 @@ private fun JamRow(
 @Composable
 private fun StartCard(onStart: () -> Unit) {
     JamSection(stringResource(Res.string.jam_start))
-    LensGlassCard(contentPadding = PaddingValues(14.dp)) {
+    LensCard(contentPadding = PaddingValues(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             LensIconTile(MetrolistIcons.Outlined.Speaker, strong = true)
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
@@ -616,7 +612,7 @@ private fun JoinCard(
         }
     }
     JamSection(stringResource(Res.string.jam_join_title))
-    LensGlassCard {
+    LensCard {
         Column(Modifier.animateContentSize(LensMotion.morph(IntSize.VisibilityThreshold))) {
             if (nearby.isEmpty()) {
                 Row(
@@ -704,7 +700,7 @@ private fun PeopleCard(
 ) {
     val deviceState by manager.state.collectAsState()
     val guests = deviceState.peers.filter { it.id in deviceState.jamPeerIds }
-    LensGlassCard {
+    LensCard {
         Column(Modifier.animateContentSize(LensMotion.morph(IntSize.VisibilityThreshold))) {
             jam.requests.forEachIndexed { index, request ->
                 key(request.id) {
@@ -773,7 +769,7 @@ private fun GuestWaiting(code: String) {
             waiting = true
         }
     }
-    LensGlassCard(contentPadding = PaddingValues(16.dp)) {
+    LensCard(contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 stringResource(if (waiting) Res.string.jam_waiting_for_host else Res.string.jam_connecting),
@@ -817,7 +813,7 @@ private fun GuestPlayer(manager: DeviceConnectManager) {
                 }
             }
         }
-        LensGlassCard(contentPadding = PaddingValues(16.dp)) {
+        LensCard(contentPadding = PaddingValues(16.dp)) {
             JamNote(stringResource(Res.string.jam_guest_help))
             DeviceConnectPlaybackStatus(sync)
         }
@@ -840,7 +836,7 @@ internal fun JamPlayerButton(
 @Composable
 private fun JamSettings() {
     val settings = Settings.shared
-    LensGlassCard(contentPadding = PaddingValues(0.dp)) {
+    LensCard(contentPadding = PaddingValues(0.dp)) {
         JamSwitch(Res.string.jam_ask, Res.string.jam_ask_description, settings.jamAskBeforeJoining) {
             settings.jamAskBeforeJoining = it
         }

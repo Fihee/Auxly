@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,12 +32,9 @@ import com.metrolist.shared.generated.resources.apple_music_jam_reopen
 import com.metrolist.shared.generated.resources.apple_music_jam_title
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.retry
-import com.metrolist.shared.ui.design.lens.LensGlow
-import com.metrolist.shared.ui.design.lens.LensGlowSurface
 import com.metrolist.shared.ui.design.lens.LensPill
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTopButton
-import com.metrolist.shared.ui.design.lens.LensTopButtons
 import com.metrolist.shared.ui.design.lens.LensWaitingBar
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
@@ -61,7 +60,7 @@ fun AppleMusicJamFrame(
     failed: Boolean = false,
     page: @Composable (Modifier) -> Unit,
 ) {
-    LensGlowSurface(LensGlow.JAM, Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(6.dp)) {
                 Row(
@@ -69,7 +68,7 @@ fun AppleMusicJamFrame(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LensTopButtons { LensTopButton(MetrolistIcons.Filled.Close, stringResource(Res.string.close), onClose) }
+                    LensTopButton(MetrolistIcons.Filled.Close, stringResource(Res.string.close), onClose)
                     LensPill(onClick = onReopen, modifier = Modifier.height(48.dp), glass = true) {
                         Text(stringResource(Res.string.apple_music_jam_reopen))
                     }
