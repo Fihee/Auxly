@@ -543,6 +543,8 @@
     <string name="persistent_queue">Restore queue on startup</string>
     <!-- Translators: Supporting text beneath the persistent queue option in the settings. -->
     <string name="persistent_queue_desc">Restore your last queue when the app starts</string>
+    <!-- Switch in the queue: similar songs keep playing after the last one -->
+    <string name="autoplay">Autoplay</string>
     <!-- Translators: Option or section label for auto load more in the settings. -->
     <string name="auto_load_more">Add similar songs automatically</string>
     <!-- Translators: Supporting text beneath the auto load more option in the settings. -->
