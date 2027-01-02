@@ -98,9 +98,9 @@ import com.metrolist.shared.playback.TokenlessStreamRenewal
 import com.metrolist.shared.playback.VideoFrame
 import com.metrolist.shared.playback.VideoPlayerStats
 import com.metrolist.shared.playback.asManuallyAddedQueueItem
-import com.metrolist.shared.playback.audioQualityOf
 import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.playback.automix.MixFile
+import com.metrolist.shared.playback.capturedAudioQuality
 import com.metrolist.shared.playback.enqueueOrStartQueue
 import com.metrolist.shared.playback.enqueueSongs
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
@@ -115,6 +115,7 @@ import com.metrolist.shared.playback.mixingPair
 import com.metrolist.shared.playback.nextOfflineQueueIndex
 import com.metrolist.shared.playback.observePlaybackCheckpoints
 import com.metrolist.shared.playback.playbackAudioQuality
+import com.metrolist.shared.playback.playbackAudioQualityChanges
 import com.metrolist.shared.playback.playbackCrossfadeDurationMs
 import com.metrolist.shared.playback.randomShuffleStartIndex
 import com.metrolist.shared.playback.shouldPlayAfterSongChange
@@ -508,7 +509,7 @@ object PlayerState {
         val reached: Boolean,
         val connected: Boolean,
         val enabled: Boolean,
-        val audioQuality: String,
+        val audioQuality: AudioQuality,
     )
 
     private val playbackTransitions = DesktopPlaybackTransitions(scope)
@@ -2503,16 +2504,15 @@ object PlayerState {
                 preCacheReached,
                 player.currentSong,
                 queue.state,
-                PlaybackNetworkStateStore.state.map { it.connected },
+                combine(PlaybackNetworkStateStore.state.map { it.connected }, playbackAudioQualityChanges(), ::Pair),
                 snapshotFlow {
-                    Triple(
+                    Pair(
                         repeatMode,
                         Settings.shared.devtoolsPlaybackClient == PlaybackClientCatalog.AUTOMATIC_ID ||
                             Settings.shared.devtoolsPlaybackClient == PlaybackClientCatalog.SABR_FIRST_ID,
-                        Settings.shared.audioQuality,
                     )
                 },
-            ) { reached, song, state, connected, (mode, autoClient, audioQualitySetting) ->
+            ) { reached, song, state, (connected, quality), (mode, autoClient) ->
                 val upcomingIds =
                     if (mode == RepeatMode.ONE || state.entries.isEmpty() || state.currentIndex !in state.entries.indices) {
                         emptyList()
@@ -2541,7 +2541,7 @@ object PlayerState {
                     reached = reached,
                     connected = connected,
                     enabled = autoClient && SongCacheManager.getMaxCacheSizeMB() != 0L,
-                    audioQuality = audioQualitySetting,
+                    audioQuality = quality,
                 )
             }.distinctUntilChanged().collectLatest { selection ->
                 preCacheJob?.cancel()
@@ -2549,14 +2549,14 @@ object PlayerState {
                 if (!selection.reached || !selection.connected || !selection.enabled || selection.upcomingSongIds.isEmpty()) {
                     return@collectLatest
                 }
-                val quality = audioQualityOf(selection.audioQuality)
+                val quality = selection.audioQuality
                 preCacheJob =
                     scope.launch {
                         dependenciesReady.await()
                         sessionReady.await()
                         val sessionFingerprint = GlobalYouTube.innerTube.sessionSnapshot().playbackSessionIdentityFingerprint()
                         for (songId in selection.upcomingSongIds) {
-                            if (currentTrack?.id != selection.currentSongId || Settings.shared.audioQuality != selection.audioQuality) {
+                            if (currentTrack?.id != selection.currentSongId || playbackAudioQuality() != quality) {
                                 return@launch
                             }
                             val target = queue.items.value.firstOrNull { it.id == songId } ?: continue
@@ -2575,7 +2575,7 @@ object PlayerState {
                                         song = target,
                                     )
                                 } ?: continue
-                            if (currentTrack?.id != selection.currentSongId || Settings.shared.audioQuality != selection.audioQuality) {
+                            if (currentTrack?.id != selection.currentSongId || playbackAudioQuality() != quality) {
                                 return@launch
                             }
                             withContext(Dispatchers.IO) {
@@ -3628,7 +3628,7 @@ object PlayerState {
                         ?: if (!wantVideo || !PlaybackNetworkStateStore.current.connected) {
                             SongCacheManager.getSessionPreCachedResource(
                                 song.id,
-                                playbackAudioQuality(),
+                                capturedAudioQuality(),
                                 GlobalYouTube.innerTube.sessionSnapshot().playbackSessionIdentityFingerprint(),
                             )
                         } else {

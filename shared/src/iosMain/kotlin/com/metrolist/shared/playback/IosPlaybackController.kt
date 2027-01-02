@@ -1350,8 +1350,16 @@ internal class IosPlaybackController(
             }
         }
         scope.launch {
-            var lastAudioQuality = Settings.shared.audioQuality
-            snapshotFlow { Settings.shared.audioQuality }.distinctUntilChanged().collect { quality ->
+            SlowConnectionAudio.observe(
+                player.currentPlaybackResource,
+                player.isWaitingToPlay,
+                player::currentPositionMs,
+                ::lowerStalledAudio,
+            )
+        }
+        scope.launch {
+            var lastAudioQuality = selectedAudioQuality()
+            snapshotFlow { selectedAudioQuality() }.distinctUntilChanged().collect { quality ->
                 if (quality == lastAudioQuality) return@collect
                 if (castOwnsPlayback) {
                     lastAudioQuality = quality
@@ -3556,6 +3564,30 @@ internal class IosPlaybackController(
                 player.updateCastPlayback(castManager.state.value)
                 requestPlayback(song, queue.displayedItems, queue.currentIndex, position, autoplay)
             }
+    }
+
+    private suspend fun lowerStalledAudio(resource: PlaybackResource): Boolean {
+        val song = player.currentSong.value ?: return false
+        val instance = player.playbackInstance.value?.first
+        val generation = requestGeneration
+
+        fun isCurrent() =
+            requestGeneration == generation && player.playbackInstance.value?.first == instance &&
+                player.currentPlaybackResource.value === resource && player.isWaitingToPlay.value && pendingPlayback.value == null &&
+                !castOwnsPlayback && !player.isCrossfadeReportingActive.value
+        if (!isCurrent()) return false
+        val lowered =
+            try {
+                // A slow connection makes this resolve the low quality stream.
+                resolveAudioResource(song, skipCachedAudio = true)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Logger.w("IosPlaybackController", "No low quality stream id=${song.id} type=${error::class.simpleName}")
+                return false
+            }
+        if (lowered.videoId != resource.videoId || (lowered.bitrate ?: 0) >= (resource.bitrate ?: 0)) return true
+        return isCurrent() && player.replacePlaybackResource(song, lowered)
     }
 
     private suspend fun resolveAudioResource(

@@ -534,6 +534,12 @@
     <string name="audio_quality_high">High</string>
     <!-- Translators: Option or section label for audio quality low in the settings. -->
     <string name="audio_quality_low">Low</string>
+    <!-- Translators: Title of the setting that chooses the audio quality used on mobile data (cellular). -->
+    <string name="audio_quality_mobile_data">Audio quality on mobile data</string>
+    <!-- Translators: Supporting text beneath the mobile data audio quality setting. Auto and Low are the quality options. -->
+    <string name="audio_quality_mobile_data_desc">Auto changes to Low while the connection is too slow</string>
+    <!-- Translators: Option for mobile data that uses the quality chosen in the general audio quality setting. -->
+    <string name="audio_quality_same_as_wifi">Same as Wi-Fi</string>
     <!-- Translators: Name of the player’s upcoming-track queue. -->
     <string name="queue">Queue</string>
     <!-- Translators: Small header above the queue title at the top of the classic player. -->

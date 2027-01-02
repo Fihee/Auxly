@@ -17,10 +17,11 @@ import com.metrolist.shared.network.HttpFailureLog
 import com.metrolist.shared.network.OfflineModeGuard
 import com.metrolist.shared.network.awaitOfflineModeAllowsInternet
 import com.metrolist.shared.playback.canReuseCachedAudio
+import com.metrolist.shared.playback.downloadAudioQuality
 import com.metrolist.shared.playback.hasSameStoredAudio
+import com.metrolist.shared.playback.isBelowSavedAudioQuality
 import com.metrolist.shared.playback.opus.OpusMp4Remuxer
 import com.metrolist.shared.playback.opus.readOpusDownload
-import com.metrolist.shared.playback.playbackAudioQuality
 import com.metrolist.shared.playback.resolveIosAudioResource
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
@@ -528,7 +529,7 @@ class IosAudioDownloadManager(
                 } == true
             }
         if (alreadyStored) return
-        val directResource = resource ?: return
+        val directResource = resource?.takeUnless { it.isBelowSavedAudioQuality() } ?: return
         val capture = playbackCache.acquireForPublication(directResource) ?: return
         try {
             saveAudio(
@@ -816,7 +817,7 @@ class IosAudioDownloadManager(
                 .toContentHints()
                 .copy(wantVideo = false, playbackClientOverrideId = null, sabrFirst = false)
                 .withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true)
-        val quality = playbackAudioQuality()
+        val quality = downloadAudioQuality()
         return resolveIosAudioResource(quality, refresh, forDownload = true) { requestedQuality, isRefresh, _ ->
             if (isRefresh) {
                 resolver.refresh(song.id, hints, requestedQuality, sourceSong = song)

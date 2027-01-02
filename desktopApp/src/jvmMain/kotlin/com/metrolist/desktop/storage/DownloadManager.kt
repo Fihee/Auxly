@@ -23,10 +23,10 @@ import com.metrolist.shared.network.sharedHttpTransportHandlesFailures
 import com.metrolist.shared.playback.PlaybackFailureCategory
 import com.metrolist.shared.playback.PlaybackFailureClassifier
 import com.metrolist.shared.playback.PlaybackHttpStatusCarrier
+import com.metrolist.shared.playback.downloadAudioQuality
 import com.metrolist.shared.playback.downloadSabrAudio
 import com.metrolist.shared.playback.importOpusDownload
 import com.metrolist.shared.playback.opus.downloadOrigin
-import com.metrolist.shared.playback.playbackAudioQuality
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
@@ -863,7 +863,7 @@ object DownloadManager {
         refresh: Boolean,
     ): PlaybackResource? =
         GlobalYouTubeRepository.streamResolver
-            ?.resolveRemote(song.id, song.downloadHints(), playbackAudioQuality(), sourceSong = song, refresh = refresh)
+            ?.resolveRemote(song.id, song.downloadHints(), downloadAudioQuality(), sourceSong = song, refresh = refresh)
 
     private fun SongItem.downloadHints(): ContentHints =
         toContentHints()

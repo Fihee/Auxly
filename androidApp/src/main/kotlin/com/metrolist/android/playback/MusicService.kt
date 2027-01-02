@@ -84,6 +84,7 @@ import com.metrolist.android.widget.WidgetRepeat
 import com.metrolist.android.widget.sampleWidgetProgress
 import com.metrolist.android.widget.shouldSampleWidgetProgress
 import com.metrolist.android.widget.widgetScreenInteractive
+import com.metrolist.innertubex.extraction.AudioQuality
 import com.metrolist.innertubex.extraction.TokenProvider
 import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
 import com.metrolist.shared.BuildConfig
@@ -146,10 +147,12 @@ import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.playback.PlaybackSnackbarEvents
 import com.metrolist.shared.playback.QueuePlaybackRequest
 import com.metrolist.shared.playback.SleepTimerController
+import com.metrolist.shared.playback.SlowConnectionAudio
 import com.metrolist.shared.playback.TokenlessStreamRenewal
 import com.metrolist.shared.playback.asManuallyAddedQueueItem
 import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.playback.automix.MixPreviewSource
+import com.metrolist.shared.playback.capturedAudioQuality
 import com.metrolist.shared.playback.enqueueOrStartQueue
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
 import com.metrolist.shared.playback.findPlaybackHttpStatusCode
@@ -1954,6 +1957,17 @@ class MusicService :
         }
 
         serviceScope.launch {
+            SlowConnectionAudio.observe(
+                player.currentPlaybackResource,
+                combine(player.playbackStateFlow, player.wantsPlaybackState, player.playbackTransitionPending) { state, wanted, changing ->
+                    state == Player.STATE_BUFFERING && wanted && !changing
+                },
+                player::getRealtimePositionMs,
+                ::lowerStalledAudio,
+            )
+        }
+
+        serviceScope.launch {
             player.streamFailure.collectLatest { request ->
                 try {
                     (media3Player as? MediaSessionPlayer)?.setTerminalError(null)
@@ -2171,6 +2185,55 @@ class MusicService :
             error = error,
         )
         return true
+    }
+
+    private suspend fun lowerStalledAudio(resource: PlaybackResource): Boolean {
+        val song = player.currentSong.value ?: return false
+        val instance = player.currentPlaybackInstanceId
+        val request = player.latestQueuePlaybackRequestId
+
+        // An interrupted stream is replaced by its own recovery.
+        fun isCurrent() =
+            player.currentPlaybackInstanceId == instance && player.latestQueuePlaybackRequestId == request &&
+                player.currentPlaybackResource.value === resource && !player.playbackTransitionPending.value &&
+                player.playbackStateFlow.value == Player.STATE_BUFFERING && !isReconnecting.value && !transitions.isCrossfading &&
+                !castManager.state.value.isConnected && !AndroidDeviceConnect.manager.remote.isFollowing
+        if (!isCurrent()) return false
+        val lowered =
+            try {
+                streamResolver.resolve(
+                    song.id,
+                    song.toAndroidContentHints(wantVideo = false),
+                    AudioQuality.LOW,
+                    sourceSong = song,
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Timber.tag(TAG).w(error, "No low quality stream for a stalled song")
+                return false
+            }
+        if (lowered.videoId != resource.videoId || (lowered.bitrate ?: 0) >= (resource.bitrate ?: 0)) return true
+        val committed =
+            player.prepareAndPlay(
+                song,
+                lowered,
+                positionMs = player.getRealtimePositionMs(),
+                resumePlayback = player.wantsPlayback,
+                positionMsProvider = player::getRealtimePositionMs,
+                playWhenReadyProvider = { player.wantsPlayback },
+                shouldCommit = ::isCurrent,
+                // The stalled stream has nothing left to play, and loading both would split the connection.
+                replaceInForeground = true,
+                seekSource = PlaybackSeekSource("replacement", mapOf("reason" to "slow_connection")),
+            )
+        PlaybackEventLog.info(
+            PlaybackEventKind.PLAYER,
+            "Slow connection ${if (committed) "lowered" else "could not lower"} the audio quality.",
+            videoId = resource.videoId,
+            details = mapOf("fromItag" to resource.itag.toString(), "toItag" to lowered.itag.toString()),
+        )
+        return committed
     }
 
     private suspend fun handleStreamFailure(
@@ -3074,7 +3137,7 @@ class MusicService :
                 Settings.shared.devtoolsPlaybackClient == PlaybackClientCatalog.SABR_FIRST_ID
         if (!acceptsSessionCapture) return emptySet()
         val sessionFingerprint = GlobalYouTube.innerTube.sessionSnapshot().playbackSessionIdentityFingerprint()
-        return audioCacheManager.sessionPreCachedSongIds(songIds, playbackAudioQuality(), sessionFingerprint)
+        return audioCacheManager.sessionPreCachedSongIds(songIds, capturedAudioQuality(), sessionFingerprint)
     }
 
     private suspend fun offlinePlayableSongIds(songIds: Set<String>): Set<String> {
@@ -3992,7 +4055,7 @@ class MusicService :
             ) {
                 val sessionFingerprint = GlobalYouTube.innerTube.sessionSnapshot().playbackSessionIdentityFingerprint()
                 cachedAudioResource(skipSavedAudio) {
-                    audioCacheManager.getSessionPreCachedResource(song, playbackAudioQuality(), sessionFingerprint)
+                    audioCacheManager.getSessionPreCachedResource(song, capturedAudioQuality(), sessionFingerprint)
                 }?.let { return@withContext PlaybackFetchResult(resource = it) }
             }
             if (!connected && !song.isLocal && !song.id.startsWith("local_")) return@withContext PlaybackFetchResult()
