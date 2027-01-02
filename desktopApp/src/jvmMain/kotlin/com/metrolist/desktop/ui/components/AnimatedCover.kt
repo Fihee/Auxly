@@ -26,11 +26,13 @@ fun AnimatedCover(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     active: Boolean = true,
+    onAspectRatio: (Float) -> Unit = {},
     onFrameAvailabilityChanged: (Boolean) -> Unit = {},
 ) {
     val visible = LocalVisualWorkActive.current
     val latestActive by rememberUpdatedState(active)
     val latestOnFrameAvailabilityChanged by rememberUpdatedState(onFrameAvailabilityChanged)
+    val latestOnAspectRatio by rememberUpdatedState(onAspectRatio)
     var viewport by remember(url) { mutableStateOf(IntSize.Zero) }
     var frame by remember(url) { mutableStateOf<VideoFrame?>(null, neverEqualPolicy()) }
     val player = remember { AnimatedCoverPlayer() }
@@ -48,6 +50,7 @@ fun AnimatedCover(
         ) {
             val hadFrame = frame != null
             frame = it
+            if (!hadFrame && it != null && it.height > 0) latestOnAspectRatio(it.width.toFloat() / it.height)
             if (hadFrame != (it != null)) latestOnFrameAvailabilityChanged(it != null)
         }
     }

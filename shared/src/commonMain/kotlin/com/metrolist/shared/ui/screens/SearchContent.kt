@@ -606,7 +606,14 @@ private fun SearchEmptyState(
             val rows = browseItems.chunked(browseColumns)
             items(rows.size, key = { "browse_$it" }, contentType = { "browse" }) { index ->
                 Column(Modifier.padding(top = if (index == 0) 24.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (index == 0) LensSectionHeading(text.browse, Modifier.padding(horizontal = 20.dp))
+                    if (index == 0) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            LensSectionHeading(
+                                text.browse,
+                                Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = 20.dp),
+                            )
+                        }
+                    }
                     LensBrowseRow(rows[index], index * browseColumns, browseColumns, onBrowseClick)
                 }
             }
@@ -622,7 +629,7 @@ private fun RecentSectionTitle(
     progressLabel: String? = null,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = if (usesLensLook()) 20.dp else 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
