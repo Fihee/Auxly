@@ -6,7 +6,7 @@ import base64
 from contextlib import contextmanager, nullcontext
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import select
 import shutil
@@ -193,7 +193,7 @@ def quit_app(process, launcher, system, java_trace=False):
                 path = launcher.replace("'", "''")
                 # jpackage can keep a parent launcher waiting for the GUI process.
                 close = (
-                    f"$apps = @(Get-Process Metrolist | Where-Object {{ $_.Path -eq '{path}' -and $_.MainWindowHandle -ne 0 }}); "
+                    f"$apps = @(Get-Process {PureWindowsPath(launcher).stem} | Where-Object {{ $_.Path -eq '{path}' -and $_.MainWindowHandle -ne 0 }}); "
                     "if ($apps.Count -eq 0) { throw 'Packaged app has no main window to close' }; "
                     "foreach ($app in $apps) { if (-not $app.CloseMainWindow()) { throw 'Window close failed' } }"
                 )
