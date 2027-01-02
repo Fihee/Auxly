@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.design.lens.lensItemMotion
 import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.SelectionCheckbox
@@ -395,6 +396,7 @@ fun HistoryContent(
                                             else -> HistoryEntryGroupPosition.MIDDLE
                                         }
                                     HistoryEntryRow(
+                                        modifier = if (usesLensLook()) lensItemMotion() else Modifier,
                                         title = entry.title,
                                         artists = entry.artists,
                                         album = entry.album,

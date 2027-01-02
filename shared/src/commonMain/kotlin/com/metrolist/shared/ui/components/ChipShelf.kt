@@ -1,5 +1,7 @@
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.design.lens.LensSegments
+import com.metrolist.shared.ui.design.lens.LensSegment
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +42,9 @@ import org.jetbrains.compose.resources.stringResource
 
 private val ChipShelfHeight = 48.dp
 
+/** Stands for the choice of everything, which has no option of its own. */
+private object AllSegment
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> ChipShelf(
@@ -57,12 +62,14 @@ fun <T> ChipShelf(
     scrollState: ScrollState = rememberScrollState(),
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
+    // A choice that is always made slides in one capsule; filters that can all be off stay apart.
+    val segmented = usesLensLook() && (selectionRequired || allLabel != null) && pinnedLabel == null
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .heightIn(min = ChipShelfHeight)
-                .clipToBounds()
+                .then(if (segmented) Modifier else Modifier.clipToBounds())
                 .selectableGroup()
                 .carouselScroll(scrollState)
                 .horizontalScroll(scrollState)
@@ -71,6 +78,22 @@ fun <T> ChipShelf(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leadingContent?.invoke()
+        if (segmented) {
+            val all =
+                allLabel?.let {
+                    LensSegment(AllSegment, it, stringResource(Res.string.chip_content_description, it)) { onSelectionChange(null) }
+                }
+            val choices =
+                options.map { option ->
+                    val text = label(option)
+                    LensSegment(option ?: AllSegment, text, stringResource(Res.string.chip_content_description, text)) {
+                        onSelectionChange(option)
+                    }
+                }
+            LensSegments(listOfNotNull(all) + choices, selectedOption ?: AllSegment)
+            trailingContent?.invoke()
+            return@Row
+        }
         pinnedLabel?.let { text ->
             ShelfChip(
                 text = text,

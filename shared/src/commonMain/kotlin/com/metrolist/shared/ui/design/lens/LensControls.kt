@@ -124,7 +124,7 @@ fun LensPillButton(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription, Modifier.size(20.dp))
+            LensSwap(icon) { Icon(it, contentDescription, Modifier.size(20.dp)) }
             if (label != null) {
                 Text(
                     label,

@@ -105,7 +105,7 @@ private fun PhotoCapsule(
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            LensSwap(icon) { Icon(it, contentDescription = null, modifier = Modifier.size(20.dp)) }
             Text(
                 text = label,
                 modifier = Modifier.weight(1f, fill = false),

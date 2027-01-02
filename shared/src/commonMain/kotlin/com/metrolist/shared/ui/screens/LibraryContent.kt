@@ -2,6 +2,9 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.design.lens.lensItemMotion
+import com.metrolist.shared.ui.design.lens.LensSegments
+import com.metrolist.shared.ui.design.lens.LensSegment
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -695,7 +698,7 @@ fun LibraryContent(
                             span = { GridItemSpan(if (isGridView) 1 else maxLineSpan) },
                         ) { index ->
                             val playlist = searchedAutoPlaylists[index]
-                            Box(Modifier.animateItem(placementSpec = slideMotion())) {
+                            Box(if (usesLensLook()) lensItemMotion() else Modifier.animateItem(placementSpec = slideMotion())) {
                                 itemContainer(
                                     HiddenLibraryItem(
                                         HiddenLibraryItemType.AUTO,
@@ -1105,6 +1108,27 @@ private fun LensLibraryHeader(
 
 @Composable
 private fun LibrarySourceChips(selectedFilter: LibraryFilter?) {
+    if (usesLensLook()) {
+        val settings = Settings.shared
+        when (selectedFilter) {
+            LibraryFilter.ALBUMS -> {
+                LibrarySourceSegments(
+                    listOf(AlbumFilter.LIKED to Res.string.liked, AlbumFilter.LIBRARY to Res.string.filter_library),
+                    settings.albumFilter,
+                ) { settings.albumFilter = it }
+            }
+
+            LibraryFilter.ARTISTS -> {
+                LibrarySourceSegments(
+                    listOf(ArtistFilter.LIKED to Res.string.subscribed, ArtistFilter.LIBRARY to Res.string.filter_library),
+                    settings.artistFilter,
+                ) { settings.artistFilter = it }
+            }
+
+            else -> {}
+        }
+        return
+    }
     if (selectedFilter == LibraryFilter.ALBUMS) {
         AlbumFilter.entries.forEach { filter ->
             LibrarySourceChip(
@@ -1131,6 +1155,21 @@ private fun LibrarySourceChips(selectedFilter: LibraryFilter?) {
             )
         }
     }
+}
+
+@Composable
+private fun <T : Any> LibrarySourceSegments(
+    sources: List<Pair<T, StringResource>>,
+    selected: T,
+    onSelected: (T) -> Unit,
+) {
+    LensSegments(
+        sources.map { (source, label) ->
+            val text = stringResource(label)
+            LensSegment(source, text, text) { onSelected(source) }
+        },
+        selected,
+    )
 }
 
 @Composable
