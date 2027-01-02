@@ -25,8 +25,9 @@ internal val LocalDialogActionRole = staticCompositionLocalOf<DialogActionRole?>
 @Composable
 @ReadOnlyComposable
 fun lensFill(strong: Boolean = false): Color {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val alpha = if (ink.luminance() > 0.5f) 0.13f else 0.075f
+    val dark = MaterialTheme.colorScheme.onSurface.luminance() > 0.5f
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val alpha = if (dark) 0.2f else 0.115f
     return ink.copy(alpha = if (strong) alpha * 1.8f else alpha)
 }
 

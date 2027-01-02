@@ -20,9 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.updates_version
-import com.metrolist.shared.ui.components.controls.lensAccentFill
 import com.metrolist.shared.ui.components.controls.lensFill
-import com.metrolist.shared.ui.components.controls.lensOnAccentFill
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import org.jetbrains.compose.resources.stringResource
 
@@ -40,8 +38,8 @@ fun UpdateInfo(
         InfoTile(
             label = versionLabel,
             value = version,
-            containerColor = if (lens) lensAccentFill() else MaterialTheme.colorScheme.primaryContainer,
-            contentColor = if (lens) lensOnAccentFill() else MaterialTheme.colorScheme.onPrimaryContainer,
+            containerColor = if (lens) lensFill() else MaterialTheme.colorScheme.primaryContainer,
+            contentColor = if (lens) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
             shape = RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -86,7 +84,7 @@ private fun InfoTile(
         Text(label, style = if (lens) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = contentColor)
         Text(
             text = value,
-            style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace.takeUnless { lens }, fontWeight = FontWeight.Bold),
+            style = (if (lens) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(fontFamily = FontFamily.Monospace.takeUnless { lens }, fontWeight = FontWeight.Bold),
             color = contentColor,
         )
     }

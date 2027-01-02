@@ -40,7 +40,7 @@ fun Modifier.lensGroupRow(
             if (!first) {
                 val inset = dividerInset.toPx()
                 val start = if (layoutDirection == LayoutDirection.Ltr) inset else 0f
-                drawRect(line, Offset(start, 0f), Size(size.width - inset, 0.7.dp.toPx()))
+                drawRect(line, Offset(start, 0f), Size(size.width - inset, maxOf(0.7.dp.toPx(), 1f)))
             }
         }
 }
