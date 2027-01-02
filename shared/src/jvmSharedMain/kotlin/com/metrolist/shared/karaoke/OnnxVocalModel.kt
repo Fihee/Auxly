@@ -4,14 +4,17 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import com.metrolist.shared.utils.Logger
+import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 
-private const val MODEL_RESOURCE = "/karaoke/vocals.onnx"
 private const val MAX_THREADS = 4
+private const val PARTS = 4
+private const val PART_VALUES = VocalSeparator.MODEL_VALUES / PARTS
 
 // The system cuts longer names off.
 private const val THREAD_NAME = "karaoke-model"
@@ -19,7 +22,9 @@ private const val THREAD_NAME = "karaoke-model"
 /** Null where ONNX Runtime has no build for the CPU. Karaoke then keeps its simpler filter. */
 internal fun openVocalModel(): VocalModel? =
     try {
-        OnnxVocalModel(checkNotNull(VocalModel::class.java.getResourceAsStream(MODEL_RESOURCE)).use { it.readBytes() })
+        val layers = if (canCalculateIn16Bits()) "layers16" else "layers32"
+        // The weights, then the layers. Protocol Buffers merge the two, see scripts/karaoke-model/convert.py.
+        OnnxVocalModel(readModelPart("vocals") + readModelPart(layers))
     } catch (error: LinkageError) {
         Logger.w("Karaoke", "ONNX Runtime is not available", error)
         null
@@ -27,6 +32,18 @@ internal fun openVocalModel(): VocalModel? =
         Logger.w("Karaoke", "The vocal model did not load", error)
         null
     }
+
+private fun readModelPart(name: String): ByteArray =
+    checkNotNull(VocalModel::class.java.getResourceAsStream("/karaoke/$name.onnx")).use { it.readBytes() }
+
+/** Newer 64-bit ARM processors do. ONNX Runtime turns everything back into 32 bits on others, in every run. */
+private fun canCalculateIn16Bits(): Boolean =
+    System.getProperty("os.arch") == "aarch64" &&
+        try {
+            File("/proc/cpuinfo").useLines { lines -> lines.any { it.startsWith("Features") && "asimdhp" in it.split(' ') } }
+        } catch (_: IOException) {
+            false
+        }
 
 /** Moves the model's threads to the low-power cores and back. Set where the system can do that. */
 object VocalModelThreads {
@@ -50,7 +67,7 @@ private class OnnxVocalModel(
             options.setCPUArenaAllocator(false)
             onThread { environment.createSession(model, options) }
         }
-    private val shape = longArrayOf(1L, 4L, VocalSeparator.MODEL_BINS.toLong(), VocalSeparator.COLUMNS.toLong())
+    override val hasLightSize = true
     private val buffer =
         ByteBuffer
             .allocateDirect(VocalSeparator.MODEL_VALUES * Float.SIZE_BYTES)
@@ -60,17 +77,17 @@ private class OnnxVocalModel(
     override fun run(
         input: FloatArray,
         output: FloatArray,
+        bins: Int,
     ) = onThread {
+        val shape = longArrayOf(1L, PARTS.toLong(), bins.toLong(), VocalSeparator.COLUMNS.toLong())
+        val size = bins * VocalSeparator.COLUMNS
         buffer.clear()
-        buffer.put(input)
+        for (part in 0 until PARTS) buffer.put(input, part * PART_VALUES, size)
         buffer.flip()
         OnnxTensor.createTensor(environment, buffer, shape).use { tensor ->
             session.run(mapOf("input" to tensor)).use { result ->
-                (result[0] as OnnxTensor)
-                    .byteBuffer
-                    .order(ByteOrder.nativeOrder())
-                    .asFloatBuffer()
-                    .get(output)
+                val values = (result[0] as OnnxTensor).byteBuffer.order(ByteOrder.nativeOrder()).asFloatBuffer()
+                for (part in 0 until PARTS) values.get(output, part * PART_VALUES, size)
             }
         }
         Unit

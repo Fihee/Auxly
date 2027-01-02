@@ -131,6 +131,7 @@ private class CoreMlVocalModel(
     override fun run(
         input: FloatArray,
         output: FloatArray,
+        bins: Int,
     ) = autoreleasepool {
         input.usePinned { memcpy(this.input.dataPointer, it.addressOf(0), (input.size * Float.SIZE_BYTES).convert()) }
         val result =

@@ -7,10 +7,17 @@ import kotlin.math.sin
 
 /** The neural network that finds the voice. See docs/karaoke-model.md. */
 interface VocalModel {
-    /** Both arrays hold [VocalSeparator.MODEL_VALUES] values in the order part, frequency, time. */
+    /** True when [run] can leave out the frequencies from [VocalSeparator.LIGHT_BINS] on. */
+    val hasLightSize: Boolean get() = false
+
+    /**
+     * Both arrays hold [VocalSeparator.MODEL_VALUES] values in the order part, frequency, time. Only the lowest [bins]
+     * frequencies of each part count, which are all of them or [VocalSeparator.LIGHT_BINS].
+     */
     fun run(
         input: FloatArray,
         output: FloatArray,
+        bins: Int,
     )
 
     /** True lets the model run slower on the processor's low-power cores, where the system has them. */
@@ -36,18 +43,20 @@ internal class VocalSeparator(
 
     /**
      * [samples] are [INPUT_FRAMES] interleaved stereo frames that start [CONTEXT_FRAMES] before the piece. The result
-     * belongs in [VocalMask.put].
+     * belongs in [VocalMask.put]. [light] saves about a quarter of the work and leaves about 0.4 dB more of the voice.
      */
     fun separate(
         samples: FloatArray,
         relaxed: Boolean,
+        light: Boolean = false,
     ): ByteArray {
         require(samples.size == INPUT_FRAMES * 2)
+        val bins = if (light && model.hasLightSize) LIGHT_BINS else MODEL_BINS
         analyze(samples)
         model.relax(relaxed)
-        model.run(spectrum, spectrum)
-        synthesize()
-        return measure(samples)
+        model.run(spectrum, spectrum, bins)
+        synthesize(bins)
+        return measure(samples, minOf(VocalMask.HEARD_BINS, bins * VocalMask.TRANSFORM / MODEL_TRANSFORM))
     }
 
     private fun analyze(samples: FloatArray) {
@@ -80,14 +89,14 @@ internal class VocalSeparator(
     }
 
     /** The voice as audio. Its first frame is half a transform before the samples. */
-    private fun synthesize() {
+    private fun synthesize(bins: Int) {
         voice.fill(0f)
         // Six Hann windows overlap at every frame that is used.
         val scale = VOICE_GAIN / (MODEL_TRANSFORM * 6 * 0.375f)
         for (column in 0 until COLUMNS) {
             real.fill(0f)
             imaginary.fill(0f)
-            for (bin in 1 until MODEL_BINS) {
+            for (bin in 1 until bins) {
                 val at = bin * COLUMNS + column
                 val leftReal = spectrum[at]
                 val leftImaginary = spectrum[PART + at]
@@ -109,7 +118,10 @@ internal class VocalSeparator(
         }
     }
 
-    private fun measure(samples: FloatArray): ByteArray {
+    private fun measure(
+        samples: FloatArray,
+        heardBins: Int,
+    ): ByteArray {
         val shares = ByteArray(VocalMask.PIECE_ROWS * VocalMask.BANDS)
         for (row in 0 until VocalMask.PIECE_ROWS) {
             val start = CONTEXT_FRAMES + row * VocalMask.ROW_FRAMES - VocalMask.TRANSFORM / 2
@@ -117,12 +129,12 @@ internal class VocalSeparator(
             power(voicePower) { voice[2 * voiceStart + it] }
             power(musicPower) { samples[2 * start + it] - voice[2 * voiceStart + it] }
             val offset = row * VocalMask.BANDS
-            for (band in 0 until VocalMask.BANDS - 1) {
-                shares[offset + band] = share(VocalMask.firstBin(band), VocalMask.firstBin(band + 1))
-            }
             // Above its range the voice is mostly breath and hiss, which follow the highest notes that the model hears.
-            shares[offset + VocalMask.BANDS - 1] =
-                share(VocalMask.HEARD_BINS - HISS_BINS, VocalMask.HEARD_BINS, averagePower = true)
+            val hiss = share(heardBins - HISS_BINS, heardBins, averagePower = true)
+            for (band in 0 until VocalMask.BANDS) {
+                val end = VocalMask.firstBin(band + 1)
+                shares[offset + band] = if (end <= heardBins) share(VocalMask.firstBin(band), end) else hiss
+            }
         }
         return shares
     }
@@ -170,6 +182,9 @@ internal class VocalSeparator(
     companion object {
         /** Up to about 6.4 kHz. The original model hears twice as much at twice the work. */
         const val MODEL_BINS = 896
+
+        /** Up to about 4.6 kHz, for devices that are too slow for more. */
+        const val LIGHT_BINS = 640
         const val COLUMNS = 128
         private const val PART = MODEL_BINS * COLUMNS
         const val MODEL_VALUES = 4 * PART
