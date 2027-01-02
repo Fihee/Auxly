@@ -67,6 +67,7 @@ import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.lensHighlight
 import com.metrolist.shared.ui.design.lens.lensHighlightItem
 import com.metrolist.shared.ui.design.lens.lensHoverFill
+import com.metrolist.shared.ui.design.lens.lensPaneTint
 import com.metrolist.shared.ui.design.lens.rememberLensHighlight
 import com.metrolist.shared.ui.design.lens.rememberLensHover
 import com.metrolist.shared.ui.design.lens.rememberLensStillBackdrop
@@ -116,7 +117,7 @@ fun LensSidebarPane(
             modifier
                 .width(if (compact) LensSidebarCompactWidth else LensSidebarWidth)
                 .fillMaxHeight()
-                .lensGlass(SidebarShape, tint = if (isDark) scheme.surfaceContainerLow else scheme.surfaceContainer, backdrop = backdrop)
+                .lensGlass(SidebarShape, tint = lensPaneTint(), backdrop = backdrop)
                 .clip(SidebarShape)
                 .lensHighlight(selection.highlight, scheme.onSurface.copy(alpha = if (isDark) 0.16f else 0.08f), SidebarItemCorner),
         ) {

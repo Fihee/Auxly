@@ -34,6 +34,7 @@ import com.metrolist.shared.ui.design.lens.LocalLensArt
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.rememberLensArt
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
+import com.metrolist.shared.ui.design.lens.rememberLensStillBackdrop
 import com.metrolist.shared.utils.OsUtil
 
 /** The height at the foot of every page that the floating player bar covers. */
@@ -54,16 +55,18 @@ internal fun LensWindow(
     pages: @Composable ColumnScope.() -> Unit,
 ) {
     val art = rememberLensArt(PlayerState.currentArtworkUrl)
-    val backdrop = rememberLensBackdrop(art = art)
+    // Plain colors behind the glass keep text readable over every cover. Only the full player takes the colors of the cover.
+    val backdrop = rememberLensBackdrop(art = null)
+    val surface = MaterialTheme.colorScheme.surface
     val showFloatingPlayer = showPlayer && !playerAtTop
     val inset = (if (showFloatingPlayer) LensBottomPlayerHeight else 0.dp) + (if (tabBar != null) TabBarHeight else 0.dp)
     CompositionLocalProvider(
         LocalLensArt provides art,
         // Nothing moves behind the sidebar and the title bar, so their glass needs no live picture of the page.
-        LocalLensBackdrop provides rememberLensBackdrop(enabled = false, art = art),
+        LocalLensBackdrop provides rememberLensStillBackdrop(surface) { drawRect(surface) },
         LocalFloatingPlayerInset provides inset,
     ) {
-        Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        Row(Modifier.fillMaxSize().background(surface)) {
             sidebar?.invoke(Modifier.padding(start = WindowMargin, top = sidebarTopMargin(), bottom = WindowMargin))
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 titleBar()

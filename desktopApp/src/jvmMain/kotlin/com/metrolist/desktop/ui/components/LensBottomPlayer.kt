@@ -77,7 +77,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private val BarHeight = 64.dp
 private val BarMargin = 12.dp
-private val MaximumWidth = 1120.dp
+private val MaximumWidth = 1000.dp
 
 /** The bar with the space around it. */
 internal val LensBottomPlayerHeight = BarHeight + BarMargin * 2

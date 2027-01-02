@@ -55,7 +55,7 @@ internal fun LensSidebar(
     LensSidebarPane(modifier = modifier, compact = compact, footer = { AccountRow() }) {
         item(key = "search") {
             LensSidebarRow(stringResource(Res.string.search), LensIcons.Search, route == Screen.Search) {
-                UiState.showFloatingSearch = true
+                DesktopNavigation.navigate(Screen.Search)
             }
         }
         visibleIds.filter { it != NavigationId.LIBRARY }.forEach { id ->

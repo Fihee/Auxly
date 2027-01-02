@@ -9,14 +9,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.content.ArtistState
+import com.metrolist.desktop.state.content.BrowseState
 import com.metrolist.desktop.state.content.PlaylistAlbumState
 import com.metrolist.desktop.state.content.PodcastState
 import com.metrolist.desktop.state.content.SearchState
@@ -38,6 +41,7 @@ import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.songs
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
+import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.EpisodeItem
 import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.PodcastItem
@@ -46,6 +50,7 @@ import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.playback.fromPlaylist
 import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.menu.contextMenuAnchor
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.playback.LocalPlaybackKeyFocus
@@ -60,6 +65,9 @@ fun SearchResultsList(
     onBack: () -> Unit,
 ) {
     val uiState = SearchState.uiState
+    val lens = usesLensLook()
+    val searchFocus = remember { FocusRequester() }
+    LaunchedEffect(lens) { if (lens && !uiState.isQuerySubmitted) searchFocus.requestFocus() }
     val keyFocus = LocalPlaybackKeyFocus.current
     var selectedItemForMenu by remember { mutableStateOf<YTItem?>(null) }
     val menuAnchor = rememberCursorContextMenuState()
@@ -139,7 +147,10 @@ fun SearchResultsList(
             },
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 32.dp + LocalFloatingPlayerInset.current),
-            showSearchBar = false,
+            // The Lens look has its search field on the page, as on tablets. Elsewhere it is in the title bar.
+            showSearchBar = lens,
+            titleActions = {},
+            focusRequester = searchFocus,
         )
 
         selectedItemForMenu?.let { item ->
@@ -217,6 +228,7 @@ private fun openSearchItem(
         is AlbumItem -> PlaylistAlbumState.fetchAlbumData(item.id)
         is ArtistItem -> ArtistState.fetchArtistData(item)
         is PlaylistItem -> PlaylistAlbumState.fetchPlaylistData(item.id, item.thumbnail)
+        is BrowseItem -> BrowseState.fetchBrowseData(item.id, item.params, title = item.title)
         else -> Unit
     }
 }

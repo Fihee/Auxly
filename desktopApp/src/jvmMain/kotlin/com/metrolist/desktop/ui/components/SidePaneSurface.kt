@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensPaneTint
 import com.metrolist.shared.ui.design.lens.onLensBackdrop
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.LensMotion
@@ -62,7 +63,7 @@ internal fun SidePaneSurface(
     MaterialTheme(colorScheme = if (onPlayer) scheme.onLensBackdrop() else scheme) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(
-                modifier.fillMaxHeight().then(if (onPlayer) Modifier else Modifier.lensGlass(LensPaneShape)).clip(LensPaneShape),
+                modifier.fillMaxHeight().then(if (onPlayer) Modifier else Modifier.lensGlass(LensPaneShape, tint = lensPaneTint())).clip(LensPaneShape),
             ) { content() }
         }
     }
