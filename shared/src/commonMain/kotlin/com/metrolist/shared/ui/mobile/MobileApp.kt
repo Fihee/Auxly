@@ -953,7 +953,7 @@ fun MobileApp(
                 MobileRoute.Search,
                 stringResource(Res.string.search),
                 MetrolistIcons.Outlined.Search,
-                if (usesLensLook) LensIcons.Search else MetrolistIcons.Filled.Search,
+                if (usesLensLook) LensPlayerIcons.Search else MetrolistIcons.Filled.Search,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Library,
