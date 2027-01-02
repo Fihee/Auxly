@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -265,10 +266,13 @@ import com.metrolist.shared.ui.design.lens.LocalLensArt
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
 import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensTabActions
+import com.metrolist.shared.ui.design.lens.lensTabBarHeight
 import com.metrolist.shared.ui.design.lens.rememberLensArt
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.localizedYouTubeRequestError
@@ -1050,7 +1054,7 @@ fun MobileApp(
                     IconButton(
                         modifier =
                             Modifier.navigationPopupSource().then(
-                                if (usesLensLook) Modifier.size(44.dp).lensGlass(CircleShape) else Modifier,
+                                if (usesLensLook) Modifier.padding(end = 14.dp).size(44.dp) else Modifier,
                             ),
                         onClick = { showAccountMenu = true },
                         colors = if (usesLensLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
@@ -1064,7 +1068,7 @@ fun MobileApp(
                             )
                         } else {
                             Icon(
-                                MetrolistIcons.Outlined.AccountCircle,
+                                if (usesLensLook) LensIcons.Person else MetrolistIcons.Outlined.AccountCircle,
                                 contentDescription = stringResource(Res.string.account),
                                 modifier = Modifier.size(24.dp),
                             )
@@ -1145,11 +1149,25 @@ fun MobileApp(
                     containerColor = if (usesLensLook) Color.Transparent else MaterialTheme.colorScheme.surface,
                     topBar = {
                         if (isTopLevelRoute) {
+                            val barHeight =
+                                if (usesLensLook) {
+                                    lensTabBarHeight(isLibrary = selectedTab == MobileRoute.Library)
+                                } else {
+                                    TopAppBarDefaults.TopAppBarExpandedHeight
+                                }
                             TopAppBar(
+                                expandedHeight = barHeight,
                                 title = {
                                     when (selectedTab) {
                                         MobileRoute.Home -> {
-                                            if (usesLensLook) LensTitle(stringResource(Res.string.home)) else HomeTitle()
+                                            if (usesLensLook) {
+                                                LensTitle(
+                                                    stringResource(Res.string.home),
+                                                    Modifier.padding(start = 4.dp),
+                                                )
+                                            } else {
+                                                HomeTitle()
+                                            }
                                         }
 
                                         MobileRoute.Library -> {
@@ -1178,7 +1196,9 @@ fun MobileApp(
                                         Text(stringResource(Res.string.offline_mode))
                                     }
                                 },
-                                actions = accountActions,
+                                actions = {
+                                    if (usesLensLook) Row(Modifier.lensTabActions(barHeight)) { accountActions() } else accountActions()
+                                },
                                 colors =
                                     TopAppBarDefaults.topAppBarColors(
                                         containerColor =

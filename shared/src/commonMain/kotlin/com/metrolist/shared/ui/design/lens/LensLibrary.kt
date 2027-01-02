@@ -41,6 +41,7 @@ import com.metrolist.shared.generated.resources.playlist_direction_ascending
 import com.metrolist.shared.generated.resources.playlist_direction_descending
 import com.metrolist.shared.generated.resources.sort_options
 import com.metrolist.shared.model.SortDirection
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
@@ -53,7 +54,6 @@ internal fun LensLibraryRow(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showDivider: Boolean = true,
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(
@@ -64,31 +64,31 @@ internal fun LensLibraryRow(
                     .heightIn(min = 54.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(25.dp), tint = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.width(14.dp))
             Text(
                 text = label,
                 modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 18.sp,
+                fontSize = 19.sp,
                 lineHeight = 24.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Icon(
-                MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight,
+                LensIcons.Forward,
                 contentDescription = null,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (showDivider) LensDivider()
+        LensDivider()
     }
 }
 
 @Composable
 internal fun LensDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(modifier, thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+    HorizontalDivider(modifier, thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** The way back from one kind of library item to the whole Library. */
@@ -126,6 +126,9 @@ internal fun <T> LensSortRow(
     var expanded by remember { mutableStateOf(false) }
     var menuOffset by remember { mutableStateOf(IntOffset.Zero) }
     val ascending = direction == SortDirection.ASCENDING
+
+    fun turnAround() = onDirectionChange(if (ascending) SortDirection.DESCENDING else SortDirection.ASCENDING)
+
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f).trackPressPosition { menuOffset = it.round() }) {
             Row(
@@ -142,9 +145,9 @@ internal fun <T> LensSortRow(
                     Text(
                         text = title,
                         modifier = Modifier.weight(1f, fill = false),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -153,7 +156,7 @@ internal fun <T> LensSortRow(
                     MetrolistIcons.Outlined.KeyboardArrowDown,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    tint = if (large) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             ExpressiveSelectionMenu(
@@ -163,17 +166,21 @@ internal fun <T> LensSortRow(
                 options = options,
                 selectedOption = selectedOption,
                 optionLabel = optionLabel,
-                onOptionSelected = onOptionSelected,
+                // Without its own button, the order turns around when the same choice is made again.
+                onOptionSelected = { option ->
+                    if (large && directionEnabled && option == selectedOption) turnAround() else onOptionSelected(option)
+                },
             )
         }
         Row(Modifier.trimTouchArea(0.dp, 6.dp), horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-            if (directionEnabled) {
+            if (directionEnabled && !large) {
                 val rotation by animateFloatAsState(if (ascending) 180f else 0f)
                 LensActionButton(
                     MetrolistIcons.Outlined.ArrowDownward,
                     stringResource(if (ascending) Res.string.playlist_direction_descending else Res.string.playlist_direction_ascending),
-                    { onDirectionChange(if (ascending) SortDirection.DESCENDING else SortDirection.ASCENDING) },
+                    ::turnAround,
                     iconModifier = Modifier.graphicsLayer { rotationZ = rotation },
+                    quiet = true,
                 )
             }
             actions()

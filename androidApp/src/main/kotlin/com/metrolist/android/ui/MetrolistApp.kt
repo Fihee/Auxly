@@ -183,9 +183,9 @@ import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.voiceSearchRequest
 import com.metrolist.android.ui.component.FloatingTopAppBar
 import com.metrolist.android.ui.component.LocalSwipeFeedback
-import com.metrolist.android.ui.component.TabTopBarHeight
 import com.metrolist.android.ui.component.TopBarIconButton
 import com.metrolist.android.ui.component.floatingBarCircle
+import com.metrolist.android.ui.component.tabTopBarHeight
 import com.metrolist.android.ui.components.AccountMenu
 import com.metrolist.android.ui.components.DesktopCaptionBar
 import com.metrolist.android.ui.components.DesktopMiniPlayerHeight
@@ -352,11 +352,13 @@ import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.LocalLensTabActions
 import com.metrolist.shared.ui.design.lens.LocalLensTvAmbience
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
-import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensTabActions
 import com.metrolist.shared.ui.design.lens.rememberLensArt
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.menu.ContentUndoHintsSnackbar
@@ -1122,7 +1124,7 @@ fun MetrolistApp(
                                 scale = 1.08f,
                                 bringIntoView = false,
                             ).navigationPopupSource()
-                                .then(if (usesLensLook) Modifier.size(44.dp).lensGlass(CircleShape) else Modifier),
+                                .then(if (usesLensLook) Modifier.padding(end = 14.dp).size(44.dp) else Modifier),
                         colors = if (usesLensLook || usesLensTvLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
@@ -1711,7 +1713,10 @@ fun MetrolistApp(
                                                             when (displayedTopBarRoute) {
                                                                 Screen.Home -> {
                                                                     if (usesLensLook) {
-                                                                        LensTitle(stringResource(Res.string.home))
+                                                                        LensTitle(
+                                                                            stringResource(Res.string.home),
+                                                                            Modifier.padding(start = 4.dp),
+                                                                        )
                                                                     } else {
                                                                         HomeTitle(showName = showAppName)
                                                                     }
@@ -1834,13 +1839,23 @@ fun MetrolistApp(
                                                         actions = topBarActions,
                                                     )
                                                 } else {
+                                                    val barHeight = tabTopBarHeight(isLibrary = displayedTopBarRoute == Screen.Library)
                                                     TopAppBar(
-                                                        expandedHeight = TabTopBarHeight,
+                                                        expandedHeight = barHeight,
                                                         navigationIcon = {
                                                         },
                                                         title = topBarTitle,
                                                         subtitle = topBarSubtitle,
-                                                        actions = topBarActions,
+                                                        actions = {
+                                                            if (usesLensLook) {
+                                                                Row(
+                                                                    Modifier.lensTabActions(barHeight),
+                                                                    verticalAlignment = Alignment.CenterVertically,
+                                                                ) { topBarActions() }
+                                                            } else {
+                                                                topBarActions()
+                                                            }
+                                                        },
                                                         scrollBehavior = topAppBarScrollBehavior,
                                                         colors =
                                                             TopAppBarDefaults.topAppBarColors(
@@ -2382,14 +2397,14 @@ private fun TopBarProfileAvatar(
     accountThumbnail: String,
     hasPendingUpdate: Boolean,
 ) {
+    val lens = usesLensLook()
     Box(modifier = Modifier.size(30.dp)) {
         Box(
             modifier =
                 Modifier
                     .align(Alignment.Center)
                     .size(24.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                    .then(if (lens) Modifier else Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer)),
             contentAlignment = Alignment.Center,
         ) {
             if (accountName.isNotEmpty() && accountThumbnail.isNotEmpty()) {
@@ -2426,9 +2441,9 @@ private fun TopBarProfileAvatar(
                 )
             } else {
                 Icon(
-                    MetrolistIcons.Outlined.AccountCircle,
+                    if (lens) LensIcons.Person else MetrolistIcons.Outlined.AccountCircle,
                     contentDescription = stringResource(Res.string.profile),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (lens) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp),
                 )
             }

@@ -192,7 +192,7 @@ import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.design.lens.LensArtistActions
 import com.metrolist.shared.ui.design.lens.LensCapsule
-import com.metrolist.shared.ui.design.lens.LensTintedPage
+import com.metrolist.shared.ui.design.lens.LensPage
 import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -281,7 +281,7 @@ fun ArtistScreen(
         }
     val state = listState ?: rememberLazyListState()
     Box(modifier.fillMaxSize()) {
-        LensTintedPage((artist ?: initialArtist).let { it.thumbnail ?: it.banner }) {
+        LensPage(Modifier.fillMaxSize()) {
             ArtistScreenLayout(
                 isLoading = isLoading,
                 hasContent = artist != null,
@@ -764,7 +764,7 @@ private fun ArtistTopAppBarOverlay(
         Modifier
             .then(
                 if (lens) {
-                    Modifier.padding(horizontal = 4.dp).size(44.dp).lensGlass(CircleShape)
+                    Modifier.padding(horizontal = 12.dp).size(46.dp).lensGlass(CircleShape)
                 } else {
                     Modifier.drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
                 },
@@ -1204,8 +1204,6 @@ private fun ArtistHeader(
                         isSubscribed = isSubscribed,
                         showSubscribe = showSubscribe,
                         enabled = actionsEnabled,
-                        onPhoto = pillContent,
-                        behindPhotoText = if (isLightSurface) MaterialTheme.colorScheme.surface else Color.Black,
                         onPlay = onPlayAllClick,
                         onShuffle = onShuffleClick,
                         onRadio = onMixClick,

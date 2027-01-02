@@ -327,7 +327,7 @@ fun LibraryScreen(
     var observedOffline by remember { mutableStateOf(!networkAvailable) }
     val hiddenItemKeys = remember(hiddenItemVersion, contentFilterVersion) { HiddenLibraryItems.keys() }
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
-    val topPadding = tabContentTopPadding()
+    val topPadding = tabContentTopPadding(isLibrary = true)
     val hasNewUploads by UploadNotificationState.hasNewUploads.collectAsStateWithLifecycle()
     val moreOptionsLabel = stringResource(Res.string.more_options)
     val autoPlaylists = libraryAutoPlaylists(hasNewUploads)

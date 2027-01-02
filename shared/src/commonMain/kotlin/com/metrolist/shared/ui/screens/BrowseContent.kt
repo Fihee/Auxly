@@ -183,12 +183,12 @@ fun BrowseContent(
                 return@Scaffold
             }
             TwoRowsTopAppBar(
-                expandedHeight = if (lens) 112.dp else 128.dp,
+                expandedHeight = if (lens) 124.dp else 128.dp,
                 title = { expanded ->
                     if (lens && expanded) {
                         LensTitle(
                             title.orEmpty().ifBlank { stringResource(Res.string.browse) },
-                            Modifier.padding(end = 16.dp),
+                            Modifier.padding(end = 16.dp, bottom = 14.dp),
                         )
                         return@TwoRowsTopAppBar
                     }

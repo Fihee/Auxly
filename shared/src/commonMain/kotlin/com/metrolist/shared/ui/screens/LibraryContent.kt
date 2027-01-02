@@ -67,6 +67,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -164,6 +165,7 @@ import com.metrolist.shared.ui.design.lens.lensItemMotion
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
@@ -618,8 +620,8 @@ fun LibraryContent(
                         contentPadding =
                             PaddingValues(
                                 top = topPadding,
-                                start = 16.dp,
-                                end = 16.dp,
+                                start = if (lens) 20.dp else 16.dp,
+                                end = if (lens) 20.dp else 16.dp,
                                 bottom = bottomPadding + extraBottomPadding,
                             ),
                         horizontalArrangement = Arrangement.spacedBy(layout.horizontalGap),
@@ -1024,12 +1026,12 @@ private val LensListMaxWidth = 600.dp
 
 private val LensLibraryRows =
     listOf(
-        LibraryFilter.PLAYLISTS to MetrolistIcons.AutoMirrored.Filled.PlaylistPlay,
-        LibraryFilter.ARTISTS to MetrolistIcons.Outlined.Person,
-        LibraryFilter.ALBUMS to MetrolistIcons.Outlined.Album,
-        LibraryFilter.TRACKS to MetrolistIcons.Outlined.MusicNote,
-        LibraryFilter.LIKED to MetrolistIcons.Outlined.FavoriteBorder,
-        LibraryFilter.DOWNLOADED to MetrolistIcons.Outlined.Download,
+        LibraryFilter.PLAYLISTS to LensIcons.Playlists,
+        LibraryFilter.ARTISTS to LensIcons.Person,
+        LibraryFilter.ALBUMS to LensIcons.Album,
+        LibraryFilter.TRACKS to LensIcons.Songs,
+        LibraryFilter.LIKED to LensIcons.Heart,
+        LibraryFilter.DOWNLOADED to LensIcons.Download,
         LibraryFilter.PODCASTS to MetrolistIcons.Outlined.Podcasts,
     )
 
@@ -1053,7 +1055,8 @@ private fun LensLibraryHeader(
 ) {
     val sortingFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
     val sorting = Settings.shared.librarySorting(sortingFilter)
-    Column(Modifier.fillMaxWidth()) {
+    // The covers start close under the heading, although the grid leaves more space between its rows.
+    Column(Modifier.fillMaxWidth().then(if (isGridView) Modifier.reachDown(26.dp) else Modifier)) {
         // Phones and tablets show this title in the bar above.
         if (showsTitle && selectedFilter == null) {
             LensTitle(stringResource(Res.string.filter_library), Modifier.padding(top = 20.dp, bottom = 8.dp))
@@ -1061,21 +1064,20 @@ private fun LensLibraryHeader(
         if (rowColumns > 0) {
             val rows = LensLibraryRows.filterNot { (filter, _) -> filter == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts }
             val lines = rows.chunked(rowColumns)
-            lines.forEachIndexed { index, line ->
+            lines.forEach { line ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     line.forEach { (filter, icon) ->
                         LensLibraryRow(
                             icon = icon,
                             label = text.lensLabel(filter),
                             modifier = Modifier.weight(1f),
-                            showDivider = index < lines.lastIndex || rowColumns > 1,
                             onClick = { onFilterChange(filter) },
                         )
                     }
                     repeat(rowColumns - line.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(22.dp))
         }
         if (selectedFilter != null) {
             if (showsTitle) {
@@ -1110,19 +1112,28 @@ private fun LensLibraryHeader(
             large = selectedFilter == null,
         ) {
             LensActionButton(
-                if (isSearchOpen) MetrolistIcons.Default.Close else MetrolistIcons.Default.Search,
+                if (isSearchOpen) MetrolistIcons.Default.Close else LensIcons.Search,
                 text.search,
                 onSearchToggle,
                 selected = isSearchOpen,
+                quiet = true,
             )
             LensActionButton(
                 if (isGridView) MetrolistIcons.AutoMirrored.Outlined.List else MetrolistIcons.Default.GridView,
                 if (isGridView) text.list else text.grid,
                 { onGridViewChange(!isGridView) },
+                quiet = true,
             )
         }
     }
 }
+
+/** Lets what follows start [by] higher than the end of this. */
+private fun Modifier.reachDown(by: Dp): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, (placeable.height - by.roundToPx()).coerceAtLeast(0)) { placeable.place(0, 0) }
+    }
 
 @Composable
 private fun LibrarySourceChips(selectedFilter: LibraryFilter?) {
