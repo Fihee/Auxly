@@ -339,6 +339,7 @@ val PlaylistCollectionSortingsKey = "playlistCollectionSortingsJson"
 
 val LibraryViewsByFilterKey = "library_views_by_filter"
 val LibrarySortingByFilterKey = "library_sorting_by_filter"
+val LibraryRowsKey = "library_rows"
 val AlbumFilterKey = "albumFilter"
 val ArtistFilterKey = "artistFilter"
 val LibrarySortDirectionKey = "library_sort_direction"

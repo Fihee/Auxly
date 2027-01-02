@@ -342,6 +342,7 @@ import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
+import com.metrolist.shared.ui.design.lens.LensLibraryActions
 import com.metrolist.shared.ui.design.lens.LensLibraryTitle
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTvAmbience
@@ -1829,7 +1830,16 @@ fun MetrolistApp(
                                                         }
                                                     }
                                                     if (!hasDesktopCaption && !usesLensTvLook) {
-                                                        appAccountButton(if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier)
+                                                        val account: @Composable () -> Unit = {
+                                                            appAccountButton(
+                                                                if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier,
+                                                            )
+                                                        }
+                                                        if (usesLensLook && displayedTopBarRoute == Screen.Library) {
+                                                            LensLibraryActions(account)
+                                                        } else {
+                                                            account()
+                                                        }
                                                     }
                                                 }
                                                 if (useFloatingTopBar) {
