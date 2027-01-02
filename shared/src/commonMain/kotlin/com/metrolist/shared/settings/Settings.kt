@@ -191,6 +191,7 @@ import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
 import com.metrolist.shared.constants.MinimumTextScaleKey
 import com.metrolist.shared.constants.MiniplayerOpacityKey
 import com.metrolist.shared.constants.MixedPlaylistsJsonKey
+import com.metrolist.shared.constants.MobileAudioQualityKey
 import com.metrolist.shared.constants.ModernMiniPlayerButtonsKey
 import com.metrolist.shared.constants.MonochromePlayerControlsKey
 import com.metrolist.shared.constants.MultilineSongTitlesKey
@@ -735,6 +736,9 @@ class Settings(
         get() = isCanvasEnabled || showsAnimatedCovers
 
     var audioQuality by preference("AUTO")
+
+    /** Empty while mobile data uses [audioQuality]. */
+    var mobileAudioQuality by preference(MobileAudioQualityKey, "")
     var audioNormalization by preference(false)
     var loudnessLevel by preference(LoudnessLevelKey, LoudnessLevel.BALANCED)
     var volume by preference(0.7f)

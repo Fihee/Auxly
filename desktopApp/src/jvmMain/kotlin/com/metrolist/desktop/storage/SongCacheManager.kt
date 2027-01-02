@@ -24,9 +24,12 @@ import com.metrolist.shared.playback.CACHED_AUDIO_PROFILE_ID
 import com.metrolist.shared.playback.PlaybackPreCache
 import com.metrolist.shared.playback.automix.AutomixCache
 import com.metrolist.shared.playback.canReuseCachedAudio
+import com.metrolist.shared.playback.capturedAudioQuality
+import com.metrolist.shared.playback.downloadAudioQuality
 import com.metrolist.shared.playback.downloadSabrAudio
 import com.metrolist.shared.playback.ffmpeg.CapturedPlaybackStream
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
+import com.metrolist.shared.playback.isBelowSavedAudioQuality
 import com.metrolist.shared.playback.playbackAudioQuality
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTube
@@ -521,7 +524,7 @@ object SongCacheManager {
 
     fun getSessionPreCachedResource(
         songId: String,
-        audioQuality: AudioQuality? = playbackAudioQuality(),
+        audioQuality: AudioQuality? = capturedAudioQuality(),
         sessionFingerprint: String? = null,
     ): PlaybackResource? {
         if (!sessionCachingAllowed()) return null
@@ -634,6 +637,7 @@ object SongCacheManager {
         awaitReady: suspend () -> Unit = {},
     ) {
         if (resource != null && !resource.isDirectFile && !resource.isSabr) return
+        if (resource?.isBelowSavedAudioQuality() == true) return
         if (resource?.isMuxedProgressive == true || resource?.clientName == "local") return
         val mvId = resource?.musicVideoId
         val targetSong =
@@ -670,7 +674,7 @@ object SongCacheManager {
                                         GlobalYouTubeRepository.streamResolver?.resolveRemote(
                                             targetSong.id,
                                             hints,
-                                            playbackAudioQuality(),
+                                            downloadAudioQuality(),
                                             sourceSong = targetSong,
                                             refresh = true,
                                         )
