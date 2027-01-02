@@ -109,6 +109,7 @@ jobs:
       - name: Check the apps
         run: |
           set -euo pipefail
+          mkdir unpacked
           for file in release/*.{apk,ipa,zip}; do
             [[ -f "$file" ]] || continue
             if unzip -Z1 "$file" | grep -iE '\.(keystore|jks|p12|p8|mobileprovision|env)$|local\.properties$'; then
