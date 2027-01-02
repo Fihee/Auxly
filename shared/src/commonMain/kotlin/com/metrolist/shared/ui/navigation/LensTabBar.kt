@@ -27,6 +27,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -48,7 +50,7 @@ private val LensTabBarPadding = 4.dp
 /** Five tabs fit a phone. Wider windows keep the tabs within reach of one another. */
 private val LensTabBarMaxWidth = 480.dp
 
-/** The Lens tab bar: one glass capsule, with a lighter drop that slides to the chosen tab. */
+/** The Lens tab bar: one glass capsule, with a drop that slides to the chosen tab. */
 @Composable
 internal fun <T> LensTabBar(
     items: List<AdaptiveNavigationItem<T>>,
@@ -59,7 +61,9 @@ internal fun <T> LensTabBar(
 ) {
     val selected = rememberUpdatedState(selectedKey)
     val highlight = rememberLensHighlight { selected.value }
-    val dropColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f)
+    // Dark glass is gray, so the chosen tab sinks into it. Light glass has the same darker drop.
+    val darkGlass = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val dropColor = Color.Black.copy(alpha = if (darkGlass) 0.62f else 0.13f)
     Box(
         modifier =
             modifier

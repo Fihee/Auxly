@@ -77,16 +77,16 @@ half4 main(float2 p) {
 
     half gray = dot(color, half3(0.2126, 0.7152, 0.0722));
     half3 vivid = max(mix(half3(gray), color, 1.35), 0.0);
-    vivid *= mix(1.0, 1.0 - 0.42 * smoothstep(0.35, 1.0, gray), half(dark));
+    vivid *= mix(1.0, 1.0 - 0.25 * smoothstep(0.35, 1.0, gray), half(dark));
     half3 glass = mix(vivid, half3(fill.rgb), half(fill.a));
 
     float facing = dot(outward, float2(-0.6, -0.8));
     float lit = facing > 0.0 ? facing : -0.75 * facing;
     lit = 0.22 + 0.78 * lit * lit;
     float line = 1.0 - smoothstep(edgeWidth * 0.8, edgeWidth * 1.9, abs(inside - edgeWidth * 1.1) + edgeWidth * 0.5);
-    float glow = near * near * near * 0.16;
+    float glow = near * near * near * mix(0.16, 0.07, dark);
     half3 shine = min(vivid * 1.5 + mix(0.55, 0.34, half(dark)), 1.0);
-    glass = mix(glass, shine, half(clamp(lit * (line * mix(0.95, 0.85, dark) + glow), 0.0, 1.0)));
+    glass = mix(glass, shine, half(clamp(lit * (line * mix(0.95, 0.5, dark) + glow), 0.0, 1.0)));
     float rimShade = 1.0 - smoothstep(0.0, edgeWidth * 0.9, inside);
     glass *= half(1.0 - rimShade * mix(0.14, 0.4, dark));
     return half4(clamp(glass, 0.0, 1.0), 1.0);

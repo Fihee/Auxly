@@ -47,7 +47,7 @@ fun Modifier.lensGlass(
     backdrop: LensBackdrop? = LocalLensBackdrop.current,
     light: () -> Float = NoLight,
     dark: Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
-    blur: Dp = LensGlassBlur,
+    blur: Dp = if (dark) LensDarkGlassBlur else LensGlassBlur,
 ): Modifier {
     val scheme = MaterialTheme.colorScheme
     val strength = lensGlassStrength()
@@ -63,9 +63,9 @@ fun Modifier.lensGlass(
         remember(base, scheme.surface, scheme.onSurface, dark, tint, highlighted, strength) {
             val fill =
                 if (dark) {
-                    // Close to clear: the picture behind it gives the color.
-                    lerp(DarkGlass, Color.White, if (highlighted) 0.5f else strength.between(0.2f, 0.2f, 0f))
-                        .copy(alpha = strength.between(0.04f, 0.2f, 0.84f))
+                    // A neutral gray that stays visible on a black page, yet lets the picture behind it through.
+                    lerp(DarkGlass, Color.White, if (highlighted) 0.5f else strength.between(0.24f, 0.24f, 0f))
+                        .copy(alpha = strength.between(0.2f, 0.42f, 0.86f))
                 } else {
                     val alpha = strength.between(0.4f, 0.62f, 0.92f)
                     Color.White.copy(alpha = if (highlighted) alpha + (1f - alpha) * 0.42f else alpha)

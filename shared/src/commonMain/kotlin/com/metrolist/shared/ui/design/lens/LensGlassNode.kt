@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.toSize
 
 // Compared with Apple's iOS 27 pictures of Apple Music: text stays recognizable in the middle and mirrors at the rim.
 internal val LensGlassBlur = 2.5.dp
+internal val LensDarkGlassBlur = 1.2.dp
 private val RimWidth = 15.dp
 private val RimBend = 32.dp
 private val EdgeWidth = 1.dp
@@ -57,10 +58,10 @@ internal data class LensGlassColors(
     /** Light from the upper left that leaves the glass at the lower right, for glass without a shader. */
     val edge =
         Brush.linearGradient(
-            0f to Color.White.copy(alpha = if (dark) 0.6f else 0.95f),
+            0f to Color.White.copy(alpha = if (dark) 0.35f else 0.95f),
             0.35f to Color.White.copy(alpha = if (dark) 0.14f else 0.3f),
             0.65f to Color.White.copy(alpha = if (dark) 0.1f else 0.25f),
-            1f to Color.White.copy(alpha = if (dark) 0.5f else 0.85f),
+            1f to Color.White.copy(alpha = if (dark) 0.28f else 0.85f),
         )
 }
 
