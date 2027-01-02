@@ -1530,6 +1530,7 @@ fun MobileApp(
                                     currentSongId = playerState.currentSong?.id,
                                     isPlaying = playerState.isPlaying,
                                     onAlbumPlay = ::playAlbum,
+                                    titleActions = accountActions,
                                     contentPadding = PaddingValues(bottom = playerContentPadding),
                                     modifier = Modifier.fillMaxSize().padding(routePadding),
                                 )

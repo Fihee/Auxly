@@ -236,6 +236,7 @@
 
     <!-- Sort menu -->
     <!-- Translators: Label for sort by create date in the Home and browse screens and Library. -->
+    <string name="library_recently_added">Recently added</string>
     <string name="sort_by_create_date">Date added</string>
     <!-- Translators: Label for sort by name in the Library and Home and browse screens. -->
     <string name="sort_by_name">Name</string>

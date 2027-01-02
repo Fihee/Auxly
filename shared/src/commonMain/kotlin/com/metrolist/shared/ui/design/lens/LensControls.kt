@@ -67,6 +67,7 @@ fun LensTitle(
 fun LensSectionHeading(
     text: String,
     modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     Text(
         text = text,
@@ -76,6 +77,8 @@ fun LensSectionHeading(
         lineHeight = 28.sp,
         letterSpacing = (-0.2).sp,
         fontWeight = FontWeight.Bold,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -120,25 +123,31 @@ fun LensActionButton(
     contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    iconModifier: Modifier = Modifier,
+    selected: Boolean = false,
 ) {
     Surface(
         onClick = onClick,
         modifier = modifier.minimumInteractiveComponentSize().size(36.dp),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.primary,
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription, Modifier.size(20.dp))
+            Icon(icon, contentDescription, iconModifier.size(20.dp))
         }
     }
 }
 
-private fun Modifier.trimTouchArea(inset: Dp): Modifier =
+/** Lets the touch area of the first and last button reach past the layout, so what is drawn lines up with the page edge. */
+internal fun Modifier.trimTouchArea(
+    start: Dp,
+    end: Dp,
+): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
-        val trim = inset.roundToPx()
-        layout((placeable.width - trim * 2).coerceAtLeast(0), placeable.height) { placeable.placeRelative(-trim, 0) }
+        val startPx = start.roundToPx()
+        layout((placeable.width - startPx - end.roundToPx()).coerceAtLeast(0), placeable.height) { placeable.placeRelative(-startPx, 0) }
     }
 
 /** What the floating buttons over Home do in the other look. They lead the row of moods here, so nothing covers the covers. */
@@ -149,7 +158,7 @@ fun LensHomeActions(
 ) {
     Row(
         // The buttons are drawn smaller than their touch area; line them up with the page edge and the chips.
-        modifier = Modifier.trimTouchArea(6.dp),
+        modifier = Modifier.trimTouchArea(6.dp, 6.dp),
         horizontalArrangement = Arrangement.spacedBy((-4).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
