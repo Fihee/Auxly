@@ -9,7 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.metrolist.shared.ui.design.lens.LensTvSolidColors
+import com.metrolist.shared.ui.design.lens.lensTvGlass
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import androidx.compose.material3.AlertDialog as MaterialAlertDialog
 import androidx.compose.material3.BasicAlertDialog as MaterialBasicAlertDialog
@@ -29,7 +33,7 @@ fun BasicAlertDialog(
         modifier.popupMotion(),
         properties,
     ) {
-        CompositionLocalProvider(*appearanceLocals, content = content)
+        CompositionLocalProvider(*appearanceLocals) { LensTvSolidColors(content) }
     }
 }
 
@@ -61,20 +65,21 @@ fun AlertDialog(
             }
         }
     }
+    val glass = usesLensTvLook()
     MaterialAlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = action(confirmButton),
-        modifier = modifier.popupMotion(),
+        modifier = modifier.popupMotion().then(if (glass) Modifier.lensTvGlass(shape) else Modifier),
         dismissButton = dismissButton?.let(action),
         icon = icon?.let(scaled),
         title = title?.let(scaled),
         text = text?.let(scaled),
         shape = shape,
-        containerColor = containerColor,
+        containerColor = if (glass) Color.Transparent else containerColor,
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,
-        tonalElevation = tonalElevation,
+        tonalElevation = if (glass) 0.dp else tonalElevation,
         properties = properties,
     )
 }

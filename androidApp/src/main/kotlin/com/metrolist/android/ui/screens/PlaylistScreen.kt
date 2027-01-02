@@ -164,6 +164,7 @@ import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.withoutAiLabeled
+import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.mixingMenuActions
 import com.metrolist.shared.ui.mixing.TransitionEditorTarget
@@ -769,6 +770,7 @@ fun PlaylistScreen(
                 selectionBar()
             } else {
                 TopAppBar(
+                    modifier = Modifier.lensTvBackdrop(enabled = isTopBarCollapsed),
                     title = {
                         if (isTopBarCollapsed) {
                             Text(

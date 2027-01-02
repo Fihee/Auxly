@@ -210,7 +210,7 @@ internal fun HomeSectionActions(
         ) {
             Button(
                 onClick = onPlayAll,
-                modifier = Modifier.weight(1f).tvFocusHighlight(),
+                modifier = Modifier.weight(1f).tvFocusHighlight(ButtonDefaults.shape, solid = false),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Icon(MetrolistIcons.Default.PlayArrow, contentDescription = null)
@@ -219,7 +219,7 @@ internal fun HomeSectionActions(
             }
             FilledTonalButton(
                 onClick = onShuffle,
-                modifier = Modifier.weight(1f).tvFocusHighlight(),
+                modifier = Modifier.weight(1f).tvFocusHighlight(ButtonDefaults.shape),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Icon(MetrolistIcons.Rounded.Shuffle, contentDescription = null)

@@ -151,6 +151,7 @@ import com.metrolist.shared.generated.resources.updates_size
 import com.metrolist.shared.generated.resources.updates_status_current
 import com.metrolist.shared.generated.resources.updates_title
 import com.metrolist.shared.generated.resources.updates_version
+import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.LocalSettingsPageHasTopBar
 import com.metrolist.shared.ui.settings.settingsPageSubtitle
@@ -580,6 +581,7 @@ fun UpdateDetailsScreen(
         topBar = {
             if (!LocalSettingsPageHasTopBar.current) {
                 TopAppBar(
+                    modifier = Modifier.lensTvBackdrop(),
                     title = {},
                     navigationIcon = {
                         IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
@@ -598,6 +600,7 @@ fun UpdateDetailsScreen(
                 Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
+                    .lensTvBackdrop()
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp + miniPlayerInset)
                     .heightIn(min = 56.dp)
             when {
@@ -633,7 +636,7 @@ fun UpdateDetailsScreen(
                 }
 
                 current is AppUpdateState.Error -> {
-                    Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.background(MaterialTheme.colorScheme.surface).lensTvBackdrop()) {
                         if (release != null && current.failure == UpdateFailure.DIGEST) {
                             OutlinedButton(
                                 onClick = {

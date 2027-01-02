@@ -24,6 +24,7 @@ import com.metrolist.shared.generated.resources.deselect_all
 import com.metrolist.shared.generated.resources.menu
 import com.metrolist.shared.generated.resources.n_selected
 import com.metrolist.shared.generated.resources.select_all
+import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -50,7 +51,7 @@ fun SelectionTopBar(
     val selectAllChecked = allSelected && count > 0
     val selectAllLabel = stringResource(if (selectAllChecked) Res.string.deselect_all else Res.string.select_all)
     TopAppBar(
-        modifier = modifier,
+        modifier = modifier.lensTvBackdrop(),
         title = {
             Text(
                 text = selectedLabel,

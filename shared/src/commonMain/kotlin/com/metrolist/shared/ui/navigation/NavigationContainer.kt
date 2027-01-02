@@ -136,7 +136,7 @@ fun NavigationDestination(
         Box(
             Modifier
                 .fillMaxSize()
-                .then(if (animating) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
+                .then(if (animating) Modifier.background(MaterialTheme.colorScheme.surface).lensTvBackdrop() else Modifier)
                 .blockInput(!(input?.acceptsInput(settled) ?: settled)),
         ) { content() }
     }

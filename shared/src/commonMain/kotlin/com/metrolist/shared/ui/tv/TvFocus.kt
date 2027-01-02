@@ -53,6 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.design.lens.LensTvFocus
+import com.metrolist.shared.ui.design.lens.lensTvFocus
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.theme.contrastRatio
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -63,6 +66,9 @@ import kotlin.time.Duration.Companion.seconds
  *
  * On TV, Material controls and clickables already draw a focus ring through their indication, so only focus targets
  * without one, or whose ring needs another shape, set [outlined].
+ *
+ * The Lens look turns the focused control into solid glass with dark icons. Controls that show a picture or are solid
+ * without the focus keep their colors with [solid] set to false.
  */
 @Composable
 fun Modifier.tvFocusHighlight(
@@ -72,6 +78,7 @@ fun Modifier.tvFocusHighlight(
     borderWidth: Dp = 3.dp,
     color: Color = MaterialTheme.colorScheme.primary,
     outlined: Boolean = false,
+    solid: Boolean = true,
 ): Modifier {
     if (!LocalIsTv.current) return focusOutline(shape, color, borderWidth)
 
@@ -87,8 +94,13 @@ fun Modifier.tvFocusHighlight(
                 scope.launch { bringIntoViewRequester.bringIntoView() }
             }
         }.zIndex(if (isFocused) 1f else 0f)
-        .scale(if (isFocused) scale else 1f)
-        .then(if (outlined) Modifier.focusOutline(shape, color, borderWidth).clip(shape) else Modifier)
+        .then(
+            when {
+                !usesLensTvLook() -> Modifier.scale(if (isFocused) scale else 1f)
+                outlined -> Modifier
+                else -> Modifier.lensTvFocus(shape, MaterialTheme.colorScheme.onSurface, if (solid) LensTvFocus.SOLID else LensTvFocus.HALO)
+            },
+        ).then(if (outlined) Modifier.focusOutline(shape, color, borderWidth).clip(shape) else Modifier)
 }
 
 /** Scrolls a carousel item that takes focus while masked at the edge, so it and its focus ring show in full. */
@@ -237,7 +249,9 @@ fun Modifier.tvLinkHighlight(
 @Composable
 fun tvLinkContentColor(highlight: Color): Color {
     val colors = MaterialTheme.colorScheme
-    return if (contrastRatio(highlight, colors.surface) > contrastRatio(highlight, colors.onSurface)) colors.surface else colors.onSurface
+    // Television pages are see-through in the Lens look.
+    val surface = colors.surface.copy(alpha = 1f)
+    return if (contrastRatio(highlight, surface) > contrastRatio(highlight, colors.onSurface)) surface else colors.onSurface
 }
 
 /** Makes text selectable, except on TV, where selecting needs a pointer and the container is an invisible remote stop. */

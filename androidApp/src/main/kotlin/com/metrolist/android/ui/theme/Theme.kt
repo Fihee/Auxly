@@ -33,6 +33,8 @@ import com.metrolist.android.utils.isAndroidTv
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.FocusOutlineProvider
+import com.metrolist.shared.ui.design.lens.LensTvAmbience
+import com.metrolist.shared.ui.design.lens.LocalLensTvAmbience
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
 import com.metrolist.shared.ui.theme.AppMotionProvider
 import com.metrolist.shared.ui.theme.DefaultThemeColor
@@ -42,7 +44,6 @@ import com.metrolist.shared.ui.theme.ThemeColorExtractor
 import com.metrolist.shared.ui.theme.animateColorScheme
 import com.metrolist.shared.ui.theme.appLook
 import com.metrolist.shared.ui.theme.orIfIllegible
-import com.metrolist.shared.ui.theme.pureBlack
 import com.metrolist.shared.ui.theme.rememberAppMotionScheme
 import com.metrolist.shared.ui.theme.rememberDynamicColorScheme
 import com.metrolist.shared.ui.theme.shouldUseSystemDynamicColors
@@ -77,16 +78,12 @@ fun MetrolistTheme(
             Settings.shared.lensThemeColors,
             Settings.shared.usesHighContrast,
         ) {
-            when {
-                !isTv -> baseColorScheme.appLook(darkTheme, pureBlack)
-                darkTheme && pureBlack -> baseColorScheme.pureBlack()
-                else -> baseColorScheme
-            }
+            baseColorScheme.appLook(darkTheme, pureBlack, isTv)
         }
 
     val motionScheme = rememberAppMotionScheme()
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
-    val background = colorScheme.surface.toArgb()
+    val background = colorScheme.surface.copy(alpha = 1f).toArgb()
     DisposableEffect(context, background) {
         context.findActivity()?.window?.setBackgroundDrawable(background.toDrawable())
         onDispose { }
@@ -99,7 +96,11 @@ fun MetrolistTheme(
             shapes = MetrolistShapes,
             motionScheme = motionScheme,
         ) {
-            CompositionLocalProvider(LocalIsTv provides isTv) {
+            val ambience = remember { LensTvAmbience() }
+            CompositionLocalProvider(
+                LocalIsTv provides isTv,
+                LocalLensTvAmbience provides ambience.takeIf { isTv && Settings.shared.usesLensLook },
+            ) {
                 AppMotionProvider {
                     MetrolistHapticsProvider {
                         FocusOutlineProvider(enabled = isTv, content = content)

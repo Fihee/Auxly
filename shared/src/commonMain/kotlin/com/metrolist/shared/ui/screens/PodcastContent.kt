@@ -118,6 +118,7 @@ import com.metrolist.shared.ui.components.episodeProgressFraction
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.loadingShimmer
+import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorDropdownMenu
 import com.metrolist.shared.ui.menu.contextMenuAnchor
@@ -216,6 +217,7 @@ fun PodcastContent(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
+                modifier = Modifier.lensTvBackdrop(),
                 title = {
                     Text(
                         page?.podcast?.title ?: stringResource(Res.string.podcast),

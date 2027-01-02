@@ -114,6 +114,7 @@ import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.ui.components.ExpandableText
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.loadingShimmer
+import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.statistics.StatisticsFormatter
@@ -546,6 +547,7 @@ fun AboutArtistContent(
             Scaffold(
                 topBar = {
                     TopAppBar(
+                        modifier = Modifier.lensTvBackdrop(),
                         title = { Text(artistName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         navigationIcon = {
                             IconButton(onClick = onBackClick, shapes = IconButtonDefaults.shapes()) {

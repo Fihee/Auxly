@@ -136,7 +136,7 @@ private fun LensBrowseTile(
     Box(
         modifier
             .height(104.dp)
-            .then(if (LocalIsTv.current) Modifier.tvFocusHighlight(TileShape) else Modifier)
+            .then(if (LocalIsTv.current) Modifier.tvFocusHighlight(TileShape, solid = false) else Modifier)
             .graphicsLayer {
                 shape = TileShape
                 clip = true

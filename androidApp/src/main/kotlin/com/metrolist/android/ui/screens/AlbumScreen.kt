@@ -92,6 +92,7 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.screens.AlbumContent
@@ -271,6 +272,7 @@ fun AlbumScreen(
                 selectionBar()
             } else {
                 TopAppBar(
+                    modifier = Modifier.lensTvBackdrop(enabled = isTopBarCollapsed),
                     title = {
                         Text(
                             text = (albumInfo ?: preview)?.title.orEmpty(),

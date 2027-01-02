@@ -156,19 +156,20 @@ internal fun HeaderPlaybackButtons(
                         } else {
                             ButtonGroupDefaults.connectedTrailingButtonShapes()
                         }.withStaticCorners()
+                    val tonal = tonalShuffle && index == if (playFirst) 1 else 0
                     val buttonModifier =
                         Modifier
                             .weight(1f)
                             .animateWidth(interactionSource, 12.dp)
                             .height(buttonHeight)
-                            .tvFocusHighlight(shapes.shape)
+                            .tvFocusHighlight(shapes.shape, solid = tonal)
                     val buttonShapes = ButtonDefaults.shapes(shape = shapes.shape, pressedShape = shapes.pressedShape)
                     val content: @Composable RowScope.() -> Unit = {
                         Icon(icons[index], null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
-                    if (tonalShuffle && index == if (playFirst) 1 else 0) {
+                    if (tonal) {
                         FilledTonalButton(
                             onClick = callbacks[index],
                             enabled = enabled,

@@ -40,6 +40,10 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.design.lens.LensTvFocus
+import com.metrolist.shared.ui.design.lens.LensTvIndication
+import com.metrolist.shared.ui.design.lens.lensTvFocus
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.theme.contrastRatio
 import kotlinx.coroutines.launch
 
@@ -53,6 +57,8 @@ private val FocusRingRippleTheme =
         ),
     )
 
+private val FocusGlassRippleTheme = RippleThemeConfiguration(RippleThemeConfiguration.Focus.Opacity)
+
 @Composable
 fun FocusOutlineProvider(
     enabled: Boolean,
@@ -64,9 +70,13 @@ fun FocusOutlineProvider(
     // Retain focus interactions while artwork theme colors animate.
     val color = rememberUpdatedState(colors.primary)
     val contrastColor = rememberUpdatedState(colors.onPrimary)
+    val glass = enabled && usesLensTvLook()
+    val ink = rememberUpdatedState(colors.onSurface)
     val indication =
-        remember(enabled, fallback, inputModeManager) {
-            if (enabled) {
+        remember(enabled, glass, fallback, inputModeManager) {
+            if (glass) {
+                LensTvIndication(ink)
+            } else if (enabled) {
                 FocusOutlineIndication(color, contrastColor, inputModeManager)
             } else {
                 fallback
@@ -77,9 +87,16 @@ fun FocusOutlineProvider(
     val rippleConfiguration = LocalRippleConfiguration.current
     CompositionLocalProvider(
         LocalIndication provides indication,
-        LocalRippleThemeConfiguration provides if (enabled) FocusRingRippleTheme else rippleTheme,
+        LocalRippleThemeConfiguration provides
+            when {
+                glass -> FocusGlassRippleTheme
+                enabled -> FocusRingRippleTheme
+                else -> rippleTheme
+            },
         LocalRippleConfiguration provides
-            if (enabled) {
+            if (glass) {
+                RippleConfiguration(focus = RippleConfiguration.Focus.Opacity)
+            } else if (enabled) {
                 RippleConfiguration(
                     focus =
                         RippleConfiguration.Focus.InsetRing(
@@ -102,6 +119,7 @@ fun Modifier.focusOutline(
     focused: Boolean? = null,
 ): Modifier {
     val colors = MaterialTheme.colorScheme
+    if (usesLensTvLook()) return lensTvFocus(shape, colors.onSurface, LensTvFocus.PLATE, focused)
     val contrastColor =
         when (color) {
             colors.primary -> {
@@ -124,9 +142,14 @@ fun Modifier.focusOutline(
     return then(FocusOutlineElement(shape, color, contrastColor, borderWidth, focused, inputModeManager))
 }
 
-/** Outlines a Material control, except on TV, where its indication already draws a ring. */
+/** Outlines a Material control, except on TV, where its indication already draws a ring, or the control turns into solid glass. */
 @Composable
-fun Modifier.materialFocusOutline(shape: Shape): Modifier = if (LocalIsTv.current) this else focusOutline(shape)
+fun Modifier.materialFocusOutline(shape: Shape): Modifier =
+    when {
+        usesLensTvLook() -> lensTvFocus(shape, MaterialTheme.colorScheme.onSurface, LensTvFocus.SOLID)
+        LocalIsTv.current -> this
+        else -> focusOutline(shape)
+    }
 
 private data class FocusOutlineElement(
     val shape: Shape,

@@ -142,7 +142,7 @@ fun ExpressiveFilterChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val lens = usesLensLook() || usesLensTvLook()
+    val lens = usesLensLook()
     val labelLineHeight = MaterialTheme.typography.labelLarge.lineHeight
     val chipHeight =
         with(LocalDensity.current) {
@@ -162,13 +162,20 @@ fun ExpressiveFilterChip(
                 containerColor = if (lens) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 checkedContainerColor = if (lens) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primaryContainer,
-                checkedContentColor = if (lens) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimaryContainer,
+                checkedContentColor =
+                    if (lens) {
+                        MaterialTheme.colorScheme.surface.copy(
+                            alpha = 1f,
+                        )
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    },
             ),
         contentPadding = if (lens) PaddingValues(horizontal = 16.dp, vertical = 8.dp) else ButtonDefaults.ExtraSmallContentPadding,
         modifier =
             modifier
                 .heightIn(min = chipHeight)
-                .tvFocusHighlight(ToggleButtonDefaults.shape)
+                .tvFocusHighlight(if (lens) CircleShape else ToggleButtonDefaults.shape, solid = !selected)
                 .semantics { this.selected = selected },
     ) {
         label()

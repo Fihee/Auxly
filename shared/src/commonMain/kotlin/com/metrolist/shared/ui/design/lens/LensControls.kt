@@ -33,7 +33,9 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.recognize_music
 import com.metrolist.shared.generated.resources.shuffle
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
 /** What sits beside the title of every Lens tab: the account button. Null outside Lens. */
@@ -78,6 +80,10 @@ fun LensSectionHeading(
     )
 }
 
+@Composable
+private fun Modifier.tvControlFocus(solid: Boolean = true): Modifier =
+    if (LocalIsTv.current) tvFocusHighlight(CircleShape, solid = solid) else this
+
 /** A quiet round action in the accent color. */
 @Composable
 fun LensActionButton(
@@ -90,7 +96,7 @@ fun LensActionButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.minimumInteractiveComponentSize().size(36.dp),
+        modifier = modifier.minimumInteractiveComponentSize().size(36.dp).tvControlFocus(solid = !selected),
         shape = CircleShape,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
@@ -114,7 +120,7 @@ fun LensPillButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(LensPillHeight),
+        modifier = modifier.height(LensPillHeight).tvControlFocus(),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.primary,

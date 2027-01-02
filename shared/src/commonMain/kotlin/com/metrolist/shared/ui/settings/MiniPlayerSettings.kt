@@ -71,6 +71,7 @@ import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.utils.ContentBlurAvailability
 import com.metrolist.shared.ui.utils.LocalContentBackdrop
 import com.metrolist.shared.ui.utils.contentBackdropSource
@@ -269,11 +270,11 @@ private fun MiniPlayerPreviewPane(
     Surface(
         modifier.clearAndSetSemantics { contentDescription = description }.inert(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.opaqueSurface,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val screenWidth = maxWidth + PreviewPageMargin * 2
-            PreviewPage(Modifier.fillMaxSize().contentBackdropSource(backdrop).background(MaterialTheme.colorScheme.surface))
+            PreviewPage(Modifier.fillMaxSize().contentBackdropSource(backdrop).background(MaterialTheme.colorScheme.opaqueSurface))
             CompositionLocalProvider(LocalContentBackdrop provides backdrop) {
                 Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
                     // At the width it has outside the preview, the player fits the same buttons and title.

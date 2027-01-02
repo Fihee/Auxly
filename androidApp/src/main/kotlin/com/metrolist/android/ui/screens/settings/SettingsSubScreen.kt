@@ -68,6 +68,7 @@ import com.metrolist.shared.generated.resources.beta_tag
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.singleLineMarquee
+import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.LocalSettingsPageHasTopBar
 import com.metrolist.shared.ui.settings.rememberSettingsPageScrollBehavior
@@ -99,6 +100,7 @@ fun SettingsSubScreen(
                 Row(content = actions)
             } else if (compactTopBar) {
                 TopAppBar(
+                    modifier = Modifier.lensTvBackdrop(),
                     title = {
                         Text(
                             text = title,

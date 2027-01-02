@@ -196,6 +196,7 @@ import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.theme.morphSafe
+import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.tv.tvCarouselItem
 import com.metrolist.shared.ui.tv.tvRevealWhole
 import com.metrolist.shared.ui.tv.tvRowActions
@@ -468,7 +469,7 @@ private fun ArtistScreenContent(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.opaqueSurface)
                 .onGloballyPositioned { containerTop.floatValue = it.positionInWindow().y },
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -489,7 +490,7 @@ private fun ArtistScreenContent(
         val titleTop = remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
         val titleRestTop = remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
         val appBarBottom = remember { mutableFloatStateOf(0f) }
-        val surface = MaterialTheme.colorScheme.surface
+        val surface = MaterialTheme.colorScheme.opaqueSurface
         val headerTop = contentPadding.calculateTopPadding()
         val density = LocalDensity.current
         val headerHeightPx = with(density) { headerImageHeight.toPx() }.coerceAtLeast(1f)
@@ -745,7 +746,7 @@ private fun ArtistTopAppBarOverlay(
     }
     LaunchedEffect(showAppBar) { onAppBarVisibleChange(showAppBar) }
     val progress by animateFloatAsState(if (showAppBar) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
-    val surface = MaterialTheme.colorScheme.surface
+    val surface = MaterialTheme.colorScheme.opaqueSurface
     val iconColor = lerp(Color.White, MaterialTheme.colorScheme.onSurface, progress)
     // The list starts behind this bar, so D-pad focus search never treats it as below.
     val buttonModifier =
@@ -1449,7 +1450,7 @@ private fun ArtistHeaderImage(
             isWide -> BiasAlignment(0f, -0.35f)
             else -> BiasAlignment(0f, -0.65f)
         }
-    val surface = MaterialTheme.colorScheme.surface
+    val surface = MaterialTheme.colorScheme.opaqueSurface
     // The square photo covers the whole header, so once it has faded in the blur below it is never seen.
     var photoLoaded by remember(currentUrl) { mutableStateOf(false) }
     val backdropCovered by produceState(false, square, photoLoaded) {

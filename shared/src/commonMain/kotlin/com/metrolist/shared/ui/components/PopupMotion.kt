@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.metrolist.shared.ui.design.lens.LensTvSolidColors
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.NavigationPopupOrigin
 import com.metrolist.shared.ui.navigation.blockInput
@@ -182,7 +183,7 @@ fun Dialog(
     val appearanceLocals = currentAppearanceLocals()
     PlatformDialog(onDismissRequest, properties) {
         CompositionLocalProvider(*appearanceLocals) {
-            Box(Modifier.popupMotion()) { content() }
+            Box(Modifier.popupMotion()) { LensTvSolidColors(content) }
         }
     }
 }
@@ -216,7 +217,7 @@ internal fun Popup(
         CompositionLocalProvider(*appearanceLocals) {
             Box(
                 Modifier.popupWindowBounds(windowSize, onDismissRequest, properties.dismissOnClickOutside, popupPositionProvider),
-            ) { content() }
+            ) { LensTvSolidColors(content) }
         }
     }
 }

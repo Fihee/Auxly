@@ -11,12 +11,12 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 
-/** Whether shared screens use the Lens look. Television has its own Lens screens. */
+/** Whether shared screens use the Lens look. Where television differs, ask [usesLensTvLook] first. */
 @Composable
 @ReadOnlyComposable
-fun usesLensLook(): Boolean = Settings.shared.usesLensLook && !LocalIsTv.current
+fun usesLensLook(): Boolean = Settings.shared.usesLensLook
 
-/** Whether the television screens use the Lens look. */
+/** Whether the Lens look is drawn for a television: clear glass over the colors of a cover. */
 @Composable
 @ReadOnlyComposable
 fun usesLensTvLook(): Boolean = Settings.shared.usesLensLook && LocalIsTv.current

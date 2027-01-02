@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -110,7 +111,7 @@ fun LensTvMenuButton(
     )
     val tint by animateColorAsState(
         when {
-            focused -> scheme.surface
+            focused -> scheme.surface.copy(alpha = 1f)
             selected -> scheme.onSurface
             else -> scheme.onSurface.copy(alpha = 0.72f)
         },
@@ -127,6 +128,7 @@ fun LensTvMenuButton(
                         scaleX = scale
                         scaleY = scale
                     }.background(fill, CircleShape)
+                    .drawBehind { if (selected && !focused) drawGlassRim(CircleShape, scheme.onSurface, 0.8f) }
                     .clickable(interactionSource = null, indication = null, role = role, onClick = onClick)
                     .semantics {
                         contentDescription = label
@@ -147,7 +149,7 @@ fun LensTvMenuButton(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
-                    color = scheme.surface,
+                    color = scheme.surface.copy(alpha = 1f),
                     maxLines = 1,
                     modifier = Modifier.background(scheme.onSurface, CircleShape).padding(horizontal = 14.dp, vertical = 7.dp),
                 )

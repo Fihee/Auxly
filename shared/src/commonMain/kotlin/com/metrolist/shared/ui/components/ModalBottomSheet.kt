@@ -56,6 +56,8 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.bottom_sheet_pane_title
 import com.metrolist.shared.generated.resources.dismiss
 import com.metrolist.shared.generated.resources.expand
+import com.metrolist.shared.ui.design.lens.lensTvGlass
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.ComponentShapes
@@ -142,6 +144,7 @@ fun ModalBottomSheet(
             }
         }
     val appearanceLocals = currentAppearanceLocals()
+    val glass = usesLensTvLook()
     val dismissLabel = stringResource(Res.string.dismiss)
     val sheetLabel = stringResource(Res.string.bottom_sheet_pane_title)
     val expandLabel = stringResource(Res.string.expand)
@@ -216,9 +219,9 @@ fun ModalBottomSheet(
                                             scope.launch { sheetState.show() }
                                             true
                                         }
-                                    },
+                                    }.then(if (glass) Modifier.lensTvGlass(shape) else Modifier),
                             shape = shape,
-                            color = containerColor,
+                            color = if (glass) Color.Transparent else containerColor,
                             contentColor = contentColor,
                             tonalElevation = tonalElevation,
                         ) {

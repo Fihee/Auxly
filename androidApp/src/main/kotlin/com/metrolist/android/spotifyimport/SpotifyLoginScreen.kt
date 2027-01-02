@@ -59,6 +59,7 @@ import com.metrolist.shared.playlistimport.awaitProviderCredentials
 import com.metrolist.shared.spotifyimport.spotifySessionCookie
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.utils.BlockScreenshots
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -206,7 +207,7 @@ fun SpotifyLoginScreen(
                 }
 
                 (authenticationError ?: pageError)?.let { error ->
-                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.opaqueSurface) {
                         Column(
                             modifier = Modifier.padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,

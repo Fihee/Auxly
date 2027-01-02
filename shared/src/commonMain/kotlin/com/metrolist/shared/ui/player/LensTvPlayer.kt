@@ -128,6 +128,7 @@ import com.metrolist.shared.ui.components.CrossfadeArtwork
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.lyrics.LyricsOffsetEditor
 import com.metrolist.shared.ui.components.repeatContentDescription
+import com.metrolist.shared.ui.design.lens.drawGlassRim
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
@@ -837,8 +838,8 @@ private fun LensTvButton(
     val container by animateColorAsState(
         when {
             focused -> color
-            selected == true -> color.copy(alpha = 0.28f)
-            else -> color.copy(alpha = 0f)
+            selected == true -> color.copy(alpha = 0.38f)
+            else -> color.copy(alpha = 0.13f)
         },
         MaterialTheme.motionScheme.fastEffectsSpec(),
     )
@@ -858,8 +859,10 @@ private fun LensTvButton(
                     scaleX = scale
                     scaleY = scale
                 }.clip(CircleShape)
-                .drawBehind { drawRect(container) }
-                .combinedClickable(
+                .drawBehind {
+                    drawRect(container)
+                    if (!focused) drawGlassRim(CircleShape, color, if (selected == true) 1f else 0.7f)
+                }.combinedClickable(
                     interactionSource = null,
                     indication = null,
                     role = Role.Button,

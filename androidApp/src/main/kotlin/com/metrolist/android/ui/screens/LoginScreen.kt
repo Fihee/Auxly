@@ -97,8 +97,10 @@ import com.metrolist.shared.ui.components.AccountPickerList
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.sanitizeDataSyncId
+import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.utils.BlockScreenshots
 import com.metrolist.shared.utils.Logger
@@ -521,6 +523,7 @@ fun LoginScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                modifier = Modifier.lensTvBackdrop(),
                 title = {
                     Text(
                         stringResource(if (isSwitchingChannel) Res.string.switch_youtube_channel else Res.string.sign_in_to_youtube_music),
@@ -852,7 +855,7 @@ fun LoginScreen(
 /** Hides the page while it must not be used, and keeps text on top of it readable. */
 @Composable
 private fun LoginCover(content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.opaqueSurface) {
         Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

@@ -66,6 +66,7 @@ import com.metrolist.shared.ui.settings.SettingsHostChoice
 import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.settings.SettingsPlatform
 import com.metrolist.shared.ui.settings.SharedSettingsHost
+import com.metrolist.shared.ui.theme.opaqueSurface
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -348,7 +349,7 @@ internal fun OnboardingScreen(
     val content = pageContent(safePageIndex)
     val previousContent = if (safePageIndex > 0) pageContent(safePageIndex - 1) else null
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.opaqueSurface) {
         OnboardingContent(
             content = content,
             previousContent = previousContent,

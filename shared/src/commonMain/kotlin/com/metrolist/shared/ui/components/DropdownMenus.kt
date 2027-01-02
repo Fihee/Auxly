@@ -17,7 +17,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
+import com.metrolist.shared.ui.design.lens.LensTvSolidColors
+import com.metrolist.shared.ui.design.lens.lensTvGlass
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
 import androidx.compose.material3.DropdownMenuPopup as MaterialDropdownMenuPopup
@@ -38,17 +42,18 @@ fun DropdownMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val appearanceLocals = currentAppearanceLocals()
+    val glass = usesLensTvLook()
     MaterialDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = if (glass) Modifier.lensTvGlass(shape).then(modifier) else modifier,
         offset = offset,
         scrollState = scrollState,
         properties = properties,
         shape = shape,
-        containerColor = containerColor,
-        tonalElevation = tonalElevation,
-        shadowElevation = shadowElevation,
+        containerColor = if (glass) Color.Transparent else containerColor,
+        tonalElevation = if (glass) 0.dp else tonalElevation,
+        shadowElevation = if (glass) 0.dp else shadowElevation,
         border = border,
     ) {
         CompositionLocalProvider(*appearanceLocals) { content() }
@@ -73,6 +78,6 @@ fun DropdownMenuPopup(
         popupPositionProvider = popupPositionProvider,
         properties = properties,
     ) {
-        CompositionLocalProvider(*appearanceLocals) { content() }
+        CompositionLocalProvider(*appearanceLocals) { LensTvSolidColors { content() } }
     }
 }

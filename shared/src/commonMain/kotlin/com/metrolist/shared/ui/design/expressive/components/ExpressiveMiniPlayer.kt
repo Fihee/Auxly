@@ -87,6 +87,8 @@ import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.design.lens.lensGlassBorder
 import com.metrolist.shared.ui.design.lens.lensGlassColor
+import com.metrolist.shared.ui.design.lens.lensTvGlass
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
@@ -140,8 +142,17 @@ fun ExpressiveMiniPlayer(
     val scheme = MaterialTheme.colorScheme
     val lens = settings.miniPlayerType == MiniPlayerType.LENS
     val type = if (lens) MiniPlayerType.LENS else MiniPlayerType.EXPRESSIVE
+    val glass = lens && usesLensTvLook()
     val background = settings.displayedMiniPlayerBackground(type).forArtwork(song.previewThumbnailUrl)
-    val containerColor = miniPlayerContainerColor(background, if (lens) lensGlassColor() else scheme.primaryContainer)
+    val containerColor =
+        miniPlayerContainerColor(
+            background,
+            when {
+                glass -> Color.Transparent
+                lens -> lensGlassColor()
+                else -> scheme.primaryContainer
+            },
+        )
     val onContainer =
         when {
             background.isDark -> Color.White
@@ -224,13 +235,20 @@ fun ExpressiveMiniPlayer(
                     } else {
                         Modifier
                     },
-                ),
+                ).then(if (glass) Modifier.lensTvGlass(CircleShape) else Modifier),
         onClick = onExpand,
         cornerRadius = playerHeight / 2,
         expressive = !lens,
         color = containerColor,
-        elevation = if (lens) 8.dp else 3.dp,
-        border = if (lens) lensGlassBorder() else null,
+        elevation =
+            if (glass) {
+                0.dp
+            } else if (lens) {
+                8.dp
+            } else {
+                3.dp
+            },
+        border = if (lens && !glass) lensGlassBorder() else null,
     ) {
         Box(Modifier.fillMaxWidth().height(playerHeight)) {
             MiniPlayerBackgroundImage(

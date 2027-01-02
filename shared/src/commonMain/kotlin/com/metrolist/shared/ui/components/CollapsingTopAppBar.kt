@@ -38,6 +38,7 @@ import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import kotlin.math.roundToInt
 
@@ -74,7 +75,7 @@ fun CollapsingTopAppBar(
             Modifier
         }
 
-    Box(modifier.then(dragModifier).semantics { isTraversalGroup = true }) {
+    Box(modifier.lensTvBackdrop().then(dragModifier).semantics { isTraversalGroup = true }) {
         // Keep Material's sizing, drag/fling handling and background, with one title above it.
         LargeFlexibleTopAppBar(
             title = {},

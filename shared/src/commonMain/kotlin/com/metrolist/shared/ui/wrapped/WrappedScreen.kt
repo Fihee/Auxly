@@ -191,6 +191,7 @@ import com.metrolist.shared.ui.statistics.StatisticsShareDialog
 import com.metrolist.shared.ui.statistics.epochRange
 import com.metrolist.shared.ui.statistics.rememberStatisticsFormatter
 import com.metrolist.shared.ui.statistics.statisticsDateRangeLabel
+import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.theme.rememberAppMotionScheme
 import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -767,7 +768,7 @@ private fun WrappedReport(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    WrappedSoundtrackButton(soundtrack, foreground, MaterialTheme.colorScheme.surface)
+                    WrappedSoundtrackButton(soundtrack, foreground, MaterialTheme.colorScheme.opaqueSurface)
                     FilledTonalButton(onClick = { sharing = true }, shapes = ButtonDefaults.shapes()) {
                         Icon(MetrolistIcons.Outlined.Share, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))

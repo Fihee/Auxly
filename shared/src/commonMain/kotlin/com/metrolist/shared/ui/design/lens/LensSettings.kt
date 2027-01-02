@@ -65,7 +65,10 @@ internal fun LensChoicePills(
             val selected = index == selectedIndex
             val colors = MaterialTheme.colorScheme
             val container by animateColorAsState(if (selected) colors.onSurface else colors.surfaceContainerHigh, label = "choicePill")
-            val content by animateColorAsState(if (selected) colors.surface else colors.onSurface, label = "choicePillText")
+            val content by animateColorAsState(
+                if (selected) colors.surface.copy(alpha = 1f) else colors.onSurface,
+                label = "choicePillText",
+            )
             LensChoicePill(label, container, content, selected, enabled) { onSelect(index) }
         }
     }

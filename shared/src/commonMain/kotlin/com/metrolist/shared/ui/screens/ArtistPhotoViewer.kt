@@ -136,6 +136,7 @@ import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.expressiveNavigationElement
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 import com.metrolist.shared.ui.statistics.StatisticsFormatter
+import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.utils.LocalMouseScrollFactors
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.Logger
@@ -252,7 +253,7 @@ internal fun ArtistAboutPhoto(
     modifier: Modifier = Modifier,
     alignment: Alignment = Alignment.Center,
 ) {
-    val surface = MaterialTheme.colorScheme.surface
+    val surface = MaterialTheme.colorScheme.opaqueSurface
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
         BlurredArtworkBackground(
             url = url,

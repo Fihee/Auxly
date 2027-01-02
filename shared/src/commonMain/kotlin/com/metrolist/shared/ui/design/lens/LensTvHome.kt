@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
@@ -215,7 +216,7 @@ private fun LensTvCover(
                     val scale = 1f + (FOCUSED_SCALE - 1f) * growth
                     scaleX = scale
                     scaleY = scale
-                }.then(if (focused) Modifier.border(3.dp, scheme.onSurface, shape) else Modifier)
+                }.shadow(if (focused) 18.dp else 0.dp, shape, clip = false)
                 .clip(shape)
                 .background(scheme.surfaceContainerHigh),
         ) {

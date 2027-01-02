@@ -432,7 +432,7 @@ fun BrowseContent(
                                                 isPlaying = playback.isPlaying,
                                                 enabled = enabled,
                                                 clickableMetadata = !sectionPage,
-                                                modifier = if (sectionPage) Modifier.tvFocusHighlight() else Modifier,
+                                                modifier = if (sectionPage && !lensTv) Modifier.tvFocusHighlight() else Modifier,
                                             )
                                         }
                                         if (item is SongItem && enabled) songContainer(item, row) else row()
@@ -449,7 +449,7 @@ fun BrowseContent(
                                             clickableMetadata = !sectionPage,
                                             modifier =
                                                 Modifier.fillMaxWidth().then(
-                                                    if (sectionPage) Modifier.tvFocusHighlight() else Modifier,
+                                                    if (sectionPage && !lensTv) Modifier.tvFocusHighlight() else Modifier,
                                                 ),
                                             fillWidth = true,
                                             artworkAspectRatio = if (isVideo) 16f / 9f else null,

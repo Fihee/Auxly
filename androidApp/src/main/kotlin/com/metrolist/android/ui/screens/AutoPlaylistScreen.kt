@@ -159,6 +159,7 @@ import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
 import com.metrolist.shared.ui.components.topPlaylistOrderControlsText
+import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.mixingMenuActions
 import com.metrolist.shared.ui.mixing.TransitionEditorTarget
@@ -760,6 +761,7 @@ fun AutoPlaylistScreen(
                 selectionBar()
             } else {
                 TopAppBar(
+                    modifier = Modifier.lensTvBackdrop(),
                     title = {},
                     navigationIcon = {
                         PageBarButton(

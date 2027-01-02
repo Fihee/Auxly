@@ -342,7 +342,6 @@ import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
 import com.metrolist.shared.ui.design.lens.LensTitle
-import com.metrolist.shared.ui.design.lens.LensTvAmbience
 import com.metrolist.shared.ui.design.lens.LensTvAmbientBackground
 import com.metrolist.shared.ui.design.lens.LensTvMenuWidth
 import com.metrolist.shared.ui.design.lens.LocalLensTabActions
@@ -1114,6 +1113,7 @@ fun MetrolistApp(
                                 CircleShape,
                                 scale = 1.08f,
                                 bringIntoView = false,
+                                solid = false,
                             ).navigationPopupSource(),
                         colors = if (usesLensLook || usesLensTvLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
                         shapes = IconButtonDefaults.shapes(),
@@ -1549,16 +1549,13 @@ fun MetrolistApp(
 
                                 else -> null
                             }
-                        val tvAmbience = remember { LensTvAmbience() }
                         if (usesLensTvLook) {
                             LensTvAmbientBackground(
-                                artworkUrl = (tvAmbience.focusedArtwork ?: currentSong?.thumbnail).takeIf { !pureBlack },
-                                visible = currentRoute in LensTvAmbientScreens,
+                                (LocalLensTvAmbience.current?.focusedArtwork ?: currentSong?.thumbnail).takeIf { !pureBlack },
                             )
                         }
                         CompositionLocalProvider(
                             LocalLensTabActions provides lensTabActions,
-                            LocalLensTvAmbience provides tvAmbience.takeIf { usesLensTvLook },
                             LocalContentObscured provides contentObscured,
                             LocalFloatingNavBar provides useFloatingNavBar,
                             LocalPlayerExpanded provides isPlayerExpanded,
