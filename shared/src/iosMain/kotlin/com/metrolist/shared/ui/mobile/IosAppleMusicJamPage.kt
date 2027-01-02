@@ -14,6 +14,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.metrolist.shared.ui.components.AppleMusicJamFrame
 import com.metrolist.shared.ui.components.signInBlockedByOfflineMode
 import com.metrolist.shared.utils.BlockScreenshots
+import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLRequest
