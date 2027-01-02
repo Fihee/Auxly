@@ -121,7 +121,12 @@ import com.metrolist.shared.ui.design.lens.LensCoverRow
 import com.metrolist.shared.ui.design.lens.LensHeroCard
 import com.metrolist.shared.ui.design.lens.LensTileSize
 import com.metrolist.shared.ui.design.lens.LensTileSpacing
+import com.metrolist.shared.ui.design.lens.LensTvCoverRow
+import com.metrolist.shared.ui.design.lens.LensTvHeroSize
+import com.metrolist.shared.ui.design.lens.LensTvRowScrolling
+import com.metrolist.shared.ui.design.lens.LensTvTileSize
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.prefersHorizontalShelves
@@ -247,6 +252,7 @@ fun HomeContent(
     val itemPlacementSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<IntOffset>() }
     val itemFadeOutSpec = remember(motionScheme) { motionScheme.fastEffectsSpec<Float>() }
     val mobileCacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.5f, behindFraction = 1f) }
+    val lensTv = usesLensTvLook()
     BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val isWide = maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
         val contentWidth = if (isWide) minOf(maxWidth, ContentMaxWidth) else maxWidth
@@ -260,58 +266,68 @@ fun HomeContent(
                     } else {
                         built
                     }
-                }.let { built -> if (usesLensLook() && uiState.selectedChip == null) remember(built) { built.withHeroFirst() } else built }
-
-        DragScrollableColumn(
-            desktopScrollbar = true,
-            state = listState,
-            cacheWindow = if (isDesktop) LazyListDefaults.cacheWindow(listState) else mobileCacheWindow,
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollConnection).desktopArrowScroll(listState),
-            contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
-        ) {
-            header?.invoke(this, horizontalShelves)
-
-            renderHomeShelves(
-                shelves = effectiveShelves,
-                shuffleLabel = text.shuffle,
-                onItemClick = onItemClick,
-                onVideoItemClick = onVideoItemClick,
-                onSpeedDialItemClick = onSpeedDialItemClick,
-                onItemLongClick = onItemLongClick,
-                onShuffleSongs = onShuffleSongs,
-                onPlaySongs = onPlaySongs,
-                onLibraryClick = onLibraryClick,
-                onLocalShelfClick = onLocalShelfClick,
-                onSpeedDialItemLongClick = onSpeedDialItemLongClick,
-                onSpeedDialItemSecondaryClick = onSpeedDialItemSecondaryClick,
-                onArtistClick = onArtistClick,
-                currentSongId = activeSongId,
-                isPlaying = isPlaying,
-                isItemEnabled = isItemEnabled,
-                onShowSurpriseMenu = onShowSurpriseMenu,
-                onShowSurpriseSecondaryMenu = onShowSurpriseSecondaryMenu,
-                isLandscape = horizontalShelves,
-                speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
-                isWide = isWide,
-                contentWidth = contentWidth,
-                itemFadeInSpec = itemFadeInSpec,
-                itemPlacementSpec = itemPlacementSpec,
-                itemFadeOutSpec = itemFadeOutSpec,
-            )
-
-            if (uiState.isContentLoading || uiState.isLoadingMore) {
-                item(key = "home_content_loading") {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        ContainedLoadingIndicator(Modifier.semantics { contentDescription = text.loading })
+                }.let { built ->
+                    if ((usesLensLook() || lensTv) &&
+                        uiState.selectedChip == null
+                    ) {
+                        remember(built) { built.withHeroFirst() }
+                    } else {
+                        built
                     }
                 }
-            }
 
-            if (!uiState.isLoading && uiState.error == null && uiState.loadMoreError && onLoadMore != null) {
-                item(key = "home_load_more_retry") {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        TextButton(onClick = onLoadMore, shapes = ButtonDefaults.shapes()) { Text(text.tryAgain) }
+        LensTvRowScrolling(enabled = lensTv) {
+            DragScrollableColumn(
+                desktopScrollbar = true,
+                state = listState,
+                cacheWindow = if (isDesktop) LazyListDefaults.cacheWindow(listState) else mobileCacheWindow,
+                modifier = Modifier.fillMaxSize().nestedScroll(scrollConnection).desktopArrowScroll(listState),
+                contentPadding = contentPadding,
+                verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
+            ) {
+                header?.invoke(this, horizontalShelves)
+
+                renderHomeShelves(
+                    shelves = effectiveShelves,
+                    shuffleLabel = text.shuffle,
+                    onItemClick = onItemClick,
+                    onVideoItemClick = onVideoItemClick,
+                    onSpeedDialItemClick = onSpeedDialItemClick,
+                    onItemLongClick = onItemLongClick,
+                    onShuffleSongs = onShuffleSongs,
+                    onPlaySongs = onPlaySongs,
+                    onLibraryClick = onLibraryClick,
+                    onLocalShelfClick = onLocalShelfClick,
+                    onSpeedDialItemLongClick = onSpeedDialItemLongClick,
+                    onSpeedDialItemSecondaryClick = onSpeedDialItemSecondaryClick,
+                    onArtistClick = onArtistClick,
+                    currentSongId = activeSongId,
+                    isPlaying = isPlaying,
+                    isItemEnabled = isItemEnabled,
+                    onShowSurpriseMenu = onShowSurpriseMenu,
+                    onShowSurpriseSecondaryMenu = onShowSurpriseSecondaryMenu,
+                    isLandscape = horizontalShelves,
+                    speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
+                    isWide = isWide,
+                    contentWidth = contentWidth,
+                    itemFadeInSpec = itemFadeInSpec,
+                    itemPlacementSpec = itemPlacementSpec,
+                    itemFadeOutSpec = itemFadeOutSpec,
+                )
+
+                if (uiState.isContentLoading || uiState.isLoadingMore) {
+                    item(key = "home_content_loading") {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            ContainedLoadingIndicator(Modifier.semantics { contentDescription = text.loading })
+                        }
+                    }
+                }
+
+                if (!uiState.isLoading && uiState.error == null && uiState.loadMoreError && onLoadMore != null) {
+                    item(key = "home_load_more_retry") {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = onLoadMore, shapes = ButtonDefaults.shapes()) { Text(text.tryAgain) }
+                        }
                     }
                 }
             }
@@ -437,6 +453,11 @@ internal fun List<HomeShelf>.withHeroFirst(): List<HomeShelf> {
     val recent = filter { it.key == "keep_listening" && it !== hero }
     return listOf(hero.copy(isHero = true)) + recent + filter { it !== hero && it !in recent }
 }
+
+/** Television shows every shelf of covers as one row. Lists of songs, moods and the speed dial keep their own layout. */
+private fun HomeShelf.isLensTvCoverRow(): Boolean =
+    isHero || style == HomeShelfStyle.CAROUSEL || style == HomeShelfStyle.ALBUM_CAROUSEL || style == HomeShelfStyle.SIMILAR_TO ||
+        (style == HomeShelfStyle.SONG_GRID && (rows ?: 2) == 2 && !compactRows)
 
 private val HeroStyles = setOf(HomeShelfStyle.CAROUSEL, HomeShelfStyle.ALBUM_CAROUSEL, HomeShelfStyle.SONG_GRID)
 
@@ -650,6 +671,19 @@ internal fun DefaultHomeShelf(
                     state = state,
                 )
             }
+            return@Column
+        }
+        if (usesLensTvLook() && shelf.isLensTvCoverRow()) {
+            LensTvCoverRow(
+                items = shelf.items,
+                itemKey = { index, item -> item.homeKey(shelf.key, index) },
+                coverSize = if (shelf.isHero) LensTvHeroSize else LensTvTileSize,
+                horizontalPadding = if (isWide) 24.dp else 16.dp,
+                subtitle = ::homeCardSubtitle,
+                isItemEnabled = isItemEnabled,
+                onItemClick = onItemClick,
+                onItemLongClick = onItemLongClick,
+            )
             return@Column
         }
         if (shelf.isHero) {

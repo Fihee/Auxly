@@ -342,7 +342,10 @@ import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LensTvAmbience
+import com.metrolist.shared.ui.design.lens.LensTvAmbientBackground
 import com.metrolist.shared.ui.design.lens.LocalLensTabActions
+import com.metrolist.shared.ui.design.lens.LocalLensTvAmbience
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -537,10 +540,11 @@ fun MetrolistApp(
         SideEffect { startupPresentation?.homeRequired = currentRoute == Screen.Home }
         val isAndroidTv = remember(context) { context.isAndroidTv() }
         val usesLensLook = Settings.shared.usesLensLook && !isAndroidTv
-        val currentUsesLensLook by rememberUpdatedState(usesLensLook)
+        val usesLensTvLook = Settings.shared.usesLensLook && isAndroidTv
+        val currentHasLensTabs by rememberUpdatedState(Settings.shared.usesLensLook)
         val navigator =
             remember(navigationState) {
-                Navigator(navigationState, opensAsPage = { it in LensTabs && !currentUsesLensLook })
+                Navigator(navigationState, opensAsPage = { it in LensTabs && !currentHasLensTabs })
             }
         val homeScrollToTopEvents =
             remember {
@@ -911,7 +915,9 @@ fun MetrolistApp(
 
         val topLevelScreens = remember { setOf(Screen.Home, Screen.Library, Screen.EasterEgg) }
         val shouldShowTopBar =
-            navigationState.topLevelRoute in topLevelScreens && currentRoute in topLevelScreens
+            navigationState.topLevelRoute in topLevelScreens && currentRoute in topLevelScreens &&
+                // The television Home has its title and actions on the page.
+                !(usesLensTvLook && currentRoute == Screen.Home)
 
         val useFloatingTopBar = Settings.shared.floatingTopBar && !hasDesktopCaption
         val topAppBarScrollBehavior = appBarScrollBehavior()
@@ -1106,7 +1112,7 @@ fun MetrolistApp(
                                 scale = 1.08f,
                                 bringIntoView = false,
                             ).navigationPopupSource(),
-                        colors = if (usesLensLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
+                        colors = if (usesLensLook || usesLensTvLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         TopBarProfileAvatar(
@@ -1515,9 +1521,23 @@ fun MetrolistApp(
                                 }
                             }
                         val lensTabActions: (@Composable RowScope.() -> Unit)? =
-                            if (usesLensLook && !hasDesktopCaption) ({ appAccountButton(Modifier) }) else null
+                            when {
+                                // The side menu holds the account button there.
+                                usesLensTvLook -> ({})
+
+                                usesLensLook && !hasDesktopCaption -> ({ appAccountButton(Modifier) })
+
+                                else -> null
+                            }
+                        val tvAmbience = remember { LensTvAmbience() }
+                        if (usesLensTvLook) {
+                            LensTvAmbientBackground(
+                                artworkUrl = (tvAmbience.focusedArtwork ?: currentSong?.thumbnail).takeIf { !pureBlack },
+                            )
+                        }
                         CompositionLocalProvider(
                             LocalLensTabActions provides lensTabActions,
+                            LocalLensTvAmbience provides tvAmbience.takeIf { usesLensTvLook },
                             LocalContentObscured provides contentObscured,
                             LocalFloatingNavBar provides useFloatingNavBar,
                             LocalPlayerExpanded provides isPlayerExpanded,
@@ -1547,6 +1567,16 @@ fun MetrolistApp(
                                 contentFocusRequester = contentFocusRequester,
                                 acceptsFocus = { !railFocusGate.closed },
                                 onScrollToTop = ::requestScrollToTop,
+                                tvAccountButton = appAccountButton,
+                                onOpenPlayer =
+                                    if (hasMedia) {
+                                        {
+                                            focusPlayPauseOnPlayerExpand = true
+                                            playerBottomSheetState.expandSoft()
+                                        }
+                                    } else {
+                                        null
+                                    },
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
@@ -1654,7 +1684,7 @@ fun MetrolistApp(
                                                                 }
 
                                                                 Screen.Library -> {
-                                                                    if (usesLensLook) {
+                                                                    if (usesLensLook || usesLensTvLook) {
                                                                         LensTitle(stringResource(Res.string.filter_library))
                                                                     } else {
                                                                         TopBarTitle(stringResource(Res.string.filter_library))
@@ -1738,7 +1768,7 @@ fun MetrolistApp(
                                                         }
                                                     }
                                                     if (Settings.shared.listenTogetherEnabled && Screen.ListenTogether !in railScreens &&
-                                                        (!usesLensLook || useDesktopUi)
+                                                        ((!usesLensLook && !usesLensTvLook) || useDesktopUi)
                                                     ) {
                                                         TopBarIconButton(
                                                             floating = useFloatingTopBar,
@@ -1757,7 +1787,7 @@ fun MetrolistApp(
                                                             )
                                                         }
                                                     }
-                                                    if (!hasDesktopCaption) {
+                                                    if (!hasDesktopCaption && !usesLensTvLook) {
                                                         appAccountButton(if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier)
                                                     }
                                                 }
@@ -1781,6 +1811,8 @@ fun MetrolistApp(
                                                                 containerColor =
                                                                     if (pureBlack) {
                                                                         Color.Black
+                                                                    } else if (usesLensTvLook) {
+                                                                        Color.Transparent
                                                                     } else if (usesLensLook) {
                                                                         MaterialTheme.colorScheme.surface
                                                                     } else {
@@ -1789,6 +1821,8 @@ fun MetrolistApp(
                                                                 scrolledContainerColor =
                                                                     if (pureBlack) {
                                                                         Color.Black
+                                                                    } else if (usesLensTvLook) {
+                                                                        Color.Transparent
                                                                     } else if (usesLensLook) {
                                                                         MaterialTheme.colorScheme.surface
                                                                     } else {
@@ -2725,6 +2759,7 @@ fun getEntryProvider(
                 onNavigateToPlaylist = { id, thumbnail -> navigator.navigate(Screen.Playlist(id, thumbnailHint = thumbnail)) },
                 onNavigateToPodcast = { podcastId -> navigator.navigate(Screen.Podcast(podcastId)) },
                 onNavigateToRecognition = { navigator.openRecognition() },
+                onNavigateToHistory = { navigator.navigate(Screen.History) },
                 onNavigateToWrapped = { navigator.navigate(Screen.Wrapped) },
                 onNavigateToLibrary = { filter ->
                     filter?.let { Settings.shared.libraryFilter = it }
