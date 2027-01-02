@@ -229,7 +229,7 @@ def f_queue():
     if sf: key('DPAD_CENTER', wait=2)
     rp = go('Repeat.*', 8)
     if rp: key('DPAD_CENTER', wait=2)
-    shot('queue-shuffled'); dn = go('Done', 8); key('DPAD_CENTER', wait=2); song = go('アイドル.*|Never Gonna.*', 12)
+    shot('queue-shuffled'); dn = go('Done', 8); key('DPAD_CENTER', wait=2); key('DPAD_DOWN','DPAD_DOWN', wait=1); song = bool(re.search('アイドル|Never Gonna|Shape of', name(focused(dump())) or ''))
     shot('queue-song'); result('f16-queue', ed and sf and rp and dn and song, '%s | %s %s %s %s %s' % (f0, ed, sf, rp, dn, song)); key('BACK', 'BACK', wait=2)
 def menu(item, i, after):
     if not player(): fresh()

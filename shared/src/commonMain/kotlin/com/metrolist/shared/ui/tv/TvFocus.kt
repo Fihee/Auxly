@@ -261,7 +261,19 @@ fun Modifier.tvExitTo(
     directions: Set<FocusDirection>,
 ): Modifier {
     if (!LocalIsTv.current) return this
-    return focusProperties {
+    val focusManager = LocalFocusManager.current
+    return onKeyEvent { event ->
+        val direction =
+            when (event.key) {
+                Key.DirectionDown -> FocusDirection.Down
+                Key.DirectionRight -> FocusDirection.Right
+                Key.DirectionLeft -> FocusDirection.Left
+                else -> null
+            }
+        // Without anything further in that direction the focus never leaves, so onExit alone is not enough.
+        event.type == KeyEventType.KeyDown && direction in directions &&
+            (focusManager.moveFocus(checkNotNull(direction)) || runCatching { target.requestFocus() }.getOrDefault(false))
+    }.focusProperties {
         onExit = { if (requestedFocusDirection in directions) runCatching { target.requestFocus() } }
     }.focusGroup()
 }

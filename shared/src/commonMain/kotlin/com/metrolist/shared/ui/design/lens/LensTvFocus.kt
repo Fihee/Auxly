@@ -80,7 +80,7 @@ private fun inverted(
                 *floatArrayOf(0f, 0f, 0f, 0f, content.red * 255f),
                 *floatArrayOf(0f, 0f, 0f, 0f, content.green * 255f),
                 *floatArrayOf(0f, 0f, 0f, 0f, content.blue * 255f),
-                *floatArrayOf(0.3f * lightness, 0.59f * lightness, 0.11f * lightness, opacity, if (isLight) -3.5f * 255f else 0f),
+                *floatArrayOf(0.3f * lightness, 0.59f * lightness, 0.11f * lightness, opacity, if (isLight) -3.2f * 255f else 0f),
             ),
         ),
     )
