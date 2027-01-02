@@ -1,0 +1,64 @@
+name: Phone check (temporary)
+on:
+  push:
+    branches: [claude/lens-launch-check]
+    paths: ['.github/phone-check/**', '.github/workflows/phone-check.yml']
+permissions:
+  contents: read
+concurrency:
+  group: phone-check-${{ github.sha }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: apk
+        with:
+          path: apk
+          key: phone-check-apk-${{ hashFiles('androidApp/**', 'shared/**', 'opusDecoder/**', 'gradle/**', '*.kts') }}
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: auxly-android
+          persist-configuration-cache: 'false'
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: ''
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: |
+          ./gradlew :androidApp:assembleStandardDebug :androidApp:assembleStandardRelease --no-daemon --no-configuration-cache --max-workers=4 \
+            "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8" > build.log 2>&1 || { grep -E '^e: |FAILED|What went wrong' build.log | head -40; tail -30 build.log; }
+          mkdir -p apk; for t in debug release; do cp $(find androidApp/build/outputs/apk -path "*/$t/*.apk" | head -1) apk/$t.apk; done; find androidApp/build/outputs/apk -name '*.apk'; ls -l apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: phone-check-apk
+          path: apk/*.apk
+          retention-days: 3
+  try:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [look]
+    name: Try ${{ matrix.job }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: phone-check-apk
+          path: apk
+      # Findings are in the log. The job stays green so that a finding sends no failure email.
+      - continue-on-error: true
+        timeout-minutes: 42
+        run: bash .github/phone-check/boot.sh ${{ matrix.job }}
