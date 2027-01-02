@@ -1,5 +1,6 @@
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.constants.LyricsNeutralColorKey
 import com.russhwolf.settings.Settings as MultiplatformSettings
 
 /** Every device starts with Lens. TVs and desktop have their own layouts of it. */
