@@ -74,6 +74,8 @@ import com.metrolist.shared.deviceconnect.JamState
 import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.deviceconnect.NearbyJam
 import com.metrolist.shared.deviceconnect.OtherJamApp
+import com.metrolist.shared.deviceconnect.SpotifyJamStep
+import com.metrolist.shared.deviceconnect.SpotifyJams
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.copied
 import com.metrolist.shared.generated.resources.device_connect_permission_needed
@@ -128,6 +130,10 @@ import com.metrolist.shared.generated.resources.jam_start
 import com.metrolist.shared.generated.resources.jam_start_description
 import com.metrolist.shared.generated.resources.jam_waiting_for_host
 import com.metrolist.shared.generated.resources.jam_your_jam
+import com.metrolist.shared.generated.resources.spotify_jam_found
+import com.metrolist.shared.generated.resources.spotify_jam_join_here
+import com.metrolist.shared.generated.resources.spotify_jam_setting
+import com.metrolist.shared.generated.resources.spotify_jam_setting_description
 import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -153,7 +159,7 @@ internal data class JamAccess(
     }
 }
 
-private enum class JamStep { MENU, INVITE, HOST, GUEST }
+private enum class JamStep { MENU, INVITE, HOST, GUEST, SPOTIFY }
 
 private val CardShape = RoundedCornerShape(20.dp)
 private val TwoColumnWidth = 720.dp
@@ -226,9 +232,12 @@ internal fun JamContent(
         }
     }
 
+    val spotify = SpotifyJams.controller
+    val spotifyState = spotify?.state?.collectAsState()?.value
     val step =
         when {
             invite != null -> JamStep.INVITE
+            spotifyState != null && spotifyState.step != SpotifyJamStep.IDLE -> JamStep.SPOTIFY
             jam.role == JamRole.HOST -> JamStep.HOST
             jam.role == JamRole.GUEST -> JamStep.GUEST
             else -> JamStep.MENU
@@ -244,6 +253,8 @@ internal fun JamContent(
                     JamNote(stringResource(Res.string.jam_fix_permissions))
                 }
             }
+        } else if (spotifyState?.error != null && step == JamStep.MENU) {
+            SpotifyJamProblem(spotify, spotifyState.error)
         } else if (other != null && step == JamStep.MENU) {
             val name =
                 stringResource(
@@ -253,7 +264,13 @@ internal fun JamContent(
                     },
                 )
             val uriHandler = LocalUriHandler.current
-            JamProblem(stringResource(Res.string.jam_other_app, name)) {
+            val joinsHere = other.first == OtherJamApp.SPOTIFY && spotify != null && Settings.shared.spotifyJamEnabled
+            JamProblem(stringResource(if (joinsHere) Res.string.spotify_jam_found else Res.string.jam_other_app, name)) {
+                if (joinsHere) {
+                    Button(onClick = { spotify.join(other.second) }, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.spotify_jam_join_here))
+                    }
+                }
                 FilledTonalButton(
                     onClick = { val _ = runCatching { uriHandler.openUri(other.second) } },
                     shapes = ButtonDefaults.shapes(),
@@ -310,6 +327,10 @@ internal fun JamContent(
                     )
                 }
 
+                JamStep.SPOTIFY -> {
+                    if (spotify != null && spotifyState != null) SpotifyJamPage(spotify, spotifyState, cardColor)
+                }
+
                 JamStep.GUEST -> {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         GuestCard(manager, jam, cardColor)
@@ -322,7 +343,7 @@ internal fun JamContent(
 }
 
 @Composable
-private fun JamProblem(
+internal fun JamProblem(
     message: String,
     help: @Composable ColumnScope.() -> Unit,
 ) {
@@ -364,7 +385,7 @@ private fun JamColumns(
 }
 
 @Composable
-private fun JamCard(
+internal fun JamCard(
     color: Color,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -374,7 +395,7 @@ private fun JamCard(
 }
 
 @Composable
-private fun JamHeading(
+internal fun JamHeading(
     icon: ImageVector,
     text: String,
 ) {
@@ -390,12 +411,12 @@ private fun JamHeading(
 }
 
 @Composable
-private fun JamNote(text: String) {
+internal fun JamNote(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun StopButton(
+internal fun StopButton(
     label: StringResource,
     onClick: () -> Unit,
 ) {
@@ -618,6 +639,12 @@ private fun JamSettings(color: Color) {
                 }
                 JamSwitch(Res.string.jam_guests_control, Res.string.jam_guests_control_description, settings.jamGuestsControlQueue) {
                     settings.jamGuestsControlQueue = it
+                }
+                SpotifyJams.controller?.let { spotify ->
+                    JamSwitch(Res.string.spotify_jam_setting, Res.string.spotify_jam_setting_description, settings.spotifyJamEnabled) {
+                        settings.spotifyJamEnabled = it
+                        if (!it) spotify.signOut()
+                    }
                 }
             }
         }

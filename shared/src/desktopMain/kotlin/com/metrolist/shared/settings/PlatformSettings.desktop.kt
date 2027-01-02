@@ -80,6 +80,7 @@ private val secretKeys =
         "innerTubeAuthUser",
         "lastFmSession",
         "spotifySession",
+        "spotifyJamSession",
         "listenBrainzToken",
         SonosphereTokenKey,
         TealAppPasswordKey,
