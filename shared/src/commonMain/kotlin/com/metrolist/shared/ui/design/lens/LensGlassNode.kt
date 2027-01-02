@@ -30,12 +30,12 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toIntSize
 import androidx.compose.ui.unit.toSize
 
 // Compared with Apple's iOS 27 pictures of Apple Music: text stays recognizable in the middle and mirrors at the rim.
-private val BlurRadius = 2.5.dp
 private val RimWidth = 15.dp
 private val RimBend = 32.dp
 private val EdgeWidth = 1.dp
@@ -50,6 +50,9 @@ internal data class LensGlassColors(
     val page: Color,
     /** Stands in for the glass when there is no backdrop, so text on it stays readable. */
     val solidFill: Color,
+    val solidEdge: Color,
+    /** More tinted glass is also less clear. */
+    val blur: Dp,
     val dark: Boolean,
 ) {
     /** Light from the upper left that leaves the glass at the lower right, for glass without a shader. */
@@ -101,8 +104,6 @@ internal class LensGlassNode(
     private var coordinates: LayoutCoordinates? = null
     private var position = Offset.Unspecified
 
-    // Another window has no layer to share.
-    private var seesLiveContent = false
     private var behind: GraphicsLayer? = null
     private var glass: GraphicsLayer? = null
     private val lens = LensRefraction()
@@ -110,10 +111,8 @@ internal class LensGlassNode(
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         this.coordinates = coordinates
         val next = coordinates.positionInRoot()
-        val live = (backdrop as? LiveLensBackdrop)?.content?.coordinates.isInWindowOf(coordinates)
-        if (next != position || live != seesLiveContent) {
+        if (next != position) {
             position = next
-            seesLiveContent = live
             if (backdrop != null) invalidateDraw()
         }
     }
@@ -133,6 +132,7 @@ internal class LensGlassNode(
         val source = backdrop.visible()
         if (source == null || size.minDimension < 1f) {
             drawOutline(outline, colors.solidFill)
+            drawOutline(outline, colors.solidEdge, style = Stroke(0.5.dp.toPx()))
         } else {
             val surface = glass ?: requireGraphicsContext().createGraphicsLayer().also { glass = it }
             // A recording inside another one must not take its density from the scope that waits for it.
@@ -157,7 +157,9 @@ internal class LensGlassNode(
         drawContent()
     }
 
-    private fun LensBackdrop?.visible(): LensBackdrop? = if (this is LiveLensBackdrop && !seesLiveContent) still else this
+    // Another window has no layer to share. Read while drawing, so glass that is drawn before its page is placed updates.
+    private fun LensBackdrop?.visible(): LensBackdrop? =
+        if (this is LiveLensBackdrop && coordinates?.let { content.coordinates.isInWindowOf(it) } != true) still else this
 
     private fun DrawScope.drawLive(
         source: LiveLensBackdrop,
@@ -180,7 +182,7 @@ internal class LensGlassNode(
                 LensOptics(
                     size = size,
                     cornerRadius = outline.cornerRadius(),
-                    blurRadius = BlurRadius.toPx(),
+                    blurRadius = colors.blur.toPx(),
                     rimWidth = minOf(RimWidth.toPx(), size.minDimension / 3f),
                     bend = minOf(RimBend.toPx(), size.minDimension * 0.7f),
                     edgeWidth = EdgeWidth.toPx(),

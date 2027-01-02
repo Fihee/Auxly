@@ -48,6 +48,8 @@ fun Modifier.lensGlass(
     dark: Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
 ): Modifier {
     val scheme = MaterialTheme.colorScheme
+    val settings = Settings.shared
+    val strength = settings.lensGlassTint.coerceIn(0f, 100f) / 100f
     val base =
         if (dark == (scheme.surface.luminance() < 0.5f)) {
             lensGlassColor()
@@ -57,24 +59,35 @@ fun Modifier.lensGlass(
             Color.White
         }
     val colors =
-        remember(base, scheme.surface, dark, tint, highlighted) {
+        remember(base, scheme.surface, scheme.onSurface, dark, tint, highlighted, strength) {
             val fill =
                 if (dark) {
                     // Close to clear: the picture behind it gives the color.
-                    lerp(DarkGlass, Color.White, if (highlighted) 0.5f else 0.2f).copy(alpha = 0.2f)
+                    lerp(DarkGlass, Color.White, if (highlighted) 0.5f else strength.between(0.2f, 0.2f, 0f))
+                        .copy(alpha = strength.between(0.04f, 0.2f, 0.84f))
                 } else {
-                    Color.White.copy(alpha = if (highlighted) 0.78f else 0.62f)
+                    val alpha = strength.between(0.4f, 0.62f, 0.92f)
+                    Color.White.copy(alpha = if (highlighted) alpha + (1f - alpha) * 0.42f else alpha)
                 }
             val solid = if (dark && highlighted) lerp(base, Color.White, 0.14f) else base
             LensGlassColors(
                 page = scheme.surface,
                 fill = if (tint.isSpecified) tint.compositeOver(fill) else fill,
                 solidFill = (if (tint.isSpecified) tint.compositeOver(solid) else solid).copy(alpha = 1f),
+                solidEdge = (if (dark) Color.White else Color.Black).copy(alpha = 0.12f),
+                blur = strength.between(1.2f, 2.5f, 7f).dp,
                 dark = dark,
             )
         }
-    return this then LensGlassElement(shape, colors, backdrop, light)
+    return this then LensGlassElement(shape, colors, backdrop.takeIf { settings.drawsLensGlass }, light)
 }
+
+/** From [clear] over [middle], the default, to [tinted]. */
+private fun Float.between(
+    clear: Float,
+    middle: Float,
+    tinted: Float,
+): Float = if (this < 0.5f) clear + (middle - clear) * this * 2f else middle + (tinted - middle) * (this - 0.5f) * 2f
 
 /** The room beside the tab bar and the mini player, as measured in Apple Music. */
 internal val LensBarSideGap = 21.dp

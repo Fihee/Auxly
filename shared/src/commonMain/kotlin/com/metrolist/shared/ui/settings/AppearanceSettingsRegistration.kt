@@ -123,6 +123,29 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                 selectedChoiceId = settings.appLook.name,
             ) { settings.selectAppLook(AppLook.valueOf(it)) }
             if (settings.usesLensLook) {
+                val glassOverridden = settings.removesBlur || settings.usesHighContrast
+                switch(
+                    id = "lensGlass",
+                    title = stringResource(Res.string.lens_glass),
+                    description =
+                        stringResource(
+                            if (glassOverridden) Res.string.lens_glass_description_overridden else Res.string.lens_glass_description,
+                        ),
+                    checked = settings.drawsLensGlass,
+                    enabled = !glassOverridden,
+                ) { settings.lensGlass = it }
+                val glassTint = settings.lensGlassTint.coerceIn(0f, 100f)
+                inlineSlider(
+                    id = "lensGlassTint",
+                    title = stringResource(Res.string.lens_glass_tint),
+                    description = stringResource(Res.string.lens_glass_tint_description),
+                    valueLabel = "${glassTint.roundToInt()}${stringResource(Res.string.percent_symbol)}",
+                    value = glassTint,
+                    defaultValue = settings.defaultValue(settings::lensGlassTint),
+                    range = 0f..100f,
+                    steps = 9,
+                    enabled = settings.drawsLensGlass,
+                ) { settings.lensGlassTint = it.roundToInt().toFloat() }
                 switch(
                     id = "lensThemeColors",
                     title = stringResource(Res.string.lens_theme_colors),
