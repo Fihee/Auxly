@@ -103,8 +103,6 @@ import com.metrolist.shared.utils.BlockScreenshots
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.youtube.logging.YtLogger
 import io.ktor.http.Url
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -119,6 +117,8 @@ import kotlinx.serialization.json.contentOrNull
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import timber.log.Timber
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private enum class LoginStage {
     Authenticating,

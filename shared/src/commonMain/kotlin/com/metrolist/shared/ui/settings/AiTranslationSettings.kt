@@ -61,11 +61,11 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
 import com.metrolist.shared.ui.utils.DragScrollableColumn
+import org.jetbrains.compose.resources.stringResource
+import org.koin.mp.KoinPlatform
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import org.jetbrains.compose.resources.stringResource
-import org.koin.mp.KoinPlatform
 
 @Composable
 internal fun AiPickerRow(

@@ -266,7 +266,11 @@ internal fun SearchResultRow(
         color = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = if (lens) 56.dp else 72.dp).padding(horizontal = 16.dp, vertical = if (lens) 10.dp else 16.dp),
+            modifier =
+                Modifier
+                    .heightIn(
+                        min = if (lens) 56.dp else 72.dp,
+                    ).padding(horizontal = 16.dp, vertical = if (lens) 10.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (lens) {

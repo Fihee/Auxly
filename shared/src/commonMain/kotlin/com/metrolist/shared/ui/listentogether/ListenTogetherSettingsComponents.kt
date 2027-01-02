@@ -75,7 +75,8 @@ fun SettingsSubScreen(
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = if (usesLensLook()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        scrolledContainerColor =
+                            if (usesLensLook()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),
                 scrollBehavior = scrollBehavior,
             )
@@ -118,7 +119,13 @@ internal fun SettingsSubScreenGroup(
                         MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium)
                     },
                 color = if (lens) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = if (lens) 12.dp else 24.dp, bottom = if (lens) 8.dp else 12.dp),
+                modifier =
+                    Modifier.padding(
+                        start = 16.dp,
+                        end = 32.dp,
+                        top = if (lens) 12.dp else 24.dp,
+                        bottom = if (lens) 8.dp else 12.dp,
+                    ),
             )
         }
         content()
@@ -192,7 +199,13 @@ private fun SettingsSubScreenItemRow(
             Text(
                 text = item.title,
                 style =
-                    if (lens) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                    if (lens) {
+                        MaterialTheme.typography.bodyLarge
+                    } else {
+                        MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Medium,
+                        )
+                    },
             )
             item.description?.let {
                 Text(

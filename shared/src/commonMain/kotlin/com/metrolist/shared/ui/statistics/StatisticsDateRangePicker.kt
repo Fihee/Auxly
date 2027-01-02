@@ -43,8 +43,6 @@ import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.theme.LocalPlatformDensity
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
@@ -52,6 +50,8 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @Composable
 internal fun statisticsDateRangeLabel(range: StatisticsDateRange): String {

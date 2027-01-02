@@ -72,8 +72,23 @@ internal fun Material3MenuGroupItem(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .then(if (lens) Modifier.lensGroupRow(index == 0, index == count - 1, if (item.icon != null) 60.dp else 20.dp) else Modifier)
-                .animateContentSize(resizeMotion()),
+                .then(
+                    if (lens) {
+                        Modifier.lensGroupRow(
+                            index == 0,
+                            index == count - 1,
+                            if (item.icon !=
+                                null
+                            ) {
+                                60.dp
+                            } else {
+                                20.dp
+                            },
+                        )
+                    } else {
+                        Modifier
+                    },
+                ).animateContentSize(resizeMotion()),
         shape = shape,
         colors =
             item.cardColors.takeUnless { lens } ?: CardDefaults.cardColors(

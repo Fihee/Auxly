@@ -57,6 +57,22 @@ fun Typography.appLook(): Typography {
             labelLarge = labelLarge.text(),
             labelMedium = labelMedium.small(),
             labelSmall = labelSmall.small(),
+            // Controls that blend a plain and an emphasized style, such as the sleep timer wheels, need the same unit in both.
+            displayLargeEmphasized = displayLargeEmphasized.title(),
+            displayMediumEmphasized = displayMediumEmphasized.title(),
+            displaySmallEmphasized = displaySmallEmphasized.title(),
+            headlineLargeEmphasized = headlineLargeEmphasized.title(),
+            headlineMediumEmphasized = headlineMediumEmphasized.title(),
+            headlineSmallEmphasized = headlineSmallEmphasized.title(),
+            titleLargeEmphasized = titleLargeEmphasized.title(),
+            titleMediumEmphasized = titleMediumEmphasized.text(),
+            titleSmallEmphasized = titleSmallEmphasized.text(),
+            bodyLargeEmphasized = bodyLargeEmphasized.text(),
+            bodyMediumEmphasized = bodyMediumEmphasized.text(),
+            bodySmallEmphasized = bodySmallEmphasized.small(),
+            labelLargeEmphasized = labelLargeEmphasized.text(),
+            labelMediumEmphasized = labelMediumEmphasized.small(),
+            labelSmallEmphasized = labelSmallEmphasized.small(),
         )
     }
 }

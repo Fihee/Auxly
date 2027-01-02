@@ -310,7 +310,13 @@ private fun ClientOptionRow(
         )
     val container by animateColorAsState(
         targetValue =
-            if (selected && !usesLensLook()) MaterialTheme.colorScheme.secondaryContainer else quietFill(MaterialTheme.colorScheme.surfaceContainer),
+            if (selected &&
+                !usesLensLook()
+            ) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                quietFill(MaterialTheme.colorScheme.surfaceContainer)
+            },
         label = "clientRowContainer",
     )
     val highlighted = selected && !usesLensLook()

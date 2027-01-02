@@ -132,9 +132,9 @@ import com.metrolist.shared.ui.theme.getGradientColors
 import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.utils.ArtworkBlurStyle
 import com.metrolist.shared.utils.OsUtil
-import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun FullscreenPlayerView(

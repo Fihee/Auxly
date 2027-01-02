@@ -74,9 +74,9 @@ import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.update.followsNightlyUpdates
 import com.metrolist.shared.utils.OsUtil
+import org.jetbrains.compose.resources.stringResource
 import java.text.DateFormat
 import java.util.Date
-import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

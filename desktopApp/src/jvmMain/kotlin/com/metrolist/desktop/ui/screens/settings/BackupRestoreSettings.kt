@@ -187,10 +187,6 @@ import com.metrolist.shared.ui.menu.CsvColumnMappingDialog
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.XdgUtils
-import java.awt.datatransfer.DataFlavor
-import java.io.File
-import java.io.IOException
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -204,6 +200,10 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import java.awt.datatransfer.DataFlavor
+import java.io.File
+import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 
 private enum class DesktopDestinationType {
     LOCAL,

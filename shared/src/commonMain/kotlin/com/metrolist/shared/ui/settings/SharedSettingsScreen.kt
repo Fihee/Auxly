@@ -141,11 +141,11 @@ import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.utils.isPullToRefreshSupported
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SharedSettingsScreen(
@@ -1305,7 +1305,15 @@ private fun SettingsItemRow(
         label = "settingsItemDescription",
     )
     val valueColor by animateColorAsState(
-        if (highlighted && !lens) MaterialTheme.colorScheme.onPrimaryContainer else if (lens) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f) else MaterialTheme.colorScheme.primary,
+        if (highlighted &&
+            !lens
+        ) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else if (lens) {
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+        } else {
+            MaterialTheme.colorScheme.primary
+        },
         label = "settingsItemValue",
     )
     val bringIntoViewRequester = remember { BringIntoViewRequester() }

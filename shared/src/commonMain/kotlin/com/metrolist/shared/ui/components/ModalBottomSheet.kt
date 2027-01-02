@@ -69,9 +69,9 @@ import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import com.metrolist.shared.ui.utils.mouseWheelScroll
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -208,8 +208,7 @@ fun ModalBottomSheet(
                                         } else {
                                             Modifier
                                         },
-                                    )
-                                    .then(
+                                    ).then(
                                         if (gesturesEnabled) {
                                             Modifier
                                                 .nestedScroll(nestedScrollConnection)

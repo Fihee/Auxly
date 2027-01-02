@@ -12,9 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.utils.ContentBackdrop
 import com.metrolist.shared.ui.utils.contentBackdropSource
@@ -60,14 +60,13 @@ fun Modifier.lensPopupGlass(
     val backdrop = remember(page) { if (page is LiveLensBackdrop) page.forPopup() else page }
     return lensGlass(
         shape = shape,
-        tint = if (tint.isSpecified) tint else lensGlassColor().copy(alpha = PopupFillAlpha),
+        tint = if (tint.isSpecified) tint else lensGlassColor().copy(alpha = POPUP_FILL_ALPHA),
         backdrop = backdrop,
-        blur = PopupBlur,
+        blur = 14.dp,
     )
 }
 
-private const val PopupFillAlpha = 0.5f
-private val PopupBlur = 14.dp
+private const val POPUP_FILL_ALPHA = 0.5f
 
 /**
  * A backdrop that follows live content, captured with [LensBackdropSource].

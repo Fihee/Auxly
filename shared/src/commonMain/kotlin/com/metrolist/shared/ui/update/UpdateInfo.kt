@@ -84,7 +84,15 @@ private fun InfoTile(
         Text(label, style = if (lens) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = contentColor)
         Text(
             text = value,
-            style = (if (lens) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(fontFamily = FontFamily.Monospace.takeUnless { lens }, fontWeight = FontWeight.Bold),
+            style =
+                (if (lens) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
+                    .copy(
+                        fontFamily =
+                            FontFamily.Monospace.takeUnless {
+                                lens
+                            },
+                        fontWeight = FontWeight.Bold,
+                    ),
             color = contentColor,
         )
     }

@@ -165,7 +165,15 @@ fun ExpressiveMediaMenuHeader(
                 modifier =
                     Modifier
                         .squareArtworkSlot(if (artistId != null) 80.dp else 64.dp, thumbnailAspectRatio)
-                        .clip(if (artistId != null) artistArtworkShape(artistId) else RoundedCornerShape(if (usesLensLook()) 12.dp else 8.dp)),
+                        .clip(
+                            if (artistId !=
+                                null
+                            ) {
+                                artistArtworkShape(artistId)
+                            } else {
+                                RoundedCornerShape(if (usesLensLook()) 12.dp else 8.dp)
+                            },
+                        ),
                 contentScale = ContentScale.Crop,
             )
         } else if (fallbackIcon != null) {
@@ -242,7 +250,9 @@ fun ExpressiveMediaMenuHeader(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 actions.forEach { action ->
                     when {
-                        usesLensLook() -> LensHeaderAction(action)
+                        usesLensLook() -> {
+                            LensHeaderAction(action)
+                        }
 
                         action.isToggle -> {
                             FilledTonalIconToggleButton(

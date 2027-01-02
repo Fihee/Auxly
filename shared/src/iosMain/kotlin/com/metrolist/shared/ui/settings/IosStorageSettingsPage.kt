@@ -64,7 +64,6 @@ import com.metrolist.shared.storage.storageUsageFraction
 import com.metrolist.shared.ui.components.controls.Switch
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
-import kotlin.math.roundToInt
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +76,7 @@ import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSystemSize
 import platform.Foundation.NSNumber
+import kotlin.math.roundToInt
 
 private data class StorageConfirmation(
     val title: String,

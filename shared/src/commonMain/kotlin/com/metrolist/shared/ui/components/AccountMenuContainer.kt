@@ -63,10 +63,12 @@ internal fun AccountMenuContainer(
                 } else {
                     Modifier.shadow(6.dp, shape).background(color, shape)
                 },
-            )
-            .semantics { isTraversalGroup = true }
+            ).semantics { isTraversalGroup = true }
             .pointerInput(Unit) { detectTapGestures {} },
     ) {
-        CompositionLocalProvider(LocalContentColor provides if (lens) MaterialTheme.colorScheme.onSurface else contentColorFor(color), content = content)
+        CompositionLocalProvider(
+            LocalContentColor provides if (lens) MaterialTheme.colorScheme.onSurface else contentColorFor(color),
+            content = content,
+        )
     }
 }

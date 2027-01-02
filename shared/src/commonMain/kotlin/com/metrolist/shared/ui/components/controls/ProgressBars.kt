@@ -156,7 +156,12 @@ private fun LensBusyBar(
             .drawBehind {
                 drawRect(track)
                 val length = size.width * 0.34f
-                drawRoundRect(fill, Offset((size.width - length) * sweep.value, 0f), Size(length, size.height), CornerRadius(size.height / 2))
+                drawRoundRect(
+                    fill,
+                    Offset((size.width - length) * sweep.value, 0f),
+                    Size(length, size.height),
+                    CornerRadius(size.height / 2),
+                )
             },
     )
 }

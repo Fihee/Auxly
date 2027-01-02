@@ -75,7 +75,12 @@ private fun LensButton(
         colors = resolved,
         elevation = null,
         contentPadding =
-            contentPadding ?: if (shown == LensButtonStyle.PLAIN) ButtonDefaults.TextButtonContentPadding else PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+            contentPadding
+                ?: if (shown == LensButtonStyle.PLAIN) {
+                    ButtonDefaults.TextButtonContentPadding
+                } else {
+                    PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                },
         interactionSource = source,
     ) {
         ProvideTextStyle(LocalTextStyle.current.copy(fontWeight = FontWeight.SemiBold)) { content() }

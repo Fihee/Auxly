@@ -58,7 +58,14 @@ fun Slider(
         interactionSource = interactionSource,
         thumb =
             thumb ?: {
-                if (lens) LensSliderKnob(interactionSource, enabled) else SliderDefaults.Thumb(interactionSource, colors = colors, enabled = enabled)
+                if (lens) {
+                    LensSliderKnob(
+                        interactionSource,
+                        enabled,
+                    )
+                } else {
+                    SliderDefaults.Thumb(interactionSource, colors = colors, enabled = enabled)
+                }
             },
         track =
             track ?: { sliderState ->

@@ -54,6 +54,10 @@ import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.signInBlockedByOfflineMode
 import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.tryOpenUrl
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 import java.awt.Dimension
 import java.awt.KeyboardFocusManager
 import java.awt.event.WindowAdapter
@@ -63,10 +67,6 @@ import javax.swing.JDialog
 import javax.swing.WindowConstants
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DiscordLoginDialog(

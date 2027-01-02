@@ -551,7 +551,10 @@ fun TokenLoginScreen(
                             shape = RoundedCornerShape(if (lens) 0.dp else 4.dp),
                             color = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
                         ) {
-                            Column(Modifier.fillMaxWidth().padding(if (lens) 0.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(if (lens) 0.dp else 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 TokenLoginTextField(
                                     state = tokenText,
                                     enabled = !isSaving,

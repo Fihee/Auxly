@@ -176,7 +176,14 @@ internal class LensGlassNode(
             return
         }
         val corner = Offset(size.width, size.height)
-        val origin = if (source.fromPopup) from.screenToLocal(target.localToScreen(Offset.Zero)) else from.localPositionOf(target, Offset.Zero)
+        val origin =
+            if (source.fromPopup) {
+                from.screenToLocal(
+                    target.localToScreen(Offset.Zero),
+                )
+            } else {
+                from.localPositionOf(target, Offset.Zero)
+            }
         val end = if (source.fromPopup) from.screenToLocal(target.localToScreen(corner)) else from.localPositionOf(target, corner)
         if (end.x <= origin.x || end.y <= origin.y) return
         val layer = behind ?: requireGraphicsContext().createGraphicsLayer().also { behind = it }

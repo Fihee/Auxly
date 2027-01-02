@@ -167,7 +167,11 @@ private fun LensMark(
                 val shown = progress.value
                 if (filled) {
                     val line = 1.5.dp.toPx()
-                    if (shown < 1f) drawCircle(ring, size.minDimension / 2 - line, style = Stroke(line), alpha = (1f - shown).coerceIn(0f, 1f))
+                    if (shown <
+                        1f
+                    ) {
+                        drawCircle(ring, size.minDimension / 2 - line, style = Stroke(line), alpha = (1f - shown).coerceIn(0f, 1f))
+                    }
                     if (shown > 0f) drawCircle(fill, size.minDimension / 2 * (0.6f + 0.4f * shown), alpha = shown.coerceIn(0f, 1f))
                 }
                 drawCheck(shown.coerceIn(0f, 1f), mark, whole, part, measure, if (filled) 0.5f else 0.72f)

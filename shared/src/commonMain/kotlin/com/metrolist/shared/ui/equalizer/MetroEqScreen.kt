@@ -182,12 +182,6 @@ import com.metrolist.shared.ui.settings.LocalSettingsPageBottomPadding
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
-import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.exp
-import kotlin.math.ln
-import kotlin.math.round
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -198,6 +192,12 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.round
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -834,7 +834,11 @@ private fun EqualizerGraph(
                                 drawLine(lineColor.copy(alpha = 0.18f), Offset(left, gainY), Offset(left + width, gainY), 1.dp.toPx())
                                 drawCircle(lineColor.copy(alpha = 0.18f), 11.dp.toPx(), Offset(px, gainY))
                             }
-                            drawCircle(if (lens) Color.White else backgroundColor, if (selected) 8.dp.toPx() else 6.dp.toPx(), Offset(px, gainY))
+                            drawCircle(
+                                if (lens) Color.White else backgroundColor,
+                                if (selected) 8.dp.toPx() else 6.dp.toPx(),
+                                Offset(px, gainY),
+                            )
                             drawCircle(color, if (selected) 8.dp.toPx() else 6.dp.toPx(), Offset(px, gainY), style = Stroke(2.dp.toPx()))
                         }
                     }

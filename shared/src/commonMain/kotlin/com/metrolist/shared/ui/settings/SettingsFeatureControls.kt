@@ -99,9 +99,9 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.lyricsProviderName
 import com.metrolist.shared.ui.theme.parseThemeSeedColor
 import com.metrolist.shared.ui.theme.themeColorScheme
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableColumn
+import kotlin.math.roundToInt
 
 @Composable
 fun settingsPageSubtitle(

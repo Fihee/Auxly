@@ -28,9 +28,9 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
-import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
 
 private const val CHECK_INTERVAL_MS = 60 * 60 * 1_000L
 

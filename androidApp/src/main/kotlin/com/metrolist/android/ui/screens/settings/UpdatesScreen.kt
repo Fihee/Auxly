@@ -163,13 +163,6 @@ import com.metrolist.shared.update.UPDATE_CHANNEL_STABLE
 import com.metrolist.shared.update.followsNightlyUpdates
 import com.metrolist.shared.utils.FileSizeUnits
 import com.metrolist.shared.utils.formatFileSize
-import java.io.File
-import java.text.DateFormat
-import java.time.Instant
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -177,6 +170,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import java.io.File
+import java.text.DateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Date
 import com.metrolist.shared.settings.Settings as AppSettings
 
 @Composable
@@ -583,7 +583,11 @@ fun UpdateDetailsScreen(
                 TopAppBar(
                     title = {},
                     navigationIcon = {
-                        PageBarButton(pageBackIcon(), stringResource(if (crashRecovery) Res.string.crash_back else Res.string.back), onClick = onNavigateBack)
+                        PageBarButton(
+                            pageBackIcon(),
+                            stringResource(if (crashRecovery) Res.string.crash_back else Res.string.back),
+                            onClick = onNavigateBack,
+                        )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                 )

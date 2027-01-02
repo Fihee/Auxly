@@ -48,7 +48,17 @@ fun DropdownMenu(
     MaterialDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = if (lens) Modifier.lensPopupGlass(LensMenuShape).clip(LensMenuShape).then(modifier).padding(horizontal = 8.dp) else modifier,
+        modifier =
+            if (lens) {
+                Modifier
+                    .lensPopupGlass(
+                        LensMenuShape,
+                    ).clip(LensMenuShape)
+                    .then(modifier)
+                    .padding(horizontal = 8.dp)
+            } else {
+                modifier
+            },
         offset = offset,
         scrollState = scrollState,
         properties = properties,

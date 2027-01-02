@@ -99,9 +99,9 @@ import com.metrolist.shared.ui.utils.rememberCopyAppDiagnostics
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.window.Popup as PlatformPopup
 
 @Composable
@@ -273,7 +273,15 @@ internal fun AccountMenuContent(
             )
             val tokenInteraction = remember { MutableInteractionSource() }
             val tokenPressed by tokenInteraction.collectIsPressedAsState()
-            val tokenShape = if (lens) lensGroupShape(first = false, last = true) else segmentedGroupShape(isFirst = false, isLast = true, pressed = tokenPressed)
+            val tokenShape =
+                if (lens) {
+                    lensGroupShape(
+                        first = false,
+                        last = true,
+                    )
+                } else {
+                    segmentedGroupShape(isFirst = false, isLast = true, pressed = tokenPressed)
+                }
             Row(
                 modifier =
                     Modifier
@@ -288,8 +296,7 @@ internal fun AccountMenuContent(
                             } else {
                                 Modifier.background(colorScheme.surfaceContainer)
                             },
-                        )
-                        .clickable(
+                        ).clickable(
                             interactionSource = tokenInteraction,
                             indication = ripple(enableFocusIndication = false),
                             role = Role.Button,
@@ -490,7 +497,15 @@ private fun AccountMenuHero(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val lens = usesLensLook()
-    val heroShape = if (lens) lensGroupShape(first = true, last = false) else segmentedGroupShape(isFirst = true, isLast = false, pressed = false)
+    val heroShape =
+        if (lens) {
+            lensGroupShape(
+                first = true,
+                last = false,
+            )
+        } else {
+            segmentedGroupShape(isFirst = true, isLast = false, pressed = false)
+        }
     val avatarShape = if (lens) CircleShape else MaterialShapes.Cookie9Sided.toPolygonShape()
     val reveal = remember { Animatable(0f) }
     val spatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
