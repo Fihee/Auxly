@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.metrolist.shared.deviceconnect.AppleMusicJamWindow
 import com.metrolist.shared.deviceconnect.DeviceConnectManager
 import com.metrolist.shared.deviceconnect.DeviceConnectPlaybackStatus
 import com.metrolist.shared.deviceconnect.JamError
@@ -209,7 +210,7 @@ internal fun JamContent(
 
     fun join(link: String) {
         otherApp = null
-        if (PhoneMicWindow.offer(link)) {
+        if (AppleMusicJamWindow.offer(link) || PhoneMicWindow.offer(link)) {
             JamWindow.close()
             return
         }

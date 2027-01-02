@@ -40,6 +40,8 @@ With `jamAskBeforeJoining` on, the host sees the request and the handshake's six
 
 Guests may play, pause, skip, select a queue entry, add, remove and move songs, shuffle and repeat. They cannot clear the queue, seek or change the volume. With `jamGuestsControlQueue` off, they can only add songs. Playing a song adds only that song to the shared queue. Both apps apply `jamGuestCommand`, and the host answers anything else, including `PULL` and `TRANSFER`, with `NOT_ALLOWED`. Songs added to an empty queue start playing. Jam peers are never playback targets or default devices. A guest that loses the connection retries for about a minute. Starting a Listen Together room ends the jam.
 
+Codes from other services are not Auxly jams. `AppleMusicJam.kt` recognizes `https://music.apple.com/join?p=…` and opens Apple's web page for the jam in an embedded browser: a WebView on Android, `WKWebView` on iOS and the desktop browser on computers. The page is loaded unchanged, with no scripts and the browser's own user agent, because Apple handles sign-in, the host's approval and playback control there. Auxly only keeps the browser's cookies. This is experimental. Removing the `AppleMusicJamWindow.offer` call from `JamPage.kt` turns it off, and the page then offers to open the link in Apple Music. Spotify has no public way for another app to join a Jam, so its links open in Spotify.
+
 ## Trust and playback ownership
 
 Pairing is mutual and non-transitive. Each new pair needs approval, even within one account. Code-capable peers compare and approve the same code on both devices within a monotonic five-minute deadline. The account fingerprint is a discovery filter, not authorization.
