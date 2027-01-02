@@ -42,6 +42,7 @@ import com.metrolist.shared.ui.design.lens.LensPillHeight
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.tvFocusHighlight
+import com.metrolist.shared.ui.tv.tvMainAction
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -108,7 +109,7 @@ private fun LensHeaderActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showPlayback) {
-            LensPillButton(stringResource(Res.string.play), MetrolistIcons.Default.PlayArrow, onPlayAll, Modifier.weight(1f))
+            LensPillButton(stringResource(Res.string.play), MetrolistIcons.Default.PlayArrow, onPlayAll, Modifier.weight(1f).tvMainAction())
             LensPillButton(shuffleLabel, MetrolistIcons.Rounded.Shuffle, onShuffle, Modifier.weight(1f))
         }
         if (onFavorite != null) {

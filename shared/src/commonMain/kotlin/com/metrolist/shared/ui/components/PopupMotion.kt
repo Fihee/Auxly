@@ -18,6 +18,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -29,18 +32,24 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.design.lens.LensTvSolidColors
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.NavigationPopupOrigin
 import com.metrolist.shared.ui.navigation.blockInput
+import com.metrolist.shared.ui.navigation.isUsable
 import com.metrolist.shared.ui.navigation.resetPopupSource
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
+import com.metrolist.shared.ui.utils.supportsNativeBlur
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.window.Dialog as PlatformDialog
@@ -49,7 +58,9 @@ import androidx.compose.ui.window.Popup as PlatformPopup
 internal class PopupSession {
     val state = PopupTransitionState()
     val alpha = Animatable(0f)
-    val scale = Animatable(0.95f)
+
+    /** 0 is at the button that opened the popup and 1 is fully open. A spring can pass either end. */
+    val growth = Animatable(0f)
     val sheetVisible = mutableStateOf(false)
     var origin: NavigationPopupOrigin? = null
 }
@@ -76,12 +87,16 @@ private fun rememberPopupSession(visible: Boolean): PopupSession {
     val containers = LocalNavigationContainerState.current
     if (session.state.request(visible) && visible) session.origin = containers?.takePopupSource()
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     LaunchedEffect(visible) {
+        // Hiding stops once nothing shows, which leaves the last popup partly grown.
+        if (visible && session.alpha.value == 0f) session.growth.snapTo(0f)
         session.state.animate {
             coroutineScope {
-                launch { session.alpha.animateTo(if (visible) 1f else 0f, effects) }
-                launch { session.scale.animateTo(if (visible) 1f else 0.95f, spatial) }
+                val growing = launch { session.growth.animateTo(if (visible) 1f else 0f, spatial) }
+                session.alpha.animateTo(if (visible) 1f else 0f, effects)
+                // The window under an invisible popup must not wait for the rest of the spring.
+                if (!visible) growing.cancel()
             }
         }
     }
@@ -115,13 +130,44 @@ fun PopupVisibility(
     }
 }
 
+/** How much smaller a popup starts. One that grows out of a button starts about as wide as that button. */
+private const val PLAIN_START_SCALE = 0.95f
+private const val SMALLEST_START_SCALE = 0.3f
+private const val LARGEST_START_SCALE = 0.6f
+
+/** The text sharpens while the popup grows, so the change of size is not read as stretched letters. */
+private val PopupBlurRadius = 16.dp
+
+/** Grows the popup out of the button that opened it, and back into it. At rest the layer changes nothing. */
 @Composable
 fun Modifier.popupMotion(interactive: Boolean = true): Modifier {
     val session = LocalPopupSession.current ?: rememberPopupSession(true)
-    return graphicsLayer {
+    val calm = Settings.shared.usesCompatibilityMode || LocalIsTv.current
+    val blurs = !calm && supportsNativeBlur() && Settings.shared.allowsLiveBlur
+    var screenBounds by remember { mutableStateOf(Rect.Zero) }
+    return onGloballyPositioned { coordinates ->
+        val topLeft = coordinates.localToScreen(Offset.Zero)
+        val bounds = Rect(topLeft, coordinates.size.toSize())
+        screenBounds = if (bounds.isUsable()) bounds else Rect.Zero
+    }.graphicsLayer {
         alpha = session.alpha.value.coerceIn(0f, 1f)
-        scaleX = session.scale.value
-        scaleY = session.scale.value
+        val growth = session.growth.value
+        if (growth == 1f) return@graphicsLayer
+        val button = session.origin?.screenBounds?.takeUnless { calm || screenBounds.isEmpty }
+        val start = button?.let { (it.width / screenBounds.width).coerceIn(SMALLEST_START_SCALE, LARGEST_START_SCALE) } ?: PLAIN_START_SCALE
+        val scale = lerp(start, 1f, growth).coerceAtLeast(0f)
+        scaleX = scale
+        scaleY = scale
+        if (button != null) {
+            transformOrigin =
+                TransformOrigin(
+                    (button.center.x - screenBounds.left) / screenBounds.width,
+                    (button.center.y - screenBounds.top) / screenBounds.height,
+                )
+        }
+        val rest = (1f - growth).coerceIn(0f, 1f)
+        val radius = PopupBlurRadius.toPx() * rest * rest
+        if (blurs && radius >= 1f) renderEffect = BlurEffect(radius, radius, TileMode.Decal)
     }.blockInput(!session.state.acceptsInput || !interactive)
 }
 

@@ -64,6 +64,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The space between the side menu and what a page shows. */
 internal val LensTvPageInset = 24.dp
+
+/** The space between covers. A focused cover lifts over it on a television. */
+@Composable
+internal fun lensGridGap(): Dp = if (usesLensTvLook()) 20.dp else 12.dp
+
+@Composable
+internal fun lensGridRowGap(): Dp = if (usesLensTvLook()) 20.dp else 16.dp
+
 internal val LensTvHeroSize = 204.dp
 internal val LensTvTileSize = 132.dp
 private val CoverSpacing = 20.dp

@@ -63,6 +63,7 @@ internal fun TvNavigationFocus(
     val focusDrops = LocalTvFocusDrops.current()
     var handledFocusDrops by remember { mutableIntStateOf(focusDrops) }
     var pageHadFocus by remember { mutableStateOf(false) }
+    var pageHasFocus by remember { mutableStateOf(false) }
     val fallback = LocalTvNavigationFocusFallback.current
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -90,7 +91,8 @@ internal fun TvNavigationFocus(
             // Back returns to the opened item, which may take a few frames to load again.
             val restored = restoreFocus && focusRequester.restoreFocusWhenReady()
             restoreFocus = false
-            val focused = restored || (hasFocusableContent && focusRequester.requestFocusWhenReady())
+            // A page may have picked its main button already.
+            val focused = restored || (pageHasFocus && !focusDropped) || (hasFocusableContent && focusRequester.requestFocusWhenReady())
             initialFocusRequested = true
             handledFocusDrops = focusDrops
             if (!focused) {
@@ -103,8 +105,10 @@ internal fun TvNavigationFocus(
         Box(
             Modifier
                 .fillMaxSize()
-                .onFocusChanged { if (it.hasFocus) pageHadFocus = true }
-                .focusRequester(focusRequester)
+                .onFocusChanged {
+                    pageHasFocus = it.hasFocus
+                    if (it.hasFocus) pageHadFocus = true
+                }.focusRequester(focusRequester)
                 .focusRestorer()
                 .focusGroup(),
         ) {

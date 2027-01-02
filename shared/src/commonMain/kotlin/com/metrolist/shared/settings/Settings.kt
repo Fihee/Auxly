@@ -84,6 +84,7 @@ import com.metrolist.shared.constants.CastEnabledKey
 import com.metrolist.shared.constants.CastVolumeStepKey
 import com.metrolist.shared.constants.ClassicRecommendationsKey
 import com.metrolist.shared.constants.CollectionCoversKey
+import com.metrolist.shared.constants.CompatibilityModeKey
 import com.metrolist.shared.constants.CoverArtCacheJsonKey
 import com.metrolist.shared.constants.CoverArtSourceKey
 import com.metrolist.shared.constants.DatabaseLikesRecoveryVersionKey
@@ -270,6 +271,7 @@ import com.metrolist.shared.constants.SleepTimerDefaultFinishCurrentSongKey
 import com.metrolist.shared.constants.SleepTimerDefaultMinutesKey
 import com.metrolist.shared.constants.SliderTrackThicknessDpKey
 import com.metrolist.shared.constants.SlimNavBarKey
+import com.metrolist.shared.constants.SlowFramesAppVersionKey
 import com.metrolist.shared.constants.SongShareLinkKey
 import com.metrolist.shared.constants.SonosphereEnabledKey
 import com.metrolist.shared.constants.SonosphereTokenKey
@@ -609,6 +611,10 @@ class Settings(
     var highContrast by preference(HighContrastKey, false)
     var animationPreference by preference(AnimationPreferenceKey, AnimationPreference.SYSTEM)
     var disableBlur by preference(DisableBlurKey, false)
+    var compatibilityMode by preference(CompatibilityModeKey, CompatibilityMode.AUTOMATIC)
+
+    /** The app version that missed too many frames here. A new version is measured again, because it may be faster. */
+    private var slowFramesAppVersion by preference(SlowFramesAppVersionKey, "")
     var minimumTextScale by preference(MinimumTextScaleKey, 1f)
 
     /** What the operating system asks for. Each platform host keeps this current while the app runs. */
@@ -616,6 +622,34 @@ class Settings(
 
     /** Battery saver or low power mode. Each phone host keeps this current while the app runs. */
     var systemPowerSaving by mutableStateOf(false)
+
+    /** Too little memory or graphics power for live glass. Each platform host sets this once at startup. */
+    var hasSlowHardware by mutableStateOf(false)
+
+    val missesFrames: Boolean
+        get() = slowFramesAppVersion == BuildConfig.APP_VERSION
+
+    internal fun rememberMissedFrames() {
+        slowFramesAppVersion = BuildConfig.APP_VERSION
+    }
+
+    /** Chooses [mode] and forgets what was measured before, so that choosing Automatic again starts afresh. */
+    fun selectCompatibilityMode(mode: CompatibilityMode) {
+        compatibilityMode = mode
+        slowFramesAppVersion = ""
+    }
+
+    /** Whether to draw still glass instead of live blur, and to keep movement short and free of bounces. */
+    val usesCompatibilityMode: Boolean
+        get() =
+            when (compatibilityMode) {
+                CompatibilityMode.ON -> true
+                CompatibilityMode.OFF -> false
+                CompatibilityMode.AUTOMATIC -> hasSlowHardware || missesFrames || systemPowerSaving || systemAsksForLess
+            }
+
+    private val systemAsksForLess: Boolean
+        get() = systemAccessibility.run { reducedMotion || blurDisabled || motionScale <= 0f }
 
     val contrastLevel: Float
         get() = if (highContrast) 1f else systemAccessibility.contrast
@@ -649,10 +683,12 @@ class Settings(
         get() {
             val style = playerBackgroundStyle
             val hasBlur = style == PlayerBackgroundStyle.BLURRED_ARTWORK || style == PlayerBackgroundStyle.LIQUID
+            val staysStill = reducesMotion || usesCompatibilityMode
             return when {
                 usesHighContrast -> PlayerBackgroundStyle.SOLID
                 removesBlur && hasBlur -> PlayerBackgroundStyle.GRADIENT
-                reducesMotion && style == PlayerBackgroundStyle.ANIMATED_GRADIENT -> PlayerBackgroundStyle.GRADIENT
+                staysStill && style == PlayerBackgroundStyle.ANIMATED_GRADIENT -> PlayerBackgroundStyle.GRADIENT
+                usesCompatibilityMode && style == PlayerBackgroundStyle.LIQUID -> PlayerBackgroundStyle.BLURRED_ARTWORK
                 else -> style
             }
         }
@@ -692,8 +728,12 @@ class Settings(
         }
     }
 
+    /** Whether content that moves may be blurred again on every frame. A blurred cover is drawn once and stays. */
+    val allowsLiveBlur: Boolean
+        get() = !removesBlur && !usesCompatibilityMode
+
     val allowsContentBlur: Boolean
-        get() = !removesBlur && !usesHighContrast
+        get() = allowsLiveBlur && !usesHighContrast
 
     var androidRefreshRateMode by preference(AndroidRefreshRateModeKey, AndroidRefreshRateMode.SYSTEM)
     var enableLandscapeScaling by preference(EnableLandscapeScalingKey, false)

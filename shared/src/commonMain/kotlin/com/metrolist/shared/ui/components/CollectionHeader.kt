@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.ui.design.lens.LensTvPageInset
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -61,14 +63,17 @@ internal fun mediumCollectionArtworkSize(
 private const val LENS_COVER_WIDTH = 0.66f
 private val LensCoverMaxWidth = 260.dp
 
+/** Leaves room for the title and the buttons below the cover on a television. */
+private val LensTvCoverWidth = 220.dp
+
 /** Keeps Play and Shuffle together under the cover on wide pages. */
 internal val LensHeaderActionsMaxWidth = 440.dp
 
 @Composable
 internal fun Modifier.collectionCoverWidth(isWide: Boolean): Modifier =
-    if (usesLensLook() &&
-        !isWide
-    ) {
+    if (usesLensTvLook()) {
+        widthIn(max = LensTvCoverWidth).fillMaxWidth()
+    } else if (usesLensLook() && !isWide) {
         fillMaxWidth(LENS_COVER_WIDTH).wrapContentWidth().widthIn(max = LensCoverMaxWidth).fillMaxWidth()
     } else {
         fillMaxWidth()
@@ -180,7 +185,7 @@ fun DetailBackButton(
         icon = pageBackIcon(),
         contentDescription = stringResource(Res.string.go_back),
         onClick = onBackClick,
-        modifier = modifier.padding(start = 8.dp, top = 8.dp),
+        modifier = modifier.padding(start = if (usesLensTvLook()) LensTvPageInset else 8.dp, top = if (usesLensTvLook()) 18.dp else 8.dp),
     )
 }
 
@@ -235,14 +240,15 @@ fun CollectionHeaderNavigation(
     content: @Composable () -> Unit,
 ) {
     val navigationVisible = selectionControls == null && onBackClick != null
+    val barHeight = if (usesLensTvLook()) 80.dp else 64.dp
     Column(Modifier.fillMaxSize()) {
         selectionControls?.invoke()
         // One call site for the content, so starting a selection keeps its state and the focused song.
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            Box(Modifier.padding(top = if (navigationVisible) 64.dp else 0.dp)) { content() }
+            Box(Modifier.padding(top = if (navigationVisible) barHeight else 0.dp)) { content() }
             if (navigationVisible) {
                 if (title != null) {
-                    Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.CenterStart) { title() }
+                    Box(Modifier.fillMaxWidth().height(barHeight), contentAlignment = Alignment.CenterStart) { title() }
                 }
                 DetailBackButton(onBackClick)
                 if (onMoreOptions != null) {
@@ -254,7 +260,7 @@ fun CollectionHeaderNavigation(
                             Modifier
                                 .align(
                                     Alignment.TopEnd,
-                                ).padding(end = 8.dp, top = 8.dp)
+                                ).padding(end = if (usesLensTvLook()) LensTvPageInset else 8.dp, top = (barHeight - 44.dp) / 2)
                                 .navigationPopupSource(),
                     )
                 }

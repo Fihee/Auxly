@@ -185,9 +185,9 @@ import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.voiceSearchRequest
 import com.metrolist.android.ui.component.FloatingTopAppBar
 import com.metrolist.android.ui.component.LocalSwipeFeedback
-import com.metrolist.android.ui.component.TabTopBarHeight
 import com.metrolist.android.ui.component.TopBarIconButton
 import com.metrolist.android.ui.component.floatingBarCircle
+import com.metrolist.android.ui.component.tabTopBarHeight
 import com.metrolist.android.ui.components.AccountMenu
 import com.metrolist.android.ui.components.DesktopCaptionBar
 import com.metrolist.android.ui.components.DesktopMiniPlayerHeight
@@ -1703,7 +1703,10 @@ fun MetrolistApp(
 
                                                                 Screen.Library -> {
                                                                     if (usesLensLook || usesLensTvLook) {
-                                                                        LensTitle(stringResource(Res.string.filter_library))
+                                                                        LensTitle(
+                                                                            stringResource(Res.string.filter_library),
+                                                                            Modifier.padding(start = if (usesLensTvLook) 8.dp else 0.dp),
+                                                                        )
                                                                     } else {
                                                                         TopBarTitle(stringResource(Res.string.filter_library))
                                                                     }
@@ -1817,7 +1820,7 @@ fun MetrolistApp(
                                                     )
                                                 } else {
                                                     TopAppBar(
-                                                        expandedHeight = TabTopBarHeight,
+                                                        expandedHeight = tabTopBarHeight(),
                                                         navigationIcon = {
                                                         },
                                                         title = topBarTitle,

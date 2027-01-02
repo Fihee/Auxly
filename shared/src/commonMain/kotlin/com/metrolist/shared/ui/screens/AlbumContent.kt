@@ -68,6 +68,7 @@ import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -245,7 +246,18 @@ fun AlbumContent(
                     ) {
                         Text(
                             text = album.title,
-                            modifier = Modifier.padding(start = 64.dp, end = if (onMoreOptions != null) 64.dp else 16.dp),
+                            modifier =
+                                Modifier.padding(
+                                    start = if (usesLensTvLook()) 84.dp else 64.dp,
+                                    end =
+                                        if (onMoreOptions !=
+                                            null
+                                        ) {
+                                            64.dp
+                                        } else {
+                                            16.dp
+                                        },
+                                ),
                             style = MaterialTheme.typography.titleLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -256,8 +268,8 @@ fun AlbumContent(
             selectionControls = selectionControls.takeIf { selectionActive },
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize().then(hingeSplit.modifier), contentAlignment = Alignment.TopCenter) {
-                // Lens keeps the cover centered above the songs at every width.
-                val lens = usesLensLook()
+                // Lens keeps the cover centered above the songs at every width, except on a television, whose pages are low.
+                val lens = usesLensLook() && !usesLensTvLook()
                 val isWide = (!lens && maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED) || hingeSplit.splitsPanes
                 SideEffect { twoPane = isWide }
                 val isMedium = !lens && maxWidth.widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM

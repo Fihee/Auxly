@@ -1,7 +1,6 @@
 package com.metrolist.shared.ui.design.lens
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
@@ -20,6 +19,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
@@ -29,6 +29,7 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.traverseAncestors
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.theme.LensMotion
 import kotlinx.coroutines.launch
 
 /** How the element under the remote shows it. Each one also lifts toward the viewer. */
@@ -45,6 +46,12 @@ internal enum class LensTvFocus {
 
 private val LiftDistance = 7.dp
 private const val MAX_LIFT = 1.08f
+
+/** How far the sheet of glass reaches past a row or card, so nothing touches its edge. */
+private val PlateReachX = 8.dp
+private val PlateReachY = 5.dp
+
+/** Inverts the colors and lets the faint fill of a control vanish, which would look like dirt on the bright glass. */
 private val Inverted =
     ColorFilter.colorMatrix(
         ColorMatrix(
@@ -53,22 +60,22 @@ private val Inverted =
                 0f,
                 0f,
                 0f,
-                255f,
+                255f, // red
                 0f,
                 -1f,
                 0f,
                 0f,
-                255f,
+                255f, // green
                 0f,
                 0f,
                 -1f,
                 0f,
-                255f,
+                255f, // blue
                 0f,
                 0f,
                 0f,
-                1f,
-                0f,
+                1.5f,
+                -0.5f * 255f, // alpha
             ),
         ),
     )
@@ -138,7 +145,7 @@ private fun Modifier.Node.animateLift(
     focused: Boolean,
 ) {
     val target = if (focused) 1f else 0f
-    if (isAttached && lift.targetValue != target) coroutineScope.launch { lift.animateTo(target, spring(stiffness = 900f)) }
+    if (isAttached && lift.targetValue != target) coroutineScope.launch { lift.animateTo(target, LensMotion.focus()) }
 }
 
 private fun ContentDrawScope.drawLifted(
@@ -157,9 +164,11 @@ private fun ContentDrawScope.drawLifted(
         val outline = shape.createOutline(size, layoutDirection, this)
         when (style) {
             LensTvFocus.PLATE -> {
-                drawOutline(outline, ink.copy(alpha = 0.22f * lift))
+                inset(-PlateReachX.toPx(), -PlateReachY.toPx()) {
+                    drawOutline(shape.createOutline(size, layoutDirection, this), ink.copy(alpha = 0.2f * lift))
+                    drawGlassRim(shape, ink, lift)
+                }
                 this@drawLifted.drawContent()
-                drawGlassRim(shape, ink, lift)
             }
 
             LensTvFocus.HALO -> {

@@ -10,6 +10,7 @@ import androidx.compose.material3.DropdownMenuPopupPositionProvider
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.MenuGroupShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -19,11 +20,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
+import com.metrolist.shared.ui.design.lens.LensTvClearColors
 import com.metrolist.shared.ui.design.lens.LensTvSolidColors
 import com.metrolist.shared.ui.design.lens.lensTvGlass
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
+import androidx.compose.material3.DropdownMenuGroup as MaterialDropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup as MaterialDropdownMenuPopup
 
 @Composable
@@ -79,5 +82,29 @@ fun DropdownMenuPopup(
         properties = properties,
     ) {
         CompositionLocalProvider(*appearanceLocals) { LensTvSolidColors { content() } }
+    }
+}
+
+/** A group of a menu. On a television it is a piece of glass. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun DropdownMenuGroup(
+    shapes: MenuGroupShapes,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MenuDefaults.groupStandardContainerColor,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (!usesLensTvLook()) {
+        MaterialDropdownMenuGroup(shapes = shapes, modifier = modifier, containerColor = containerColor, content = content)
+        return
+    }
+    MaterialDropdownMenuGroup(
+        shapes = shapes,
+        modifier = Modifier.lensTvGlass(shapes.shape).then(modifier),
+        containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+    ) {
+        LensTvClearColors { content() }
     }
 }

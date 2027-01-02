@@ -56,7 +56,7 @@ fun GenreCard(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = if (usesLensTvLook()) 64.dp else 52.dp).materialFocusOutline(shape),
         shape = shape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         tonalElevation = 1.dp,

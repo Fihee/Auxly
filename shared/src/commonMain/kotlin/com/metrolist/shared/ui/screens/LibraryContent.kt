@@ -157,7 +157,11 @@ import com.metrolist.shared.ui.design.lens.LensLibraryBack
 import com.metrolist.shared.ui.design.lens.LensLibraryRow
 import com.metrolist.shared.ui.design.lens.LensSortRow
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LensTvPageInset
+import com.metrolist.shared.ui.design.lens.lensGridGap
+import com.metrolist.shared.ui.design.lens.lensGridRowGap
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -537,6 +541,7 @@ fun LibraryContent(
             haptics.perform(HapticEvent.DRAG_SNAP)
             if (persist) onManualOrderChange(reorderOrder)
         }
+        val pageInset = if (usesLensTvLook()) LensTvPageInset else 16.dp
         val sizedGrid = isGridView && useGridItemSize && pinchColumns == 0
         val gridGap = if (isGridView) (14 - (if (pinchColumns > 0) pinchColumns else gridColumns) * 2).dp else 8.dp
         val currentLayout =
@@ -550,8 +555,8 @@ fun LibraryContent(
                 } else {
                     LibraryGridCells(gridColumns, tileWidth = if (lens) 520.dp / gridColumns else 360.dp / gridColumns)
                 },
-                horizontalGap = if (sizedGrid || (lens && isGridView)) (if (lens) 12.dp else GridTileSpacing) else gridGap,
-                verticalGap = if (sizedGrid || (lens && isGridView)) (if (lens) 16.dp else GridRowSpacing) else gridGap,
+                horizontalGap = if (sizedGrid || (lens && isGridView)) (if (lens) lensGridGap() else GridTileSpacing) else gridGap,
+                verticalGap = if (sizedGrid || (lens && isGridView)) (if (lens) lensGridRowGap() else GridRowSpacing) else gridGap,
             )
         val retainedScrollState = scrollState
         val motionScheme = MaterialTheme.motionScheme
@@ -614,8 +619,8 @@ fun LibraryContent(
                         contentPadding =
                             PaddingValues(
                                 top = topPadding,
-                                start = 16.dp,
-                                end = 16.dp,
+                                start = pageInset,
+                                end = pageInset,
                                 bottom = bottomPadding + extraBottomPadding,
                             ),
                         horizontalArrangement = Arrangement.spacedBy(layout.horizontalGap),

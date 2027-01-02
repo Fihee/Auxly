@@ -41,6 +41,7 @@ import com.metrolist.shared.generated.resources.playlist_direction_ascending
 import com.metrolist.shared.generated.resources.playlist_direction_descending
 import com.metrolist.shared.generated.resources.sort_options
 import com.metrolist.shared.model.SortDirection
+import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
@@ -60,6 +61,7 @@ internal fun LensLibraryRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .focusOutline(RoundedCornerShape(12.dp))
                     .clickable(role = Role.Button, onClick = onClick)
                     .heightIn(min = 54.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -131,6 +133,7 @@ internal fun <T> LensSortRow(
             Row(
                 modifier =
                     Modifier
+                        .focusOutline(RoundedCornerShape(8.dp))
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(onClickLabel = stringResource(Res.string.sort_options), role = Role.Button) { expanded = true }
                         .heightIn(min = 44.dp),

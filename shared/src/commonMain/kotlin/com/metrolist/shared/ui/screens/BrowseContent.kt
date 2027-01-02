@@ -86,6 +86,8 @@ import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTvPageInset
+import com.metrolist.shared.ui.design.lens.lensGridGap
+import com.metrolist.shared.ui.design.lens.lensGridRowGap
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -144,12 +146,17 @@ fun BrowseContent(
     val showsAmbience = lensTv && onBackClick == null
     val barColor = if (showsAmbience) Color.Transparent else MaterialTheme.colorScheme.surface
     val sideInset = if (lensTv) LensTvPageInset else 16.dp
+    val tileSpacing = if (lensTv) lensGridGap() else GridTileSpacing
+    val rowSpacing = if (lensTv) lensGridRowGap() else GridRowSpacing
     val backButton: @Composable () -> Unit = {
         if (onBackClick != null) {
             PageBarButton(
                 onClick = onBackClick,
                 // The grid starts behind this bar, so D-pad focus search never treats it as below.
-                modifier = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
+                modifier =
+                    Modifier
+                        .padding(start = if (lensTv) LensTvPageInset - 4.dp else 0.dp, end = if (lensTv) 12.dp else 0.dp)
+                        .focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
             ) {
                 Icon(pageBackIcon(), stringResource(Res.string.back))
             }
@@ -245,8 +252,8 @@ fun BrowseContent(
                             end = padding.calculateRightPadding(layoutDirection) + sideInset,
                             bottom = padding.calculateBottomPadding(),
                         ),
-                    horizontalArrangement = Arrangement.spacedBy(GridTileSpacing),
-                    verticalArrangement = Arrangement.spacedBy(GridRowSpacing),
+                    horizontalArrangement = Arrangement.spacedBy(tileSpacing),
+                    verticalArrangement = Arrangement.spacedBy(rowSpacing),
                     userScrollEnabled = false,
                 ) {
                     if (isSongList) {
@@ -302,6 +309,7 @@ fun BrowseContent(
                     val categorySpacing =
                         when {
                             isDesktop -> GridTileSpacing
+                            lensTv -> 12.dp
                             categoriesOnly -> 5.dp
                             else -> 3.dp
                         }
@@ -316,7 +324,15 @@ fun BrowseContent(
                         maxWidth - padding.calculateLeftPadding(layoutDirection) - padding.calculateRightPadding(layoutDirection) -
                             categoryInset * 2
                     val categoryColumns =
-                        if (fitCategories) ((categoryWidth + GridTileSpacing) / (240.dp + GridTileSpacing)).toInt().coerceAtLeast(1) else 2
+                        if (fitCategories) {
+                            ((categoryWidth + GridTileSpacing) / ((if (lensTv) 180.dp else 240.dp) + GridTileSpacing))
+                                .toInt()
+                                .coerceAtLeast(
+                                    1,
+                                )
+                        } else {
+                            2
+                        }
                     val gridState = rememberLazyGridState()
                     DragScrollableGrid(
                         desktopScrollbar = true,
@@ -335,8 +351,8 @@ fun BrowseContent(
                                 end = padding.calculateRightPadding(layoutDirection) + if (categoriesOnly) 0.dp else sideInset,
                                 bottom = padding.calculateBottomPadding(),
                             ),
-                        horizontalArrangement = Arrangement.spacedBy(GridTileSpacing),
-                        verticalArrangement = Arrangement.spacedBy(if (categoriesOnly) categorySpacing else GridRowSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(tileSpacing),
+                        verticalArrangement = Arrangement.spacedBy(if (categoriesOnly) categorySpacing else rowSpacing),
                     ) {
                         if (headerContent != null) {
                             item(key = "section_actions", span = { GridItemSpan(maxLineSpan) }) { headerContent() }
@@ -369,7 +385,7 @@ fun BrowseContent(
                                         Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = categoryPadding)
-                                            .padding(bottom = if (categoriesOnly || isDesktop) 0.dp else 3.dp),
+                                            .padding(bottom = if (categoriesOnly || isDesktop || lensTv) 0.dp else 3.dp),
                                         horizontalArrangement = Arrangement.spacedBy(categorySpacing),
                                     ) {
                                         items.forEachIndexed { column, item ->
@@ -378,18 +394,26 @@ fun BrowseContent(
                                                 title = item.title,
                                                 onClick = { onItemClick(item, songs) },
                                                 shape =
-                                                    RoundedCornerShape(
-                                                        topStart = if (row == 0 && column == 0) 12.dp else 5.dp,
-                                                        topEnd = if (row == 0 && column == items.lastIndex) 12.dp else 5.dp,
-                                                        bottomStart = if (lastRow && column == 0) 12.dp else 5.dp,
-                                                        bottomEnd = if (lastRow && column == items.lastIndex) 12.dp else 5.dp,
-                                                    ),
+                                                    if (lensTv) {
+                                                        RoundedCornerShape(16.dp)
+                                                    } else {
+                                                        RoundedCornerShape(
+                                                            topStart = if (row == 0 && column == 0) 12.dp else 5.dp,
+                                                            topEnd = if (row == 0 && column == items.lastIndex) 12.dp else 5.dp,
+                                                            bottomStart = if (lastRow && column == 0) 12.dp else 5.dp,
+                                                            bottomEnd = if (lastRow && column == items.lastIndex) 12.dp else 5.dp,
+                                                        )
+                                                    },
                                                 modifier = Modifier.weight(1f),
                                             )
                                         }
                                         // Hold the empty columns of a short last row so its cards keep the grid width.
                                         val emptyColumns = categoryColumns - items.size
-                                        if (!isDesktop && emptyColumns > 0) Spacer(Modifier.weight(emptyColumns.toFloat()))
+                                        if (lensTv) {
+                                            repeat(emptyColumns) { Spacer(Modifier.weight(1f)) }
+                                        } else if (!isDesktop && emptyColumns > 0) {
+                                            Spacer(Modifier.weight(emptyColumns.toFloat()))
+                                        }
                                     }
                                 }
                             } else {

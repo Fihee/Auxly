@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -51,6 +52,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.design.lens.LensTvFocus
@@ -163,6 +166,22 @@ fun RequestTvFocus(
             focusRequested = runCatching { focusRequester.requestFocus() }.getOrDefault(false)
         }
     }
+}
+
+/** Puts the remote on the main button of a page once the page has opened, and leaves it alone when Back returns there. */
+@Composable
+fun Modifier.tvMainAction(): Modifier {
+    if (!LocalIsTv.current) return this
+    val focusRequester = remember { FocusRequester() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(lifecycle) {
+        if (opened) return@LaunchedEffect
+        // The page below saves its place while the new one still moves in.
+        lifecycle.withResumed { }
+        opened = focusRequester.requestFocusWhenReady()
+    }
+    return focusRequester(focusRequester)
 }
 
 /** Keeps a card's caption clear of the focus ring, which is drawn inside the card's edges. */

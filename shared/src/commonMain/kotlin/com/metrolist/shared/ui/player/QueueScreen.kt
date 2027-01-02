@@ -761,7 +761,7 @@ fun QueueScreen(
                     val listModifier =
                         baseListModifier.queueVerticalBlur(
                             blurHeight = 95.dp + navigationBarBottomPadding,
-                            enabled = showBottomBar && !hasSelection && barsVisible && !Settings.shared.removesBlur,
+                            enabled = showBottomBar && !hasSelection && barsVisible && Settings.shared.allowsLiveBlur,
                         )
 
                     DragScrollableColumn(

@@ -6279,6 +6279,17 @@
     <string name="accessibility_animations_off_description">Changes appear at once, and lyrics highlight by line</string>
     <string name="accessibility_animations_system_reduced">Your system settings reduce motion</string>
     <string name="accessibility_animations_system_off">Your system settings turn animations off</string>
+    <!-- Translators: Setting that makes the app look simpler and run faster on slow devices. -->
+    <string name="accessibility_compatibility">Compatibility mode</string>
+    <string name="accessibility_compatibility_description">Simpler glass and shorter animations, for slow devices</string>
+    <!-- Translators: Compatibility mode choices. -->
+    <string name="accessibility_compatibility_on">On</string>
+    <string name="accessibility_compatibility_off">Off</string>
+    <!-- Translators: Compatibility mode descriptions while Automatic is chosen. -->
+    <string name="accessibility_compatibility_not_needed">Not needed now, because this device runs smoothly</string>
+    <string name="accessibility_compatibility_slow_device">On, to keep this device smooth</string>
+    <string name="accessibility_compatibility_battery_saver">On while battery saver is on</string>
+    <string name="accessibility_compatibility_system">On, because your system settings reduce effects</string>
     <string name="accessibility_disable_blur">Turn off blur</string>
     <string name="accessibility_disable_blur_description">Replace blurred backgrounds with plain colors and gradients</string>
     <string name="settings_interface_density_summary">Size of text, icons and controls across the app</string>

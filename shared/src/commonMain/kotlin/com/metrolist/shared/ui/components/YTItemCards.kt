@@ -354,9 +354,9 @@ fun SongListItem(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .alpha(if (enabled) 1f else 0.38f)
+                .focusOutline(if (isCurrent) currentSongRowShape() else gridCellShape())
                 .clip(if (isCurrent) currentSongRowShape() else gridCellShape())
                 .background(colors.container)
-                .focusOutline(if (isCurrent) currentSongRowShape() else gridCellShape())
                 .currentSongSemantics(isCurrent, isPlaying)
                 .tvRowActions()
                 .combinedClickable(
@@ -580,8 +580,8 @@ fun YTGridItem(
         modifier =
             modifier
                 .alpha(if (itemEnabled) 1f else 0.38f)
-                .clip(cellShape)
                 .focusOutline(cellShape)
+                .clip(cellShape)
                 .artworkMenuActions(onMenuClick, menuActionLabel)
                 .then(if (pageArtwork != null) Modifier.navigationPageSource(pageArtwork.token) else Modifier)
                 .combinedClickable(
@@ -862,9 +862,9 @@ fun YTListItem(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .alpha(if (itemEnabled) 1f else 0.38f)
+                .focusOutline(if (currentSong) currentSongRowShape() else gridCellShape())
                 .clip(if (currentSong) currentSongRowShape() else gridCellShape())
                 .background(colors.container)
-                .focusOutline(if (currentSong) currentSongRowShape() else gridCellShape())
                 .currentSongSemantics(currentSong, isPlaying)
                 .then(if (pageArtwork != null) Modifier.navigationPageSource(pageArtwork.token) else Modifier)
                 .tvRowActions()

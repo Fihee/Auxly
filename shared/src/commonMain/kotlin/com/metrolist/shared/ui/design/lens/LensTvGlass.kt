@@ -1,6 +1,7 @@
 package com.metrolist.shared.ui.design.lens
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -98,17 +100,41 @@ fun Modifier.lensTvBackdrop(enabled: Boolean = true): Modifier {
         }
 }
 
+/** The clear colors of the page, for glass inside a window that got solid ones. */
+private val LocalLensTvClearColors = staticCompositionLocalOf<ColorScheme?> { null }
+
 /** Gives a television window without glass of its own solid colors, because the page would show through clear ones. */
 @Composable
 internal fun LensTvSolidColors(content: @Composable () -> Unit) {
-    if (LocalLensTvAmbience.current == null) {
+    val scheme = MaterialTheme.colorScheme
+    if (LocalLensTvAmbience.current == null || LocalLensTvClearColors.current != null) {
         content()
         return
     }
-    val scheme = MaterialTheme.colorScheme
+    CompositionLocalProvider(LocalLensTvClearColors provides scheme) {
+        LensTvColors(remember(scheme) { scheme.solidGlass() }, content)
+    }
+}
+
+/** Makes what lies on [lensTvGlass] clear again inside a window with [LensTvSolidColors]. */
+@Composable
+internal fun LensTvClearColors(content: @Composable () -> Unit) {
+    val scheme = LocalLensTvClearColors.current
+    if (scheme == null) {
+        content()
+    } else {
+        CompositionLocalProvider(LocalLensTvClearColors provides null) { LensTvColors(scheme, content) }
+    }
+}
+
+@Composable
+private fun LensTvColors(
+    scheme: ColorScheme,
+    content: @Composable () -> Unit,
+) {
     // The theme would bring back the indication without the glass focus.
     val indication = LocalIndication.current
-    MaterialTheme(colorScheme = remember(scheme) { scheme.solidGlass() }) {
+    MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalIndication provides indication, content = content)
     }
 }

@@ -38,8 +38,10 @@ import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.design.lens.LensTvPageInset
 import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -75,6 +77,12 @@ fun CollapsingTopAppBar(
             Modifier
         }
 
+    val navigationInset =
+        when {
+            usesLensTvLook() -> LensTvPageInset
+            usesLensLook() -> 8.dp
+            else -> 4.dp
+        }
     Box(modifier.lensTvBackdrop().then(dragModifier).semantics { isTraversalGroup = true }) {
         // Keep Material's sizing, drag/fling handling and background, with one title above it.
         LargeFlexibleTopAppBar(
@@ -92,7 +100,7 @@ fun CollapsingTopAppBar(
                     .clipToBounds(),
             content = {
                 CompositionLocalProvider(LocalContentColor provides colors.navigationIconContentColor) {
-                    Box(Modifier.padding(start = if (usesLensLook()) 8.dp else 4.dp)) { navigationIcon() }
+                    Box(Modifier.padding(start = navigationInset)) { navigationIcon() }
                 }
                 Box {
                     if (title != null) {
@@ -117,7 +125,7 @@ fun CollapsingTopAppBar(
             val controlsConstraints = constraints.copy(minWidth = 0, minHeight = 0, maxHeight = toolbarHeight)
             val navigation = measurables[0].measure(controlsConstraints)
             val actionsPlaceable = measurables[2].measure(controlsConstraints)
-            val inset = 16.dp.roundToPx()
+            val inset = maxOf(navigationInset, 16.dp).roundToPx()
             val controlGap = 8.dp.roundToPx()
             val titleHeight =
                 measurables[1]
