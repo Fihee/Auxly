@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,6 +27,7 @@ import com.metrolist.shared.generated.resources.upload_progress
 import com.metrolist.shared.generated.resources.upload_sign_in_required
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongUploadQueue
+import com.metrolist.shared.ui.components.controls.LinearProgressIndicator
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import kotlinx.coroutines.CancellationException

@@ -14,33 +14,33 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-/** The corners of row [index] in a card of [count] rows that touch each other. */
-internal fun lensGroupShape(
-    index: Int,
-    count: Int,
+/** The corners of a row in a card of rows that touch each other. */
+fun lensGroupShape(
+    first: Boolean,
+    last: Boolean,
     radius: Dp = 22.dp,
 ): Shape {
-    val top = if (index == 0) radius else 0.dp
-    val bottom = if (index == count - 1) radius else 0.dp
+    val top = if (first) radius else 0.dp
+    val bottom = if (last) radius else 0.dp
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
 /** One row of a Lens card. A hairline, [dividerInset] from the start, parts it from the row above. */
 @Composable
-internal fun Modifier.lensGroupRow(
-    index: Int,
-    count: Int,
+fun Modifier.lensGroupRow(
+    first: Boolean,
+    last: Boolean,
     dividerInset: Dp = 20.dp,
 ): Modifier {
     val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-    return clip(lensGroupShape(index, count))
+    return clip(lensGroupShape(first, last))
         .background(lensFill())
         .drawWithContent {
             drawContent()
-            if (index > 0) {
+            if (!first) {
                 val inset = dividerInset.toPx()
                 val start = if (layoutDirection == LayoutDirection.Ltr) inset else 0f
-                drawRect(line, Offset(start, 0f), Size(size.width - inset, 0.7.dp.toPx()))
+                drawRect(line, Offset(start, 0f), Size(size.width - inset, maxOf(0.7.dp.toPx(), 1f)))
             }
         }
 }

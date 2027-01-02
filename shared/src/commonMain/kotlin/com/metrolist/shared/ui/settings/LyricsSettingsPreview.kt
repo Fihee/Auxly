@@ -53,17 +53,18 @@ import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.repository.isLocalLyricsProvider
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.components.lyrics.LyricsView
 import com.metrolist.shared.ui.components.withPlaybackAnimationFrame
 import com.metrolist.shared.viewmodels.PlayerViewModel
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 internal fun useCurrentLyricsForPreview(
     songId: String?,
@@ -181,7 +182,7 @@ fun LyricsSettingsPreview(
     val displayedProvider = if (isLocalLyricsProvider(provider)) stringResource(Res.string.local) else provider
     val providerText = displayedProvider?.let { stringResource(Res.string.lyrics_provided_by, it) }.orEmpty()
     val loadingText = stringResource(Res.string.loading)
-    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = quietFill(MaterialTheme.colorScheme.surfaceContainer)) {
         Column {
             Text(stringResource(Res.string.preview), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(16.dp))
             when {
@@ -196,7 +197,7 @@ fun LyricsSettingsPreview(
                                     .fillMaxWidth(if (index == 1) 0.6f else 0.85f)
                                     .height(24.dp)
                                     .clip(MaterialTheme.shapes.small)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                    .background(quietFill(MaterialTheme.colorScheme.surfaceContainerHighest)),
                             )
                         }
                     }

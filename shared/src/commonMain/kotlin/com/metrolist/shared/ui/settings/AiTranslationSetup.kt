@@ -58,6 +58,7 @@ import com.metrolist.shared.ui.components.controls.LoadingIndicator
 import com.metrolist.shared.ui.components.controls.OutlinedButton
 import com.metrolist.shared.ui.components.controls.OutlinedSecureTextField
 import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
@@ -167,7 +168,7 @@ internal fun AiTranslationSetup(
                     SetupFinished(onDone)
                 } else {
                     Text(stringResource(Res.string.ai_setup_intro), style = MaterialTheme.typography.bodyLarge)
-                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Surface(shape = MaterialTheme.shapes.large, color = quietFill(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                         SetupLanguagePicker(language, languageChoices, enabled = !verifying) { language = it }
                     }
                     if (useOpenRouter && !signedIn) {

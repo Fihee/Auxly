@@ -49,9 +49,9 @@ import com.metrolist.shared.ui.components.dialogTitleStyle
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
-import kotlin.math.roundToInt
 import kotlinx.coroutines.cancel
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 @Composable
 internal fun SettingsDialogSurface(

@@ -61,7 +61,7 @@ internal fun Material3MenuGroupItem(
     val lens = usesLensLook()
     val shape =
         when {
-            lens -> lensGroupShape(index, count)
+            lens -> lensGroupShape(index == 0, index == count - 1)
             count == 1 -> ComponentShapes.MenuGroupShape
             index == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 5.dp, bottomEnd = 5.dp)
             index == count - 1 -> RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
@@ -72,8 +72,23 @@ internal fun Material3MenuGroupItem(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .then(if (lens) Modifier.lensGroupRow(index, count, if (item.icon != null) 60.dp else 20.dp) else Modifier)
-                .animateContentSize(resizeMotion()),
+                .then(
+                    if (lens) {
+                        Modifier.lensGroupRow(
+                            index == 0,
+                            index == count - 1,
+                            if (item.icon !=
+                                null
+                            ) {
+                                60.dp
+                            } else {
+                                20.dp
+                            },
+                        )
+                    } else {
+                        Modifier
+                    },
+                ).animateContentSize(resizeMotion()),
         shape = shape,
         colors =
             item.cardColors.takeUnless { lens } ?: CardDefaults.cardColors(

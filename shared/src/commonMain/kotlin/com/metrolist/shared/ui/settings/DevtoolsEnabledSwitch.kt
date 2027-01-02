@@ -20,6 +20,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.devtools_switch_description
 import com.metrolist.shared.generated.resources.devtools_title
 import com.metrolist.shared.ui.components.ExpressiveSwitch
+import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import org.jetbrains.compose.resources.stringResource
 
@@ -34,7 +35,7 @@ fun DevtoolsEnabledSwitch(
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = quietFill(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Row(
             modifier =

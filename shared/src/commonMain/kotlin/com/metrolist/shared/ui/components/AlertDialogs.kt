@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.metrolist.shared.ui.components.controls.DialogActionRole
 import com.metrolist.shared.ui.components.controls.LocalDialogActionRole
-import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensPopupGlass
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import androidx.compose.material3.AlertDialog as MaterialAlertDialog
@@ -165,7 +165,7 @@ fun DialogSurface(
     val sized = modifier.widthIn(min = 280.dp, max = 560.dp)
     if (usesLensLook()) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Box(sized.lensGlass(LensDialogShape).clip(LensDialogShape), propagateMinConstraints = true) { content() }
+            Box(sized.lensPopupGlass(LensDialogShape).clip(LensDialogShape), propagateMinConstraints = true) { content() }
         }
     } else {
         Surface(modifier = sized, shape = shape, color = color, content = content)

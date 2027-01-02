@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import com.metrolist.shared.ui.components.controls.LensMenuShape
-import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensPopupGlass
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
@@ -48,7 +48,17 @@ fun DropdownMenu(
     MaterialDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = if (lens) Modifier.lensGlass(LensMenuShape).clip(LensMenuShape).then(modifier).padding(horizontal = 8.dp) else modifier,
+        modifier =
+            if (lens) {
+                Modifier
+                    .lensPopupGlass(
+                        LensMenuShape,
+                    ).clip(LensMenuShape)
+                    .then(modifier)
+                    .padding(horizontal = 8.dp)
+            } else {
+                modifier
+            },
         offset = offset,
         scrollState = scrollState,
         properties = properties,

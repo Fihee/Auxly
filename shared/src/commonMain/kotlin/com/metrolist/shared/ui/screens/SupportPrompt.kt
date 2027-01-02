@@ -39,8 +39,8 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.images.AsyncImage
-import kotlin.random.Random
 import org.jetbrains.compose.resources.stringResource
+import kotlin.random.Random
 
 private val SupportedDeveloperHandles = listOf("nyxiereal", "mostafaalagamy", "l6t9", "adrielGGmotion")
 private val SupportPromptLaunchRange = 8..20

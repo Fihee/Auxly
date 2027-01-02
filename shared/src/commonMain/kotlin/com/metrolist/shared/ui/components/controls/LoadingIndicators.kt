@@ -50,7 +50,12 @@ internal fun LensSpinner(
     val ink = color.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant }
     val turn =
         rememberInfiniteTransition(label = "spinner")
-            .animateFloat(0f, SPOKES.toFloat(), infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)), label = "spinnerTurn")
+            .animateFloat(
+                0f,
+                SPOKES.toFloat(),
+                infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)),
+                label = "spinnerTurn",
+            )
     Spacer(
         modifier
             .progressSemantics()

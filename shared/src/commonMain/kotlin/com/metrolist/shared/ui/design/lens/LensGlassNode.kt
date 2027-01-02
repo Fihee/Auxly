@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.toIntSize
 import androidx.compose.ui.unit.toSize
 
 // Compared with Apple's iOS 27 pictures of Apple Music: text stays recognizable in the middle and mirrors at the rim.
+internal val LensGlassBlur = 2.5.dp
 private val RimWidth = 15.dp
 private val RimBend = 32.dp
 private val EdgeWidth = 1.dp
@@ -51,8 +52,6 @@ internal data class LensGlassColors(
     /** Stands in for the glass when there is no backdrop, so text on it stays readable. */
     val solidFill: Color,
     val solidEdge: Color,
-    /** More tinted glass is also less clear. */
-    val blur: Dp,
     val dark: Boolean,
 ) {
     /** Light from the upper left that leaves the glass at the lower right, for glass without a shader. */
@@ -69,14 +68,16 @@ internal data class LensGlassElement(
     val shape: Shape,
     val colors: LensGlassColors,
     val backdrop: LensBackdrop?,
+    val blur: Dp,
     val light: () -> Float,
 ) : ModifierNodeElement<LensGlassNode>() {
-    override fun create() = LensGlassNode(shape, colors, backdrop, light)
+    override fun create() = LensGlassNode(shape, colors, backdrop, blur, light)
 
     override fun update(node: LensGlassNode) {
         node.shape = shape
         node.colors = colors
         node.backdrop = backdrop
+        node.blur = blur
         node.light = light
         node.invalidateDraw()
     }
@@ -97,6 +98,7 @@ internal class LensGlassNode(
     var shape: Shape,
     var colors: LensGlassColors,
     var backdrop: LensBackdrop?,
+    var blur: Dp,
     var light: () -> Float,
 ) : Modifier.Node(),
     DrawModifierNode,
@@ -157,9 +159,10 @@ internal class LensGlassNode(
         drawContent()
     }
 
-    // Another window has no layer to share. Read while drawing, so glass that is drawn before its page is placed updates.
+    // Glass beside the content shares its window. Glass of a menu or dialog lies in a window above it.
+    // Read while drawing, so glass that is drawn before its page is placed updates.
     private fun LensBackdrop?.visible(): LensBackdrop? =
-        if (this is LiveLensBackdrop && coordinates?.let { content.coordinates.isInWindowOf(it) } != true) still else this
+        if (this is LiveLensBackdrop && coordinates?.let(::reaches) != true) still else this
 
     private fun DrawScope.drawLive(
         source: LiveLensBackdrop,
@@ -173,8 +176,16 @@ internal class LensGlassNode(
             drawRect(colors.solidFill)
             return
         }
-        val origin = from.localPositionOf(target, Offset.Zero)
-        val end = from.localPositionOf(target, Offset(size.width, size.height))
+        val corner = Offset(size.width, size.height)
+        val origin =
+            if (source.fromPopup) {
+                from.screenToLocal(
+                    target.localToScreen(Offset.Zero),
+                )
+            } else {
+                from.localPositionOf(target, Offset.Zero)
+            }
+        val end = if (source.fromPopup) from.screenToLocal(target.localToScreen(corner)) else from.localPositionOf(target, corner)
         if (end.x <= origin.x || end.y <= origin.y) return
         val layer = behind ?: requireGraphicsContext().createGraphicsLayer().also { behind = it }
         layer.renderEffect =
@@ -182,7 +193,7 @@ internal class LensGlassNode(
                 LensOptics(
                     size = size,
                     cornerRadius = outline.cornerRadius(),
-                    blurRadius = colors.blur.toPx(),
+                    blurRadius = blur.toPx(),
                     rimWidth = minOf(RimWidth.toPx(), size.minDimension / 3f),
                     bend = minOf(RimBend.toPx(), size.minDimension * 0.7f),
                     edgeWidth = EdgeWidth.toPx(),
@@ -210,8 +221,10 @@ internal class LensGlassNode(
     }
 }
 
-private fun LayoutCoordinates?.isInWindowOf(other: LayoutCoordinates): Boolean =
-    this != null && isAttached && other.isAttached && findRootCoordinates() === other.findRootCoordinates()
+private fun LiveLensBackdrop.reaches(glass: LayoutCoordinates): Boolean {
+    val page = content.coordinates?.takeIf { it.isAttached } ?: return false
+    return glass.isAttached && (page.findRootCoordinates() === glass.findRootCoordinates()) != fromPopup
+}
 
 /** Draws [block] as if the area were as large as [size], such as the window around one piece of glass. */
 internal fun DrawScope.drawInSize(

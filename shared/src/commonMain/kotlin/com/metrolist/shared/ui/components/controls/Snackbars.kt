@@ -51,6 +51,8 @@ fun Snackbar(
     containerColor: Color = SnackbarDefaults.color,
     contentColor: Color = SnackbarDefaults.contentColor,
     actionColor: Color = SnackbarDefaults.actionColor,
+    actionContentColor: Color = SnackbarDefaults.actionContentColor,
+    dismissActionContentColor: Color = SnackbarDefaults.dismissActionContentColor,
 ) {
     if (!usesLensLook()) {
         MaterialSnackbar(
@@ -61,6 +63,8 @@ fun Snackbar(
             containerColor = containerColor,
             contentColor = contentColor,
             actionColor = actionColor,
+            actionContentColor = actionContentColor,
+            dismissActionContentColor = dismissActionContentColor,
         )
         return
     }

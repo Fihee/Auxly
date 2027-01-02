@@ -24,9 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,13 +37,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.calculating
@@ -56,8 +55,13 @@ import com.metrolist.shared.generated.resources.storage_in_total
 import com.metrolist.shared.storage.storageUsageFraction
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.LinearProgressIndicator
 import com.metrolist.shared.ui.components.controls.OutlinedButton
 import com.metrolist.shared.ui.components.controls.Slider
+import com.metrolist.shared.ui.components.controls.lensGroupRow
+import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.components.controls.quietFill
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
@@ -93,7 +97,7 @@ fun StorageSummary(
                     .width(220.dp)
                     .height(64.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(quietFill(MaterialTheme.colorScheme.surfaceContainerHigh))
                     .semantics { contentDescription = calculating },
             )
         } else {
@@ -130,22 +134,12 @@ fun StorageSummary(
             }
         }
         if (totalBytes != null && totalBytes > 0) {
-            val stopColor = MaterialTheme.colorScheme.primary
             LinearProgressIndicator(
                 progress = { storageUsageFraction(usedBytes, totalBytes) },
-                modifier = Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(12.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                strokeCap = StrokeCap.Butt,
-                gapSize = 4.dp,
-                drawStopIndicator = {
-                    ProgressIndicatorDefaults.drawStopIndicator(
-                        drawScope = this,
-                        stopSize = ProgressIndicatorDefaults.LinearTrackStopIndicatorSize,
-                        color = stopColor,
-                        strokeCap = StrokeCap.Round,
-                    )
-                },
+                modifier =
+                    Modifier.fillMaxWidth().then(
+                        if (usesLensLook()) Modifier.height(14.dp) else Modifier.height(40.dp).clip(RoundedCornerShape(12.dp)),
+                    ),
             )
         }
     }
@@ -158,9 +152,13 @@ fun StorageSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (title != null) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            if (usesLensLook()) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            } else {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            }
         }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp), content = content)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.dp else 3.dp), content = content)
     }
 }
 
@@ -175,16 +173,21 @@ private fun StorageTile(
     content: @Composable () -> Unit,
 ) {
     val haptics = rememberMetrolistHaptics()
+    val lens = usesLensLook()
     val shape =
-        RoundedCornerShape(
-            topStart = if (isFirst) 24.dp else 4.dp,
-            topEnd = if (isFirst) 24.dp else 4.dp,
-            bottomStart = if (isLast) 24.dp else 4.dp,
-            bottomEnd = if (isLast) 24.dp else 4.dp,
-        )
+        if (lens) {
+            lensGroupShape(isFirst, isLast)
+        } else {
+            RoundedCornerShape(
+                topStart = if (isFirst) 24.dp else 4.dp,
+                topEnd = if (isFirst) 24.dp else 4.dp,
+                bottomStart = if (isLast) 24.dp else 4.dp,
+                bottomEnd = if (isLast) 24.dp else 4.dp,
+            )
+        }
     Surface(
         modifier =
-            Modifier.fillMaxWidth().clip(shape).then(
+            Modifier.fillMaxWidth().clip(shape).then(if (lens) Modifier.lensGroupRow(isFirst, isLast, 16.dp) else Modifier).then(
                 when {
                     onClick == null -> {
                         Modifier
@@ -203,7 +206,7 @@ private fun StorageTile(
                 },
             ),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Box(Modifier.heightIn(min = 56.dp).padding(16.dp)) { content() }
     }
@@ -229,8 +232,6 @@ fun StorageUsageRow(
                 LinearProgressIndicator(
                     progress = { progress.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
                 )
             }
             if (onClick != null && onClickLabel != null) {

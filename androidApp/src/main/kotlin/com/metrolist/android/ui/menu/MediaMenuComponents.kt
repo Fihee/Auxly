@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
 import com.metrolist.shared.ui.components.MenuSheetColumn
 import com.metrolist.shared.ui.components.ModalSheetState
-import com.metrolist.shared.ui.components.SheetArtwork
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.menu.LocalContextMenuAnchor
 import com.metrolist.shared.ui.menu.MediaContextMenu
@@ -33,9 +32,7 @@ internal fun MediaMenuBottomSheet(
     }
     if (!expanded) return
 
-    SheetArtwork(model?.thumbnail) {
-        AdaptiveModalBottomSheet(onDismissRequest = dismiss, sheetState = sheetState) {
-            if (scrollContent) MenuSheetColumn(content = content) else content()
-        }
+    AdaptiveModalBottomSheet(onDismissRequest = dismiss, sheetState = sheetState) {
+        if (scrollContent) MenuSheetColumn(content = content) else content()
     }
 }

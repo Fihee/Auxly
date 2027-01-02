@@ -65,6 +65,8 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.controls.RadioButton
 import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.controls.quietFill
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.CapabilityStatusKey
 import com.metrolist.shared.ui.settings.ClientAccessKey
@@ -237,7 +239,7 @@ internal fun ClientCapabilityLegend() {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             shape = CardShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = quietFill(MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 LegendEntry(title = stringResource(Res.string.devtools_playback_client_legend_content)) {
@@ -274,7 +276,7 @@ private fun ClientRadioGroup(
     SettingsSubScreenGroup(title = title, description = description) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.7.dp else 2.dp),
         ) {
             options.forEachIndexed { index, option ->
                 ClientOptionRow(
@@ -298,7 +300,7 @@ private fun ClientOptionRow(
     onClick: () -> Unit,
 ) {
     val outer = 20.dp
-    val inner = 5.dp
+    val inner = if (usesLensLook()) 0.dp else 5.dp
     val shape =
         RoundedCornerShape(
             topStart = if (isFirst) outer else inner,
@@ -308,12 +310,19 @@ private fun ClientOptionRow(
         )
     val container by animateColorAsState(
         targetValue =
-            if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+            if (selected &&
+                !usesLensLook()
+            ) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                quietFill(MaterialTheme.colorScheme.surfaceContainer)
+            },
         label = "clientRowContainer",
     )
-    val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+    val highlighted = selected && !usesLensLook()
+    val content = if (highlighted) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     val muted =
-        if (selected) {
+        if (highlighted) {
             MaterialTheme.colorScheme.onSecondaryContainer.copy(
                 alpha = 0.8f,
             )

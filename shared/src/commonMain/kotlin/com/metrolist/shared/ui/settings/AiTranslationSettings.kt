@@ -56,15 +56,16 @@ import com.metrolist.shared.ui.components.BasicAlertDialog
 import com.metrolist.shared.ui.components.DialogSurface
 import com.metrolist.shared.ui.components.controls.OutlinedTextField
 import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
 import com.metrolist.shared.ui.utils.DragScrollableColumn
+import org.jetbrains.compose.resources.stringResource
+import org.koin.mp.KoinPlatform
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import org.jetbrains.compose.resources.stringResource
-import org.koin.mp.KoinPlatform
 
 @Composable
 internal fun AiPickerRow(
@@ -346,14 +347,14 @@ private fun AiModelSkeleton() {
                 .fillMaxWidth(0.6f)
                 .height(16.dp)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                .background(quietFill(MaterialTheme.colorScheme.surfaceContainerHighest)),
         )
         Box(
             Modifier
                 .fillMaxWidth(0.4f)
                 .height(12.dp)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                .background(quietFill(MaterialTheme.colorScheme.surfaceContainerHighest)),
         )
     }
 }

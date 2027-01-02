@@ -47,6 +47,22 @@ fun Typography.appLook(): Typography {
             labelLarge = labelLarge.lens(weight = FontWeight.SemiBold),
             labelMedium = labelMedium.lens(weight = FontWeight.SemiBold),
             labelSmall = labelSmall.lens(weight = FontWeight.SemiBold),
+            // Controls that blend a plain and an emphasized style, such as the sleep timer wheels, need the same unit in both.
+            displayLargeEmphasized = displayLargeEmphasized.lens(-0.03f),
+            displayMediumEmphasized = displayMediumEmphasized.lens(-0.03f),
+            displaySmallEmphasized = displaySmallEmphasized.lens(-0.03f),
+            headlineLargeEmphasized = headlineLargeEmphasized.lens(-0.03f),
+            headlineMediumEmphasized = headlineMediumEmphasized.lens(-0.02f),
+            headlineSmallEmphasized = headlineSmallEmphasized.lens(-0.02f),
+            titleLargeEmphasized = titleLargeEmphasized.lens(-0.015f),
+            titleMediumEmphasized = titleMediumEmphasized.lens(),
+            titleSmallEmphasized = titleSmallEmphasized.lens(),
+            bodyLargeEmphasized = bodyLargeEmphasized.lens(),
+            bodyMediumEmphasized = bodyMediumEmphasized.lens(),
+            bodySmallEmphasized = bodySmallEmphasized.lens(),
+            labelLargeEmphasized = labelLargeEmphasized.lens(),
+            labelMediumEmphasized = labelMediumEmphasized.lens(),
+            labelSmallEmphasized = labelSmallEmphasized.lens(),
         )
     }
 }

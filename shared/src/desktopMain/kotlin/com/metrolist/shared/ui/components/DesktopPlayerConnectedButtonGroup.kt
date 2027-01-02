@@ -106,10 +106,10 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.currentAppLocaleList
 import com.metrolist.shared.ui.utils.measureAtLookaheadSize
-import java.text.NumberFormat
-import java.util.Locale
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import java.text.NumberFormat
+import java.util.Locale
 
 @Composable
 fun DesktopPlayerConnectedButtonGroup(

@@ -23,7 +23,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -32,47 +31,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close
-import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.ui.design.lens.LocalLensArt
-import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
-import com.metrolist.shared.ui.design.lens.rememberLensArt
-import com.metrolist.shared.ui.design.lens.rememberLensArtBackdrop
-import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import org.jetbrains.compose.resources.stringResource
 
-/** A modal sheet of menu actions whose content scrolls when it is taller than the window. The glass takes its colors from [artworkUrl]. */
+/** A modal sheet of menu actions whose content scrolls when it is taller than the window. */
 @Composable
 fun MenuBottomSheet(
     onDismissRequest: () -> Unit,
     sheetState: ModalSheetState = rememberModalSheetState(),
-    artworkUrl: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SheetArtwork(artworkUrl) {
-        ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) {
-            MenuSheetColumn(content = content)
-        }
+    ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) {
+        MenuSheetColumn(content = content)
     }
-}
-
-/** Gives the glass of [content] the colors of the cover at [url] instead of the playing one. */
-@Composable
-fun SheetArtwork(
-    url: String?,
-    content: @Composable () -> Unit,
-) {
-    if (url == null || url.isAutoPlaylistIcon() || !usesLensLook() || !Settings.shared.allowsContentBlur) {
-        content()
-        return
-    }
-    val art = rememberLensArt(url)
-    CompositionLocalProvider(
-        LocalLensArt provides art,
-        LocalLensBackdrop provides rememberLensArtBackdrop(art),
-        content = content,
-    )
 }
 
 /** The scrolling body every menu sheet uses, so menus share their bottom spacing. */

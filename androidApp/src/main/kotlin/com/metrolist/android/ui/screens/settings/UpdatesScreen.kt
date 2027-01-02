@@ -25,10 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -49,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -149,8 +146,12 @@ import com.metrolist.shared.generated.resources.updates_size
 import com.metrolist.shared.generated.resources.updates_status_current
 import com.metrolist.shared.generated.resources.updates_title
 import com.metrolist.shared.generated.resources.updates_version
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.LinearWavyProgressIndicator
 import com.metrolist.shared.ui.components.controls.OutlinedButton
+import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.LocalSettingsPageHasTopBar
 import com.metrolist.shared.ui.settings.settingsPageSubtitle
@@ -162,13 +163,6 @@ import com.metrolist.shared.update.UPDATE_CHANNEL_STABLE
 import com.metrolist.shared.update.followsNightlyUpdates
 import com.metrolist.shared.utils.FileSizeUnits
 import com.metrolist.shared.utils.formatFileSize
-import java.io.File
-import java.text.DateFormat
-import java.time.Instant
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -176,6 +170,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import java.io.File
+import java.text.DateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Date
 import com.metrolist.shared.settings.Settings as AppSettings
 
 @Composable
@@ -582,12 +583,11 @@ fun UpdateDetailsScreen(
                 TopAppBar(
                     title = {},
                     navigationIcon = {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(
-                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(if (crashRecovery) Res.string.crash_back else Res.string.back),
-                            )
-                        }
+                        PageBarButton(
+                            pageBackIcon(),
+                            stringResource(if (crashRecovery) Res.string.crash_back else Res.string.back),
+                            onClick = onNavigateBack,
+                        )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                 )
@@ -706,7 +706,7 @@ fun UpdateDetailsScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(title, style = MaterialTheme.typography.headlineLarge)
+                Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = if (usesLensLook()) FontWeight.Bold else null)
 
                 if (downloading || installing || current is AppUpdateState.Checking) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -793,7 +793,8 @@ fun UpdateDetailsScreen(
                     )
                     Text(
                         stringResource(if (crashRecovery) Res.string.crash_updates_changelog else Res.string.updates_changelog),
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = if (usesLensLook()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
+                        fontWeight = if (usesLensLook()) FontWeight.Bold else null,
                     )
                     GitHubMarkdown(release.body.orEmpty())
                 }

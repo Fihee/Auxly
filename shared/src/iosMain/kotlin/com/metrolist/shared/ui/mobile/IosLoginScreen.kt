@@ -65,8 +65,10 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.AccountPickerList
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.signInBlockedByOfflineMode
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.sanitizeDataSyncId
@@ -274,9 +276,7 @@ internal fun IosLoginScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = ::close, shapes = IconButtonDefaults.shapes()) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                    }
+                    PageBarButton(pageBackIcon(), stringResource(Res.string.back), onClick = ::close)
                 },
                 actions = {
                     if (stage == IosLoginStage.BROWSING_ACCOUNTS) {

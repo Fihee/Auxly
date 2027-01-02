@@ -75,7 +75,7 @@ fun MediaMenuSheet(
     onDismiss: () -> Unit,
     sheetState: ModalSheetState = rememberModalSheetState(),
 ) {
-    MenuBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, artworkUrl = model.thumbnail) {
+    MenuBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         MediaMenuSheetContent(model)
     }
 }
@@ -165,7 +165,15 @@ fun ExpressiveMediaMenuHeader(
                 modifier =
                     Modifier
                         .squareArtworkSlot(if (artistId != null) 80.dp else 64.dp, thumbnailAspectRatio)
-                        .clip(if (artistId != null) artistArtworkShape(artistId) else RoundedCornerShape(if (usesLensLook()) 12.dp else 8.dp)),
+                        .clip(
+                            if (artistId !=
+                                null
+                            ) {
+                                artistArtworkShape(artistId)
+                            } else {
+                                RoundedCornerShape(if (usesLensLook()) 12.dp else 8.dp)
+                            },
+                        ),
                 contentScale = ContentScale.Crop,
             )
         } else if (fallbackIcon != null) {
@@ -215,7 +223,12 @@ fun ExpressiveMediaMenuHeader(
                     Text(
                         text = subtitleLinks ?: AnnotatedString(it),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color =
+                            if (usesLensLook()) {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier =
@@ -237,7 +250,9 @@ fun ExpressiveMediaMenuHeader(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 actions.forEach { action ->
                     when {
-                        usesLensLook() -> LensHeaderAction(action)
+                        usesLensLook() -> {
+                            LensHeaderAction(action)
+                        }
 
                         action.isToggle -> {
                             FilledTonalIconToggleButton(

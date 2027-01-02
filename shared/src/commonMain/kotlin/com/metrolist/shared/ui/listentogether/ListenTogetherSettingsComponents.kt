@@ -24,9 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -44,8 +41,12 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
+import com.metrolist.shared.ui.components.PageBarButton
+import com.metrolist.shared.ui.components.controls.lensGroupRow
+import com.metrolist.shared.ui.components.controls.lensGroupShape
 import com.metrolist.shared.ui.components.focusOutline
-import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import org.jetbrains.compose.resources.stringResource
@@ -68,18 +69,14 @@ fun SettingsSubScreen(
                 title = title,
                 navigationIcon = {
                     if (onNavigateBack != null) {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(
-                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(Res.string.back),
-                            )
-                        }
+                        PageBarButton(pageBackIcon(), stringResource(Res.string.back), onClick = onNavigateBack)
                     }
                 },
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        scrolledContainerColor =
+                            if (usesLensLook()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),
                 scrollBehavior = scrollBehavior,
             )
@@ -110,13 +107,25 @@ internal fun SettingsSubScreenGroup(
     title: String? = null,
     content: @Composable () -> Unit,
 ) {
+    val lens = usesLensLook()
     Column(Modifier.fillMaxWidth().focusGroup()) {
         title?.let {
             Text(
                 text = it,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = 24.dp, bottom = 12.dp),
+                style =
+                    if (lens) {
+                        MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    } else {
+                        MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium)
+                    },
+                color = if (lens) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier.padding(
+                        start = 16.dp,
+                        end = 32.dp,
+                        top = if (lens) 12.dp else 24.dp,
+                        bottom = if (lens) 8.dp else 12.dp,
+                    ),
             )
         }
         content()
@@ -132,7 +141,7 @@ internal fun SettingsSubScreenGroup(
     SettingsSubScreenGroup(title) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.dp else 4.dp),
         ) {
             items.forEachIndexed { index, item ->
                 SettingsSubScreenItemRow(
@@ -156,7 +165,8 @@ private fun SettingsSubScreenItemRow(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(isFirst, isLast, isPressed)
+    val lens = usesLensLook()
+    val shape = if (lens) lensGroupShape(isFirst, isLast) else segmentedGroupShape(isFirst, isLast, isPressed)
     val isFocused by interactionSource.collectIsFocusedAsState()
     val backgroundColor by animateColorAsState(
         if (isPressed || isFocused) {
@@ -172,13 +182,13 @@ private fun SettingsSubScreenItemRow(
                 .fillMaxWidth()
                 .padding(horizontal = horizontalPadding)
                 .clip(shape)
-                .background(backgroundColor)
+                .then(if (lens) Modifier.lensGroupRow(isFirst, isLast, 16.dp) else Modifier.background(backgroundColor))
                 .focusOutline(shape)
                 .clickable(
                     interactionSource = interactionSource,
                     enabled = item.onClick != null,
                     onClick = { item.onClick?.invoke() },
-                ).padding(horizontal = 16.dp, vertical = 16.dp),
+                ).padding(horizontal = 16.dp, vertical = if (lens) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         item.leadingContent?.let {
@@ -188,7 +198,14 @@ private fun SettingsSubScreenItemRow(
         Column(Modifier.weight(1f)) {
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                style =
+                    if (lens) {
+                        MaterialTheme.typography.bodyLarge
+                    } else {
+                        MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Medium,
+                        )
+                    },
             )
             item.description?.let {
                 Text(

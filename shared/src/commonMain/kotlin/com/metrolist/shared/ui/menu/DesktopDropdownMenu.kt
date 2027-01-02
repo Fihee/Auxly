@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import com.metrolist.shared.ui.components.DropdownMenuPopup
 import com.metrolist.shared.ui.components.controls.LensMenuShape
-import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensPopupGlass
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.blockInput
@@ -69,7 +69,7 @@ internal fun DesktopDropdownMenu(
     ) {
         val lens = usesLensLook()
         Surface(
-            modifier = if (lens) Modifier.lensGlass(LensMenuShape) else Modifier,
+            modifier = if (lens) Modifier.lensPopupGlass(LensMenuShape) else Modifier,
             shape = if (lens) LensMenuShape else ComponentShapes.MenuExteriorShape,
             color = if (lens) Color.Transparent else MenuDefaults.containerColor,
             contentColor = MaterialTheme.colorScheme.onSurface,

@@ -47,7 +47,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensPopupGlass
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import androidx.compose.material3.DropdownMenuGroup as MaterialDropdownMenuGroup
@@ -86,7 +86,7 @@ fun DropdownMenuGroup(
         return
     }
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        Box(Modifier.lensGlass(LensMenuShape).clip(LensMenuShape)) {
+        Box(Modifier.lensPopupGlass(LensMenuShape).clip(LensMenuShape)) {
             Column(modifier.widthIn(min = 200.dp).width(IntrinsicSize.Max).padding(8.dp), content = content)
         }
     }

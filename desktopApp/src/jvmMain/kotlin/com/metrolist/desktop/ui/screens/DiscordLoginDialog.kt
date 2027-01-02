@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,10 +49,15 @@ import com.metrolist.shared.generated.resources.discord_sign_in_unavailable
 import com.metrolist.shared.generated.resources.sign_in_discord
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.signInBlockedByOfflineMode
 import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.tryOpenUrl
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 import java.awt.Dimension
 import java.awt.KeyboardFocusManager
 import java.awt.event.WindowAdapter
@@ -63,10 +67,6 @@ import javax.swing.JDialog
 import javax.swing.WindowConstants
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DiscordLoginDialog(
@@ -93,7 +93,7 @@ fun DiscordLoginDialog(
         title = { Text(title) },
         text = {
             Column {
-                if (browserLogin == null || exchanging) CircularProgressIndicator()
+                if (browserLogin == null || exchanging) LoadingIndicator()
                 Text(stringResource(Res.string.discord_continue_in_browser))
                 if (browserFailed) Text(stringResource(Res.string.discord_browser_open_failed))
             }

@@ -10,7 +10,11 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.unit.dp
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.utils.ContentBackdrop
 import com.metrolist.shared.ui.utils.contentBackdropSource
@@ -20,12 +24,19 @@ import com.metrolist.shared.ui.utils.rememberContentBackdrop
 @Stable
 sealed interface LensBackdrop
 
-/** The content that scrolls below the glass. Glass in another window cannot draw it, and shows [still] instead. */
+/**
+ * The content that scrolls below the glass. Glass that cannot draw it shows [still] instead.
+ *
+ * @param fromPopup Whether the glass is in the window of a menu, sheet or dialog above the content, instead of in the same window.
+ */
 @Immutable
 internal class LiveLensBackdrop(
     val content: ContentBackdrop,
     val still: StillLensBackdrop?,
-) : LensBackdrop
+    val fromPopup: Boolean = false,
+) : LensBackdrop {
+    fun forPopup() = LiveLensBackdrop(content, still, fromPopup = true)
+}
 
 /** Colors that fill the window and stand still, such as a stretched cover. Glass over them never blurs anything. */
 @Immutable
@@ -36,11 +47,31 @@ internal class StillLensBackdrop(
 /** The backdrop of [lensGlass], or null where glass has nothing to show and draws a translucent fill. */
 val LocalLensBackdrop = compositionLocalOf<LensBackdrop?> { null }
 
+/** The page that menus, sheets and dialogs opened from it show through their glass. */
+private val LocalLensPopupBackdrop = compositionLocalOf<LensBackdrop?> { null }
+
+/** Glass for menus, sheets and dialogs. It shows the page below them, and is fuller than a bar so that long text stays easy to read. */
+@Composable
+fun Modifier.lensPopupGlass(
+    shape: Shape,
+    tint: Color = Color.Unspecified,
+): Modifier {
+    val page = LocalLensPopupBackdrop.current ?: LocalLensBackdrop.current
+    val backdrop = remember(page) { if (page is LiveLensBackdrop) page.forPopup() else page }
+    return lensGlass(
+        shape = shape,
+        tint = if (tint.isSpecified) tint else lensGlassColor().copy(alpha = lensGlassStrength().between(0.3f, 0.5f, 0.86f)),
+        backdrop = backdrop,
+        blur = 14.dp,
+    )
+}
+
 /**
  * A backdrop that follows live content, captured with [LensBackdropSource].
  *
  * It is the still colors of the playing cover when [enabled] is off, in compatibility mode, in Battery Saver, with Reduce
- * Transparency and on Android versions that cannot blur live content. It is null where glass is off in Settings or with high contrast or Disable blur, which want solid bars.
+ * Transparency and on Android versions that cannot blur live content. It is null where glass is off in Settings, and with
+ * high contrast or Disable blur, which want solid bars.
  */
 @Composable
 fun rememberLensBackdrop(
@@ -67,7 +98,10 @@ fun LensBackdropSource(
     val live = backdrop as? LiveLensBackdrop
     Box(modifier.contentBackdropSource(live?.content)) {
         val scope = this
-        CompositionLocalProvider(LocalLensBackdrop provides if (live != null) live.still else backdrop) { scope.content() }
+        CompositionLocalProvider(
+            LocalLensBackdrop provides if (live != null) live.still else backdrop,
+            LocalLensPopupBackdrop provides live,
+        ) { scope.content() }
     }
 }
 

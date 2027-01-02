@@ -75,9 +75,9 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.tv.tvFocusHighlight
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import org.jetbrains.compose.resources.stringResource
 
 private const val OFFSET_STEP_MS = 50
 private const val OFFSET_SLIDER_LIMIT_MS = 3_000

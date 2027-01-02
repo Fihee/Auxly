@@ -59,9 +59,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -163,7 +166,11 @@ import com.metrolist.shared.ui.components.controls.OutlinedTextField
 import com.metrolist.shared.ui.components.controls.Slider
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.controls.TextField
+import com.metrolist.shared.ui.components.controls.lensFill
+import com.metrolist.shared.ui.components.controls.quietFill
+import com.metrolist.shared.ui.components.dialogTitleStyle
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
@@ -175,12 +182,6 @@ import com.metrolist.shared.ui.settings.LocalSettingsPageBottomPadding
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
-import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.exp
-import kotlin.math.ln
-import kotlin.math.round
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -191,6 +192,12 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.round
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -316,8 +323,8 @@ private fun ProfilesPage(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = equalizerCardShape(),
+            color = equalizerCardColor(),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
@@ -420,8 +427,8 @@ private fun ProfilesPage(
         PreampControl(meter.gainReductionDb)
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = equalizerCardShape(),
+            color = equalizerCardColor(),
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
@@ -571,6 +578,12 @@ private fun ProfilesPage(
     }
 }
 
+@Composable
+private fun equalizerCardShape() = RoundedCornerShape(if (usesLensLook()) 26.dp else 20.dp)
+
+@Composable
+private fun equalizerCardColor() = if (usesLensLook()) lensFill() else MaterialTheme.colorScheme.surfaceContainer
+
 private data class MeterReadout(
     val sampleRate: Int,
     val levels: FloatArray,
@@ -601,6 +614,7 @@ private fun EqualizerGraph(
     rate: Int,
     levels: FloatArray,
 ) {
+    val lens = usesLensLook()
     var selectedBand by remember(profile?.id) { mutableIntStateOf(0) }
     var editingQ by remember(profile?.id, selectedBand) { mutableStateOf(false) }
     val latestProfile by rememberUpdatedState(profile)
@@ -748,8 +762,8 @@ private fun EqualizerGraph(
 
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = backgroundColor,
+        shape = equalizerCardShape(),
+        color = equalizerCardColor(),
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Canvas(
@@ -757,7 +771,7 @@ private fun EqualizerGraph(
                     .fillMaxWidth()
                     .height(224.dp)
                     .clip(MaterialTheme.shapes.large)
-                    .background(backgroundColor)
+                    .then(if (lens) Modifier else Modifier.background(backgroundColor))
                     .semantics { contentDescription = graphDescription }
                     .then(gestures),
             ) {
@@ -794,6 +808,14 @@ private fun EqualizerGraph(
                             ),
                         )
                     }
+                    if (lens && response.size > 1) {
+                        val area = Path()
+                        area.moveTo(left, top + height)
+                        response.forEach { (position, db) -> area.lineTo(left + position.toFloat() * width, y(db)) }
+                        area.lineTo(left + width, top + height)
+                        area.close()
+                        drawPath(area, lineColor.copy(alpha = 0.16f))
+                    }
                     response.zipWithNext().forEach { (start, end) ->
                         drawLine(
                             lineColor,
@@ -812,7 +834,11 @@ private fun EqualizerGraph(
                                 drawLine(lineColor.copy(alpha = 0.18f), Offset(left, gainY), Offset(left + width, gainY), 1.dp.toPx())
                                 drawCircle(lineColor.copy(alpha = 0.18f), 11.dp.toPx(), Offset(px, gainY))
                             }
-                            drawCircle(backgroundColor, if (selected) 8.dp.toPx() else 6.dp.toPx(), Offset(px, gainY))
+                            drawCircle(
+                                if (lens) Color.White else backgroundColor,
+                                if (selected) 8.dp.toPx() else 6.dp.toPx(),
+                                Offset(px, gainY),
+                            )
                             drawCircle(color, if (selected) 8.dp.toPx() else 6.dp.toPx(), Offset(px, gainY), style = Stroke(2.dp.toPx()))
                         }
                     }
@@ -1024,7 +1050,9 @@ private fun VerticalBandFader(
         } else {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.62f)
         }
-    val background = MaterialTheme.colorScheme.surfaceContainerHighest
+    val lens = usesLensLook()
+    val background = if (lens) lensFill(strong = true) else MaterialTheme.colorScheme.surfaceContainerHighest
+    val knobShadow = Color.Black.copy(alpha = 0.22f)
     val gainSpan = MAX_EQUALIZER_BAND_GAIN_DB - MIN_EQUALIZER_BAND_GAIN_DB
     val latestOnSelected by rememberUpdatedState(onSelected)
     val latestOnGainChange by rememberUpdatedState(onGainChange)
@@ -1061,6 +1089,18 @@ private fun VerticalBandFader(
                     (MAX_EQUALIZER_BAND_GAIN_DB - gain.coerceIn(MIN_EQUALIZER_BAND_GAIN_DB, MAX_EQUALIZER_BAND_GAIN_DB)) /
                         gainSpan * (size.height - inset * 2)
                 ).toFloat()
+        if (lens) {
+            val track = 5.dp.toPx()
+            drawLine(background, Offset(x, inset), Offset(x, size.height - inset), track, StrokeCap.Round)
+            if (gain != 0.0) drawLine(color, Offset(x, zeroY), Offset(x, gainY), track, StrokeCap.Round)
+            val knob = Size((if (selected) 30.dp else 26.dp).toPx(), (if (selected) 19.dp else 16.dp).toPx())
+            val corner = CornerRadius(knob.height / 2)
+            val topLeft = Offset(x - knob.width / 2, gainY - knob.height / 2)
+            drawRoundRect(knobShadow, topLeft + Offset(0f, 1.dp.toPx()), knob, corner)
+            drawRoundRect(if (enabled) Color.White else Color.LightGray, topLeft, knob, corner)
+            if (selected) drawRoundRect(color, topLeft, knob, corner, style = Stroke(2.dp.toPx()))
+            return@Canvas
+        }
         val trackWidth = if (selected) 6.dp.toPx() else 4.dp.toPx()
         drawLine(color = background, start = Offset(x, inset), end = Offset(x, size.height - inset), strokeWidth = trackWidth)
         if (gain != 0.0) {
@@ -1083,8 +1123,8 @@ private fun PreampControl(reduction: Float) {
     preampSliderState.value = preamp
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = equalizerCardShape(),
+        color = equalizerCardColor(),
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1204,9 +1244,9 @@ private fun AutoEqPage(
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                         disabledIndicatorColor = Color.Transparent,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        focusedContainerColor = quietFill(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        unfocusedContainerColor = quietFill(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        disabledContainerColor = quietFill(MaterialTheme.colorScheme.surfaceContainerHighest),
                     ),
                 modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
             )
@@ -1307,7 +1347,7 @@ private fun AutoEqRow(
 
 @Composable
 private fun SkeletonRows() {
-    val color = MaterialTheme.colorScheme.surfaceContainerHighest
+    val color = quietFill(MaterialTheme.colorScheme.surfaceContainerHighest)
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         repeat(5) { index ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1351,12 +1391,12 @@ private fun DialogHeader(
             }
         }
         Column(Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else 4.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = dialogTitleStyle(), maxLines = 2, overflow = TextOverflow.Ellipsis)
             subtitle?.let {
                 Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
+        PageBarButton(onClick = onDismiss) {
             Icon(MetrolistIcons.Outlined.Close, contentDescription = stringResource(Res.string.close))
         }
     }

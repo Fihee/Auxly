@@ -7,7 +7,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +49,7 @@ import com.metrolist.shared.generated.resources.sendspin_show_code
 import com.metrolist.shared.generated.resources.sendspin_show_token
 import com.metrolist.shared.generated.resources.sendspin_speaker_message
 import com.metrolist.shared.generated.resources.sendspin_token
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
 import com.metrolist.shared.ui.components.controls.OutlinedTextField
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.utils.setText
@@ -67,7 +67,7 @@ fun SendspinPairingHost() {
 
         is SendspinPrompt.WaitForSpeaker -> {
             PairingDialog(prompt.deviceName) {
-                CircularProgressIndicator()
+                LoadingIndicator()
                 Text(stringResource(Res.string.sendspin_confirm_on_speaker))
                 prompt.message?.let { Text(stringResource(Res.string.sendspin_speaker_message, it)) }
             }

@@ -36,6 +36,7 @@ fun usesLensTvLook(): Boolean = Settings.shared.usesLensLook && LocalIsTv.curren
  * @param tint A color the glass takes on, for a selected or main action. Its alpha says how strongly.
  * @param highlighted Brighter glass, for a selected or focused part.
  * @param dark Whether the glass is dark with light text on it. The player decides by its cover, not by the theme.
+ * @param blur How soft the content behind the glass gets. Glass with a lot of text on it needs more than a bar.
  * @param light How far a touch lights the glass up, from 0 to 1. Only drawing reads it, so it can change on every frame.
  */
 @Composable
@@ -46,10 +47,10 @@ fun Modifier.lensGlass(
     backdrop: LensBackdrop? = LocalLensBackdrop.current,
     light: () -> Float = NoLight,
     dark: Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
+    blur: Dp = LensGlassBlur,
 ): Modifier {
     val scheme = MaterialTheme.colorScheme
-    val settings = Settings.shared
-    val strength = settings.lensGlassTint.coerceIn(0f, 100f) / 100f
+    val strength = lensGlassStrength()
     val base =
         if (dark == (scheme.surface.luminance() < 0.5f)) {
             lensGlassColor()
@@ -75,15 +76,25 @@ fun Modifier.lensGlass(
                 fill = if (tint.isSpecified) tint.compositeOver(fill) else fill,
                 solidFill = (if (tint.isSpecified) tint.compositeOver(solid) else solid).copy(alpha = 1f),
                 solidEdge = (if (dark) Color.White else Color.Black).copy(alpha = 0.12f),
-                blur = strength.between(1.2f, 2.5f, 7f).dp,
                 dark = dark,
             )
         }
-    return this then LensGlassElement(shape, colors, backdrop.takeIf { settings.drawsLensGlass }, light)
+    return this then
+        LensGlassElement(
+            shape = shape,
+            colors = colors,
+            backdrop = backdrop.takeIf { Settings.shared.drawsLensGlass },
+            // More tinted glass is also less clear.
+            blur = blur * strength.between(0.5f, 1f, 2.8f),
+            light = light,
+        )
 }
 
+/** Glass tint from the settings, from 0 for the clearest to 1. */
+internal fun lensGlassStrength(): Float = Settings.shared.lensGlassTint.coerceIn(0f, 100f) / 100f
+
 /** From [clear] over [middle], the default, to [tinted]. */
-private fun Float.between(
+internal fun Float.between(
     clear: Float,
     middle: Float,
     tinted: Float,

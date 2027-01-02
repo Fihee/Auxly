@@ -21,7 +21,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -94,6 +93,8 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.controls.Checkbox
 import com.metrolist.shared.ui.components.controls.FilledTonalButton
+import com.metrolist.shared.ui.components.controls.LinearWavyProgressIndicator
+import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.ClientAccessLabel
 import com.metrolist.shared.ui.settings.ClientCapabilityChips
@@ -394,7 +395,7 @@ private fun BenchmarkClientRow(
 ) {
     val container by animateColorAsState(
         targetValue =
-            if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+            if (selected) MaterialTheme.colorScheme.secondaryContainer else quietFill(MaterialTheme.colorScheme.surfaceContainer),
         label = "benchmarkRowContainer",
     )
     val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
@@ -448,7 +449,7 @@ private fun BenchmarkPresetCard(
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             shape = BenchmarkCardShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = quietFill(MaterialTheme.colorScheme.surfaceContainer),
         ) {
             Column(Modifier.alpha(if (enabled) 1f else 0.6f).padding(vertical = 8.dp)) {
                 presets.forEach { preset ->
@@ -514,7 +515,7 @@ private fun BenchmarkRunCard(
     Surface(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 24.dp, end = 16.dp),
         shape = BenchmarkCardShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = quietFill(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -540,7 +541,7 @@ private fun BenchmarkRunCard(
             }
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = quietFill(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Row(
                     modifier =
@@ -622,7 +623,7 @@ private fun BenchmarkResultRow(
             Modifier
                 .fillMaxWidth()
                 .clip(groupedRowShape(isFirst, isLast))
-                .background(scheme.surfaceContainer)
+                .background(quietFill(scheme.surfaceContainer))
                 .background(if (passed) Color.Transparent else scheme.errorContainer.copy(alpha = 0.28f))
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),

@@ -74,8 +74,8 @@ import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.settings.AppIcon
 import com.metrolist.shared.ui.theme.slideMotion
 import com.metrolist.shared.utils.isArabRegion
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 internal fun getAvailableAppIcons(context: Context): List<AppIcon> {
     val telephony = context.getSystemService(TelephonyManager::class.java)
