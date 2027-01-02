@@ -494,7 +494,7 @@ class LegacySettingsMigrationTest {
         assertEquals(LibraryContentSort.MANUAL, settings.libraryContentSort)
         assertEquals(PlayerThumbnailStyle.COMPACT, settings.playerThumbnailStyle)
         assertEquals(PlayerBackgroundStyle.SOLID, settings.playerBackgroundStyle)
-        assertFalse(settings.enableAnimatedCovers)
+        assertTrue(settings.enableAnimatedCovers)
         assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
     }
 
@@ -517,6 +517,7 @@ class LegacySettingsMigrationTest {
     @Test
     fun canvasAndAnimatedCoversToggleIndependently() {
         val settings = Settings(MapSettings())
+        settings.enableAnimatedCovers = false
         settings.playerCanvasEnabled = true
         assertFalse(settings.enableAnimatedCovers)
         settings.enableAnimatedCovers = true
