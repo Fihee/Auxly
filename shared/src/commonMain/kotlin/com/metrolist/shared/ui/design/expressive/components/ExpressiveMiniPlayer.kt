@@ -87,6 +87,8 @@ import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.lensGlassColor
+import com.metrolist.shared.ui.player.fadesAsPlayerOpens
+import com.metrolist.shared.ui.player.miniPlayerCover
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
@@ -99,7 +101,8 @@ import org.jetbrains.compose.resources.stringResource
 
 val ExpressiveMiniPlayerHeight = 64.dp
 private val LensMiniPlayerHeight = 48.dp
-private val LensMiniPlayerArtworkShape = RoundedCornerShape(7.dp)
+private val LensMiniPlayerArtworkRadius = 7.dp
+private val LensMiniPlayerArtworkShape = RoundedCornerShape(LensMiniPlayerArtworkRadius)
 private val ExpressiveMiniPlayerRingedArtworkSize = 38.dp
 private val ExpressiveMiniPlayerProgressRingSize = 54.dp
 
@@ -239,7 +242,8 @@ fun ExpressiveMiniPlayer(
         elevation = if (lens) 0.dp else 3.dp,
         glass = lens,
     ) {
-        Box(Modifier.fillMaxWidth().height(playerHeight).then(if (lens) Modifier.lensGlass(CircleShape) else Modifier)) {
+        Box(Modifier.fillMaxWidth().height(playerHeight)) {
+            if (lens) Spacer(Modifier.fillMaxSize().fadesAsPlayerOpens().lensGlass(CircleShape))
             MiniPlayerBackgroundImage(
                 background = background,
                 artworkUrl = song.previewThumbnailUrl,
@@ -267,6 +271,7 @@ fun ExpressiveMiniPlayer(
                         modifier =
                             Modifier
                                 .size(artworkSize)
+                                .miniPlayerCover(if (lens) LensMiniPlayerArtworkRadius else artworkSize / 2)
                                 .turn { artworkShapeRotation.value }
                                 .clip(artworkShape)
                                 .then(

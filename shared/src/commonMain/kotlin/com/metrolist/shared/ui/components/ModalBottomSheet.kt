@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -184,6 +185,11 @@ fun ModalBottomSheet(
                                 modifier
                                     .graphicsLayer {
                                         applySheetBackTransform(backProgress, sheetState.offset)
+                                        // Stretched by a bounce, so that its lower edge never leaves the bottom of the screen.
+                                        if (backProgress == 0f && sheetState.overshoot > 0f && size.height > 0f) {
+                                            scaleY = 1f + sheetState.overshoot / size.height
+                                            transformOrigin = TransformOrigin(0.5f, 0f)
+                                        }
                                     }.widthIn(max = sheetMaxWidth)
                                     .fillMaxWidth()
                                     .then(
