@@ -79,11 +79,11 @@ jobs:
     name: iPhone IPA
     if: github.repository != 'MetrolistGroup/Metrolist'
     runs-on: xcode-27
-    timeout-minutes: 300
+    timeout-minutes: 355
     env:
       # The free macOS runner has 7 GB of memory.
       GRADLE_OPTS: >-
-        -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8"
+        -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseSerialGC -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20 -Dfile.encoding=UTF-8"
       ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
     steps:
       - name: Check out repository
@@ -122,31 +122,33 @@ jobs:
           persist-configuration-cache: 'false'
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      - name: Compile iOS release framework
-        id: optimized
-        continue-on-error: true
-        timeout-minutes: 150
-        env:
-          CONFIGURATION: Release
-        run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
-
-      # Optimizing the whole app may need more memory than this runner has. A slower app is still useful for testing.
-      - name: Compile iOS release framework without whole-app optimization
-        if: steps.optimized.outcome != 'success'
-        env:
-          CONFIGURATION: Release
+      - name: Compile iOS code
         run: |
+          sudo mdutil -a -i off || true
+          ./gradlew :shared:compileKotlinIosArm64 --no-configuration-cache
+          # The link starts in a new process, without the memory this one still holds.
           ./gradlew --stop
-          sed -i '' 's/enableReleaseBinaryCache=false/enableReleaseBinaryCache=true/' gradle.properties
-          ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
 
-      - name: Report which link made the app
+      # Optimizing the whole app needs more memory than this runner has, so the log shows each minute what it is doing.
+      - name: Link optimized iOS framework
+        timeout-minutes: 300
+        env:
+          CONFIGURATION: Release
         run: |
-          if [[ "${{ steps.optimized.outcome }}" == success ]]; then
-            echo "::notice::iPhone app made by the fully optimized link."
-          else
-            echo "::warning::iPhone app made without whole-app optimization, so it runs slower. Do not release it."
-          fi
+          watch_link() {
+            while sleep 60; do
+              pid=$(pgrep -f GradleDaemon | head -1) || continue
+              echo "[link] $(date -u +%H:%M) rss+cpu: $(ps -o rss=,%cpu=,time= -p "$pid") | $(sysctl -n vm.swapusage)"
+              perl -e 'alarm 40; exec @ARGV' "$JAVA_HOME/bin/jstat" -gcutil "$pid" 2>/dev/null | tail -1 | sed 's/^/[link]   gc /' || true
+              perl -e 'alarm 40; exec @ARGV' "$JAVA_HOME/bin/jstack" "$pid" 2>/dev/null |
+                grep -E 'backend\.konan\.(optimizations|llvm|driver\.phases)\.' | sed -E 's/^[[:space:]]*at //' |
+                awk 'NR <= 3 || /phases\.(LTO|Bitcode|ObjectFiles|Linker)/' | head -6 | sed 's/^/[link]   /' || true
+            done
+          }
+          watch_link &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
 
       - name: Build iOS IPA
         run: ./scripts/build_ios.sh --ipa
@@ -155,7 +157,7 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: ${{ steps.optimized.outcome == 'success' && 'Auxly-iPhone' || 'Auxly-iPhone-slower-not-for-release' }}
+          name: Auxly-iPhone
           path: dist/Auxly.ipa
           if-no-files-found: error
           retention-days: 14
