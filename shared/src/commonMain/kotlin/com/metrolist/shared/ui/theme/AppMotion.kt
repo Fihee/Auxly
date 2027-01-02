@@ -18,6 +18,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.LocalIsTv
 
 /** Applies the animation setting to every animation in a window whose recomposer has this in its context. */
 object AppMotionDurationScale : MotionDurationScale {
@@ -49,17 +50,49 @@ fun rememberMotionDurationScale(): Float =
 @Composable
 fun rememberReducedMotion(): Boolean = LocalAppMotion.current.reduced
 
-/** The expressive scheme, without movement when motion is reduced. */
+/**
+ * The springs of the chosen look, without movement when motion is reduced and without a bounce in compatibility mode.
+ * Television always gets the calm ones, because every key press waits for the last movement to read clearly.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun rememberAppMotionScheme(): MotionScheme {
     val reduced = Settings.shared.reducesMotion
+    val calm = Settings.shared.usesCompatibilityMode || LocalIsTv.current
+    val lens = Settings.shared.usesLensLook
     // Compose already scales every spec in windows that have a duration scale.
     val scale = if (rememberCoroutineScope().coroutineContext[MotionDurationScale] == null) Settings.shared.motionScale else 1f
-    return remember(reduced, scale) {
-        val base = MotionScheme.expressive()
+    return remember(reduced, calm, lens, scale) {
+        val base =
+            when {
+                lens -> LensMotionScheme(calm)
+                calm -> MotionScheme.standard()
+                else -> MotionScheme.expressive()
+            }
         if (reduced || scale != 1f) AccessibleMotionScheme(base, reduced, scale) else base
     }
+}
+
+/** Moves everything that follows the theme like the rest of the Lens look. Fades keep Material's specs. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private class LensMotionScheme(
+    private val calm: Boolean,
+) : MotionScheme {
+    private val fades = MotionScheme.expressive()
+
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = spatial(MORPH)
+
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = spatial(QUICK)
+
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = spatial(OPEN)
+
+    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = fades.defaultEffectsSpec()
+
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = fades.fastEffectsSpec()
+
+    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = fades.slowEffectsSpec()
+
+    private fun <T> spatial(spring: LensSpring): FiniteAnimationSpec<T> = (if (calm) spring.calm() else spring).spec()
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
