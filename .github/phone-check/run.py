@@ -39,8 +39,13 @@ def import_songs(d, shots=True):
 
 
 def play_downloads(d, title="Never Gonna Give You Up"):
-    d.sh(f"am force-stop {P}"); d.start(10); d.tap("Library"); time.sleep(2); c = d.wait("Downloaded, chip"); c and not c["sel"] and d.tap("Downloaded, chip"); time.sleep(2); d.show("downloads")
-    d.tap(title, wait=4); m = d.wait_play(30); d.player(); return m
+    d.sh(f"am force-stop {P}"); d.start(10); d.tap("Library"); time.sleep(2); c = d.wait("Downloaded, chip"); c and not c["sel"] and d.tap("Downloaded, chip"); time.sleep(3)
+    for _ in range(3):
+        c = d.find("Downloaded, chip")
+        if c and c["sel"] and d.has(title): break
+        if c and not c["sel"]: d.tap("Downloaded, chip")
+        time.sleep(3)
+    d.show("downloads"); d.tap(title, wait=4); m = d.wait_play(30); d.player(); return m
 
 
 def fixes(d):
@@ -226,7 +231,12 @@ def again(d, direct=False):
     step("second end", second); log(d, "EVT", 200)
 
 
-def again2(d): again(d, True)
+def again2(d):
+    """Twice stopped by the timer, then the song ends on its own."""
+    import_songs(d, False); print(play_downloads(d)); time.sleep(15); d.sh("logcat -c")
+    for k in range(2): arm(d); step(f"timer {k}", lambda: (d.seek(.92), watch(d, 7), d.shot(f"stop{k}")))
+    step("plays on", lambda: (d.seek(.9), d.key("MEDIA_PLAY"), watch(d, 12), d.shot("next"), record(5, "next")))
+    step("back to it, last song", lambda: (play_downloads(d, "アイドル"), d.seek(.8), watch(d, 8), d.seek(.7), d.key("MEDIA_PLAY"), watch(d, 9), d.shot("last")))
 
 
 def mic(d, g):
