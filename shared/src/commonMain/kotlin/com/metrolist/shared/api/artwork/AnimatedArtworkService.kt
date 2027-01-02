@@ -99,7 +99,7 @@ private fun artworkAlbumSuffix(
     return start to label
 }
 
-private fun stripReleaseSuffixes(name: String): String {
+internal fun stripReleaseSuffixes(name: String): String {
     var end = name.length
     while (true) {
         val (start, label) = artworkAlbumSuffix(name, end) ?: break
@@ -150,7 +150,7 @@ internal fun stripArtworkEditionSuffix(album: String): String {
 }
 
 /** Drops a label for the regular edition, which Apple Music leaves out. Labels of other editions stay. */
-private fun stripStandardEdition(album: String): String {
+internal fun stripStandardEdition(album: String): String {
     val withoutRelease = stripReleaseSuffixes(album)
     val base = withoutRelease.replace(standardEditionRegex, "")
     return if (base.isBlank()) album else base + album.substring(withoutRelease.length)

@@ -4,6 +4,7 @@ import com.metrolist.android.widget.WidgetState
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.SongItem
+import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.displayName
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -46,7 +47,7 @@ internal fun playbackWidgetState(
                     .ifEmpty { unknownArtist }
             }
                 ?: idleArtist,
-        artworkUri = song?.thumbnail,
+        artworkUri = song?.previewThumbnailUrl,
         isPlaying = song != null && isPlaying,
         isLiked = song != null && isLiked,
         duration = if (song != null) duration else 0,

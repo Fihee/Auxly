@@ -13,6 +13,9 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SystemAccessibility
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSProcessInfo
+import platform.Foundation.NSProcessInfoPowerStateDidChangeNotification
+import platform.Foundation.isLowPowerModeEnabled
 import platform.UIKit.UIAccessibilityDarkerSystemColorsEnabled
 import platform.UIKit.UIAccessibilityDarkerSystemColorsStatusDidChangeNotification
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
@@ -29,10 +32,13 @@ private fun readSystemAccessibility() =
         blurDisabled = UIAccessibilityIsReduceTransparencyEnabled(),
     )
 
-/** Mirrors the iOS accessibility settings into [Settings] and applies the app's animation speed to Compose. */
+/** Mirrors the iOS accessibility settings and low power mode into [Settings] and applies the app's animation speed to Compose. */
 @Composable
 internal fun IosSystemAccessibilityEffect() {
-    remember { Settings.shared.systemAccessibility = readSystemAccessibility() }
+    remember {
+        Settings.shared.systemAccessibility = readSystemAccessibility()
+        Settings.shared.systemPowerSaving = NSProcessInfo.processInfo.isLowPowerModeEnabled()
+    }
     DisposableEffect(Unit) {
         val notifications = NSNotificationCenter.defaultCenter
         val observers =
@@ -44,7 +50,10 @@ internal fun IosSystemAccessibilityEffect() {
                 notifications.addObserverForName(name, null, NSOperationQueue.mainQueue) {
                     Settings.shared.systemAccessibility = readSystemAccessibility()
                 }
-            }
+            } +
+                notifications.addObserverForName(NSProcessInfoPowerStateDidChangeNotification, null, NSOperationQueue.mainQueue) {
+                    Settings.shared.systemPowerSaving = NSProcessInfo.processInfo.isLowPowerModeEnabled()
+                }
         onDispose { observers.forEach { notifications.removeObserver(it) } }
     }
     // Compose for iOS creates the window's duration scale itself and has no public way to replace it.

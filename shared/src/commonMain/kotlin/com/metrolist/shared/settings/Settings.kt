@@ -83,6 +83,8 @@ import com.metrolist.shared.constants.CastEnabledKey
 import com.metrolist.shared.constants.CastVolumeStepKey
 import com.metrolist.shared.constants.ClassicRecommendationsKey
 import com.metrolist.shared.constants.CollectionCoversKey
+import com.metrolist.shared.constants.CoverArtCacheJsonKey
+import com.metrolist.shared.constants.CoverArtSourceKey
 import com.metrolist.shared.constants.DatabaseLikesRecoveryVersionKey
 import com.metrolist.shared.constants.DefaultOpenTabKey
 import com.metrolist.shared.constants.DelegatedSessionDataSyncIdKey
@@ -587,6 +589,9 @@ class Settings(
     /** What the operating system asks for. Each platform host keeps this current while the app runs. */
     var systemAccessibility by mutableStateOf(SystemAccessibility())
 
+    /** Battery saver or low power mode. Each phone host keeps this current while the app runs. */
+    var systemPowerSaving by mutableStateOf(false)
+
     val contrastLevel: Float
         get() = if (highContrast) 1f else systemAccessibility.contrast
 
@@ -679,12 +684,12 @@ class Settings(
 
     var hasCanvasToggle = false
 
-    /** [enableAnimatedCovers], unless motion is reduced. */
+    /** [enableAnimatedCovers], unless motion is reduced or the device saves power. */
     val showsAnimatedCovers: Boolean
-        get() = enableAnimatedCovers && !reducesMotion
+        get() = enableAnimatedCovers && !reducesMotion && !systemPowerSaving
 
     val isCanvasEnabled: Boolean
-        get() = !reducesMotion && if (hasCanvasToggle) playerCanvasEnabled else enableAnimatedCovers
+        get() = !reducesMotion && !systemPowerSaving && if (hasCanvasToggle) playerCanvasEnabled else enableAnimatedCovers
 
     private var hiddenCanvasSongIdsJson by preference(HiddenCanvasSongIdsJsonKey, "[]")
 
@@ -1157,8 +1162,11 @@ class Settings(
 
     var playbackClientHealthJson by blobPreference(PlaybackClientHealthJsonKey)
 
-    var enableAnimatedCovers by preference(false)
-    var disableAnimatedArtworkOnMobileData by preference(DisableAnimatedArtworkOnMobileDataKey, false)
+    var coverArtSource by preference(CoverArtSourceKey, CoverArtSource.AUTOMATIC)
+    var coverArtCacheJson by blobPreference(CoverArtCacheJsonKey)
+
+    var enableAnimatedCovers by preference(true)
+    var disableAnimatedArtworkOnMobileData by preference(DisableAnimatedArtworkOnMobileDataKey, true)
 
     fun isAnimatedArtworkAllowedOnNetwork(network: PlaybackNetworkState = PlaybackNetworkStateStore.current): Boolean =
         !disableAnimatedArtworkOnMobileData || !network.isCellular
