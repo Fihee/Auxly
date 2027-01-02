@@ -12,11 +12,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.dp
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.navigation.LocalNavSharedTransitionScope
 import com.metrolist.shared.ui.navigation.LocalNavVisibilityScope
@@ -55,13 +58,18 @@ internal fun Modifier.desktopPlayerArtwork(songId: String?): Modifier {
     val scope = LocalNavSharedTransitionScope.current
     val visibility = LocalNavVisibilityScope.current
     if (songId == null || scope == null || visibility == null || rememberReducedMotion() || !rememberNavigationMotion().enabled) return this
+    // The Lens cover grows as on phones, with Apple's calm spring for large things.
+    val lens = Settings.shared.usesLensLook
+    val bounds = if (lens) MaterialTheme.motionScheme.slowSpatialSpec<Rect>() else DesktopPlayerMotion.artworkBounds
     return with(scope) {
         sharedElement(
             rememberSharedContentState("desktop-player-artwork:$songId"),
             animatedVisibilityScope = visibility,
-            boundsTransform = BoundsTransform { _, _ -> DesktopPlayerMotion.artworkBounds },
+            boundsTransform = BoundsTransform { _, _ -> bounds },
             // Covers can arrive mid-transition. Keep their layers in the owning tree even while loading.
-            renderInOverlayDuringTransition = !Settings.shared.showsAnimatedCovers,
+            // The Lens bar lies under the closing player, which would hide the cover on its way back.
+            renderInOverlayDuringTransition = lens || !Settings.shared.showsAnimatedCovers,
+            clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(8.dp)),
         )
     }
 }

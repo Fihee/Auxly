@@ -181,6 +181,7 @@ import com.metrolist.desktop.window.findRenderApi
 import com.metrolist.desktop.window.findSkiaLayer
 import com.metrolist.desktop.window.jna.User32Extend
 import com.metrolist.desktop.window.jna.primaryDisplayAdapterName
+import com.metrolist.desktop.window.jna.structure.isWindows11OrLater
 import com.metrolist.desktop.window.restoreWindowPosition
 import com.metrolist.desktop.window.runOnDesktopUiThread
 import com.metrolist.desktop.window.setWindowPlacement
@@ -454,7 +455,8 @@ private fun DesktopWindowScope.AppContent(
                         )
                     }
                 } else {
-                    if (UiState.isWindowFocused) colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent
+                    // Windows 11 rounds the window and draws its edge itself. A square line would be cut off at the corners.
+                    if (UiState.isWindowFocused && !isWindows11OrLater()) colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent
                 }
             } else {
                 Color.Transparent

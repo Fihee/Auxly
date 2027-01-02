@@ -159,6 +159,7 @@ import com.metrolist.shared.ui.components.menuAnchorSemantics
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.design.lens.LensActionButton
 import com.metrolist.shared.ui.design.lens.LensEmptyMessage
+import com.metrolist.shared.ui.design.lens.LensLibraryActions
 import com.metrolist.shared.ui.design.lens.LensLibraryBack
 import com.metrolist.shared.ui.design.lens.LensLibraryEdit
 import com.metrolist.shared.ui.design.lens.LensLibraryEditor
@@ -536,11 +537,19 @@ fun LibraryContent(
         DisposableEffect(showsLensRoot) { onDispose { LensLibraryEditor.editing = null } }
         NavigationBackHandler(editing != null) { LensLibraryEditor.editing = null }
         if (editing == LensLibraryEdit.SECTIONS) {
-            LensLibrarySections(
-                PaddingValues(start = 20.dp, top = topPadding, end = 20.dp, bottom = bottomPadding + extraBottomPadding),
-                label = { text.lensLabel(LibraryFilter.valueOf(it.name)) },
-                icon = { it.lensIcon },
-            )
+            Column {
+                if (useDesktopUi) LensLibraryPageTitle(Modifier.padding(start = 20.dp, top = topPadding, end = 20.dp))
+                LensLibrarySections(
+                    PaddingValues(
+                        start = 20.dp,
+                        top = if (useDesktopUi) 0.dp else topPadding,
+                        end = 20.dp,
+                        bottom = bottomPadding + extraBottomPadding,
+                    ),
+                    label = { text.lensLabel(LibraryFilter.valueOf(it.name)) },
+                    icon = { it.lensIcon },
+                )
+            }
             return@BoxWithConstraints
         }
         val pinScope = rememberCoroutineScope()
@@ -1079,7 +1088,7 @@ private fun LibraryHeader(
 /** From this width the list of a Lens Library takes two columns, so that its lines stay short. */
 private val LensListMaxWidth = 600.dp
 
-private val LibraryFilterType.lensIcon: ImageVector
+val LibraryFilterType.lensIcon: ImageVector
     get() =
         when (this) {
             LibraryFilterType.ARTISTS -> LensIcons.Person
@@ -1092,7 +1101,7 @@ private val LibraryFilterType.lensIcon: ImageVector
         }
 
 @Composable
-private fun LibraryContentText.lensLabel(filter: LibraryFilter): String =
+fun LibraryContentText.lensLabel(filter: LibraryFilter): String =
     if (filter == LibraryFilter.TRACKS) stringResource(Res.string.songs) else filterLabels.getValue(filter)
 
 /** The Lens Library opens with a list of what it holds, as in Apple Music, and each line leads to one kind of item. */
@@ -1120,7 +1129,7 @@ private fun LensLibraryHeader(
     Column(Modifier.fillMaxWidth().then(if (isGridView) Modifier.reachDown(26.dp) else Modifier)) {
         // Phones and tablets show this title in the bar above.
         if (showsTitle && selectedFilter == null) {
-            LensTitle(stringResource(Res.string.filter_library), Modifier.padding(top = 20.dp, bottom = 8.dp))
+            LensLibraryPageTitle(canEdit = rowColumns > 0)
         }
         if (rowColumns > 0) {
             LensPinGrid(pins, 3 * rowColumns, isEditingPins, onMovePins, onUnpin, pin)
@@ -1192,6 +1201,18 @@ private fun LensLibraryHeader(
                 quiet = true,
             )
         }
+    }
+}
+
+/** The title of the Library on a computer, with the button for editing it. Phones and tablets have both in the bar above. */
+@Composable
+private fun LensLibraryPageTitle(
+    modifier: Modifier = Modifier,
+    canEdit: Boolean = true,
+) {
+    Row(modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        LensTitle(stringResource(Res.string.filter_library), Modifier.weight(1f))
+        if (canEdit) LensLibraryActions {}
     }
 }
 

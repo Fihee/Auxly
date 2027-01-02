@@ -194,6 +194,7 @@ import com.metrolist.shared.constants.MiniPlayerContentBlurKey
 import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
 import com.metrolist.shared.constants.MinimumTextScaleKey
 import com.metrolist.shared.constants.MiniplayerOpacityKey
+import com.metrolist.shared.constants.MiniplayerPinnedKey
 import com.metrolist.shared.constants.MixedPlaylistsJsonKey
 import com.metrolist.shared.constants.MobileAudioQualityKey
 import com.metrolist.shared.constants.ModernMiniPlayerButtonsKey
@@ -512,6 +513,9 @@ class Settings(
 
     /** Percentage for the desktop miniplayer window. */
     var miniplayerOpacity by preference(MiniplayerOpacityKey, 100f)
+
+    /** Whether the desktop miniplayer of the Lens look stays above other windows. */
+    var miniplayerPinned by preference(MiniplayerPinnedKey, true)
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     internal var expressiveMiniPlayerBackgroundStyle by preference(ExpressiveMiniPlayerBackgroundStyleKey, "DEFAULT")
     var miniPlayerContentBlur by preference(MiniPlayerContentBlurKey, false)

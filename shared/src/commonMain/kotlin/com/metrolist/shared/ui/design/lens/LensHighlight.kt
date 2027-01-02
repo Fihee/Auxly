@@ -19,6 +19,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.toSize
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.LensMotion
@@ -28,7 +30,9 @@ import kotlinx.coroutines.launch
 
 /** The lighter drop behind the chosen tab or chip. It lifts off the glass, slides over and settles again. */
 @Stable
-class LensHighlight<T> internal constructor() {
+class LensHighlight<T> internal constructor(
+    private val lifts: Boolean,
+) {
     private var container: LayoutCoordinates? = null
     private val items = mutableStateMapOf<T, Rect>()
     private val place = Animatable(Rect.Zero, Rect.VectorConverter)
@@ -68,7 +72,7 @@ class LensHighlight<T> internal constructor() {
             }
             coroutineScope {
                 val sliding = launch { place.animateTo(bounds, LensMotion.morph(Rect.VisibilityThreshold)) }
-                if (!Settings.shared.usesCompatibilityMode) launch { lift.animateTo(1f, LensMotion.follow()) }
+                if (lifts && !Settings.shared.usesCompatibilityMode) launch { lift.animateTo(1f, LensMotion.follow()) }
                 sliding.join()
             }
         }
@@ -101,9 +105,13 @@ class LensHighlight<T> internal constructor() {
     }
 }
 
+/** A list that fills its glass from side to side leaves no room for [lifts]. */
 @Composable
-fun <T> rememberLensHighlight(selected: () -> T?): LensHighlight<T> {
-    val highlight = remember { LensHighlight<T>() }
+fun <T> rememberLensHighlight(
+    lifts: Boolean = true,
+    selected: () -> T?,
+): LensHighlight<T> {
+    val highlight = remember { LensHighlight<T>(lifts) }
     LaunchedEffect(highlight) {
         launch { highlight.follow(selected) }
         highlight.settle()
@@ -115,11 +123,24 @@ fun <T> rememberLensHighlight(selected: () -> T?): LensHighlight<T> {
 fun <T> Modifier.lensHighlight(
     highlight: LensHighlight<T>,
     color: Color,
+    corner: Dp = Dp.Unspecified,
 ): Modifier =
     onPlaced(highlight::place).drawBehind {
         if (!highlight.isVisible) return@drawBehind
         val bounds = highlight.bounds()
-        drawRoundRect(color, bounds.topLeft, Size(bounds.width, bounds.height), CornerRadius(bounds.height / 2))
+        drawRoundRect(
+            color,
+            bounds.topLeft,
+            Size(bounds.width, bounds.height),
+            CornerRadius(
+                if (corner.isSpecified) {
+                    corner.toPx()
+                } else {
+                    bounds.height /
+                        2
+                },
+            ),
+        )
     }
 
 /** Marks one item of the row, by the same key that `selected` returns. */

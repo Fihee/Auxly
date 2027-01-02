@@ -55,6 +55,7 @@ import com.metrolist.desktop.ui.components.AddSongDialog
 import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.SongContextMenu
 import com.metrolist.desktop.ui.components.SongSwipeActions
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.desktop.utils.pickDesktopFile
 import com.metrolist.desktop.utils.playlistCoverExtensions
 import com.metrolist.desktop.utils.readPlaylistCover
@@ -647,7 +648,7 @@ fun PlaylistScreen(
                 playlistMenu.open()
             },
             listState = listState,
-            contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp + LocalFloatingPlayerInset.current),
             currentSongId = PlayerState.currentTrack?.id,
             currentQueueItemId = PlayerState.currentTrack?.originalQueueItemId,
             currentSongOccurrenceKey = PlayerState.currentTrack?.playlistOccurrenceIdentity(),

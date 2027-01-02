@@ -279,12 +279,13 @@ fun LibraryScreen(
             mutableStateOf(selectedFilter.takeUnless { it == LibraryFilter.PODCASTS })
         }
 
-    // The title above the Library leads back to all of it.
+    // The title above the Library and the sidebar beside it choose what it shows.
     val savedFilter = Settings.shared.libraryFilter
     LaunchedEffect(savedFilter) {
-        if (savedFilter == LibraryFilterType.ALL) {
-            selectedFilter = null
-            lastRegularLibraryFilter = null
+        if (savedFilter != LibraryFilterType.DEFAULT) {
+            val filter = LibraryFilter.entries.firstOrNull { it.name == savedFilter.name }
+            selectedFilter = filter
+            if (filter != LibraryFilter.PODCASTS) lastRegularLibraryFilter = filter
         }
     }
 

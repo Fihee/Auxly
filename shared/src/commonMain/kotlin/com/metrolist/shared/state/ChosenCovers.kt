@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
@@ -71,7 +72,8 @@ object ChosenCovers {
     @Serializable
     private data class Covers(
         val covers: Map<String, Cover> = emptyMap(),
-        val misses: Map<String, Long> = emptyMap(),
+        // Named anew when matching finds more, so that songs without a cover are looked up again.
+        @SerialName("misses2") val misses: Map<String, Long> = emptyMap(),
     )
 
     private data class Target(

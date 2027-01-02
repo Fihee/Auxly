@@ -296,8 +296,12 @@ private fun DesktopOnboardingCard(
     previousContent: OnboardingPageContent?,
     featureContent: @Composable (OnboardingPage) -> Unit,
 ) {
-    OnboardingTransition(content, previousContent) { page ->
-        DesktopOnboardingPage(page, featureContent)
+    val colors = MaterialTheme.colorScheme
+    // Fills the gap that shows between two pages while they slide.
+    Box(Modifier.fillMaxSize().background(if (usesLensLook()) colors.surface else colors.surfaceContainer)) {
+        OnboardingTransition(content, previousContent) { page ->
+            DesktopOnboardingPage(page, featureContent)
+        }
     }
 }
 
@@ -328,6 +332,7 @@ private fun DesktopOnboardingPage(
                     },
             shape = RoundedCornerShape(if (lens) 34.dp else 12.dp),
             color = if (lens) colors.surface.copy(alpha = 0.72f) else colors.surface,
+            contentColor = colors.onSurface,
         ) {
             Column {
                 Row(

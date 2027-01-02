@@ -14,6 +14,7 @@ import com.metrolist.desktop.state.history.HistoryScreenState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.ui.components.SongContextMenu
 import com.metrolist.desktop.ui.layouts.LayoutUtils
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.delete_failed
@@ -116,7 +117,7 @@ fun HistoryScreen() {
             state.deleteEntries(ids.mapTo(mutableSetOf(), String::toLong), alsoRemote, scope)
         },
         formatMonth = { formatHistoryMonth(it) },
-        contentPadding = PaddingValues(bottom = 100.dp),
+        contentPadding = PaddingValues(bottom = 100.dp + LocalFloatingPlayerInset.current),
     )
     menuSong?.let { song ->
         SongContextMenu(song = song, expanded = songMenu.expanded, offset = songMenu.offset, onDismiss = {
