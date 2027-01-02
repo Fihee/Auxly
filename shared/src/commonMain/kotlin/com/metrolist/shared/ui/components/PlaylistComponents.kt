@@ -52,6 +52,10 @@ import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.AlbumArtworkRole
+import com.metrolist.shared.ui.navigation.LocalNavigationRoute
+import com.metrolist.shared.ui.navigation.Screen
+import com.metrolist.shared.ui.navigation.albumArtworkTransition
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.theme.resizeMotion
 import com.metrolist.shared.ui.tv.PointerSelectionContainer
@@ -89,7 +93,13 @@ fun PlaylistHeader(
                 cover = cover ?: playlist?.let(::libraryCover),
                 previewThumbnail = previewThumbnail,
                 fallbackIcon = fallbackIcon,
-                modifier = artworkModifier.clip(RoundedCornerShape(cornerRadius)),
+                modifier =
+                    Modifier
+                        .albumArtworkTransition(
+                            (LocalNavigationRoute.current as? Screen.Playlist)?.id.orEmpty(),
+                            AlbumArtworkRole.Header,
+                            cornerRadius,
+                        ).then(artworkModifier),
             )
         },
         actions = actions,

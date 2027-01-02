@@ -24,16 +24,20 @@ internal class PlayerArtworkHandoff {
     var url by mutableStateOf<String?>(null)
         private set
     val artwork = MutableStateFlow<PlayerTrackArtwork?>(null)
+    val flight = PlayerCoverFlight()
 
     fun expect(url: String?) {
         if (this.url != url) {
             this.url = url
             artwork.value = null
+            flight.picture = null
         }
     }
 
     fun publish(artwork: PlayerTrackArtwork) {
-        if (artwork.url == url) this.artwork.value = artwork
+        if (artwork.url != url) return
+        this.artwork.value = artwork
+        if (flight.picture == null) flight.picture = artwork.bitmap
     }
 }
 

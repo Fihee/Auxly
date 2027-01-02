@@ -17,6 +17,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -36,6 +37,7 @@ import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -360,15 +362,23 @@ internal fun FullscreenThumbnailBackground(
 
         PlayerBackgroundArtwork(thumbnailUrl, artworkCrossfade, snapTransition = snapTransition) { currentUrl ->
             val artworkBitmap = rememberFullscreenArtworkBitmap(currentUrl, artworkSize)
+            val isCurrent = currentUrl == thumbnailUrl
+            // The neighbors of the current song are drawn by this function too, for swiping between covers.
+            val flight = LocalPlayerArtworkHandoff.current?.takeIf { isCurrent && it.url == thumbnailUrl }?.flight
+            if (flight != null) {
+                val cover = fullscreenCoverRect(viewport, topInset, artworkBitmap?.width ?: 1, artworkBitmap?.height ?: 1)
+                SideEffect { if (artworkBitmap != null) flight.picture = artworkBitmap }
+                Spacer(Modifier.fillMaxSize().fullPlayerCover(bounds = cover))
+            }
             FullscreenArtworkBleed(
                 url = currentUrl,
                 artwork = artworkBitmap,
                 viewport = viewport,
                 topInset = topInset,
-                textBounds = textBounds.takeIf { currentUrl == thumbnailUrl },
+                textBounds = textBounds.takeIf { isCurrent },
                 // Tall clips and music videos are framed differently from the cover, so a cover left under the
                 // video's fading edges would show as a second copy of the art.
-                coverAlpha = { if (hasVideo && currentUrl == thumbnailUrl && videoVisible >= 1f) 0f else 1f },
+                coverAlpha = { if (flight?.isFlying() == true || (hasVideo && isCurrent && videoVisible >= 1f)) 0f else 1f },
             )
         }
 

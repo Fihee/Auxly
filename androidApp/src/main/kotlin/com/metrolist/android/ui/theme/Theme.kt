@@ -84,7 +84,7 @@ fun MetrolistTheme(
             }
         }
 
-    val motionScheme = rememberAppMotionScheme()
+    val motionScheme = rememberAppMotionScheme(isTv)
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
     val background = colorScheme.surface.toArgb()
     DisposableEffect(context, background) {
