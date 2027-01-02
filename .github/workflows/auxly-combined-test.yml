@@ -1,6 +1,6 @@
 name: Auxly combined test apps
 
-# Temporary: packages the combined test branch (14.3.0, trial 2) on GitHub's free runners. Not meant for main.
+# Temporary: packages the combined test branch (14.3.0, trial 3) on GitHub's free runners. Not meant for main.
 on:
   push:
     branches: [claude/project-thread-ii30sf]
@@ -20,7 +20,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 120
     env:
-      PACKAGE_ZIP: dist/Metrolist-Desktop-Windows.zip
+      PACKAGE_ZIP: dist/Auxly-Windows.zip
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
