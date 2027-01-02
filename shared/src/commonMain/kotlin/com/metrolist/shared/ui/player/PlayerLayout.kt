@@ -596,6 +596,8 @@ internal fun TabletPlayerContent(
                                             modifier =
                                                 Modifier
                                                     .requiredSize(artworkSize)
+                                                    .fullPlayerCover(PlayerArtworkCornerRadius)
+                                                    .hiddenDuringCoverFlight()
                                                     .clip(RoundedCornerShape(PlayerArtworkCornerRadius)),
                                             contentScale = ContentScale.Crop,
                                         )
@@ -1742,6 +1744,8 @@ internal fun LandscapePlayerContent(
                                             modifier =
                                                 Modifier
                                                     .requiredSize(artworkSize)
+                                                    .fullPlayerCover(PlayerArtworkCornerRadius)
+                                                    .hiddenDuringCoverFlight()
                                                     .clip(RoundedCornerShape(PlayerArtworkCornerRadius)),
                                             contentScale = ContentScale.Crop,
                                         )
