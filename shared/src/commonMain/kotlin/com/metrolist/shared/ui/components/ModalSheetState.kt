@@ -86,6 +86,10 @@ class ModalSheetState internal constructor(
     internal val isAnimationRunning: Boolean get() = anchorsState.isAnimationRunning
     internal val offset: Float get() = anchorsState.offset
 
+    /** How far the opening spring carries the sheet above its highest resting place. */
+    internal val overshoot: Float
+        get() = (anchorsState.anchors.minPosition() - anchorsState.offset).let { if (it > 0f) it else 0f }
+
     internal fun updateBounds(
         fullHeight: Float,
         sheetHeight: Float,

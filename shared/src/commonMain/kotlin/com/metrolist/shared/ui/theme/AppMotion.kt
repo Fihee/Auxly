@@ -56,9 +56,9 @@ fun rememberReducedMotion(): Boolean = LocalAppMotion.current.reduced
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun rememberAppMotionScheme(): MotionScheme {
+fun rememberAppMotionScheme(isTv: Boolean = LocalIsTv.current): MotionScheme {
     val reduced = Settings.shared.reducesMotion
-    val calm = Settings.shared.usesCompatibilityMode || LocalIsTv.current
+    val calm = Settings.shared.usesCompatibilityMode || isTv
     val lens = Settings.shared.usesLensLook
     // Compose already scales every spec in windows that have a duration scale.
     val scale = if (rememberCoroutineScope().coroutineContext[MotionDurationScale] == null) Settings.shared.motionScale else 1f
