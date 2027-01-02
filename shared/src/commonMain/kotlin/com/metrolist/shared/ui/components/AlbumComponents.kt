@@ -68,13 +68,13 @@ fun AlbumHeader(
         Text(
             text = album.title,
             modifier = titleModifier,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
+            style = collectionTitleStyle(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = artistLinksText(album.artists, onArtistClick) ?: AnnotatedString(""),
-            style = MaterialTheme.typography.titleLarge,
+            style = collectionCreatorStyle(),
             color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

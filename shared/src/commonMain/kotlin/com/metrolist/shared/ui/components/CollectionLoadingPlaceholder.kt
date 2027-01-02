@@ -49,7 +49,7 @@ fun CollectionLoadingPlaceholder(modifier: Modifier = Modifier) {
         when {
             maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED || hingeSplit.splitsPanes -> {
                 AdaptivePanes(
-                    firstPane = { CollectionHeaderPlaceholder(Modifier.fillMaxWidth()) },
+                    firstPane = { CollectionHeaderPlaceholder(Modifier.fillMaxWidth(), isWide = true) },
                     secondPane = { CollectionSongsPlaceholder(Modifier.fillMaxWidth()) },
                     modifier =
                         Modifier
@@ -107,9 +107,12 @@ private fun CollectionCoverPlaceholder(modifier: Modifier) {
 }
 
 @Composable
-private fun CollectionHeaderPlaceholder(modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        CollectionCoverPlaceholder(Modifier.fillMaxWidth().aspectRatio(1f))
+private fun CollectionHeaderPlaceholder(
+    modifier: Modifier = Modifier,
+    isWide: Boolean = false,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        CollectionCoverPlaceholder(Modifier.fillMaxWidth(collectionCoverFraction(isWide)).aspectRatio(1f))
         CollectionDetailsPlaceholder()
     }
 }

@@ -110,10 +110,18 @@ import com.metrolist.shared.playlistimport.PlaylistImportProgressIndicator
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.ExpressiveSwitch
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SwipeBackLayout
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.singleLineMarquee
+import com.metrolist.shared.ui.design.lens.LensChoicePills
+import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.settingsRowDivider
+import com.metrolist.shared.ui.design.lens.settingsRowMargin
+import com.metrolist.shared.ui.design.lens.settingsRowPadding
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.equalizer.MetroEqScreen
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -125,6 +133,7 @@ import com.metrolist.shared.ui.navigation.PredictiveNavigationContent
 import com.metrolist.shared.ui.navigation.rememberHingeSplitState
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 import com.metrolist.shared.ui.navigation.widthBreakpoint
+import com.metrolist.shared.ui.theme.gridCellShape
 import com.metrolist.shared.ui.theme.resizeMotion
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -408,16 +417,15 @@ private fun CompactSettingsHome(
                 title = host.title ?: stringResource(Res.string.settings).takeUnless { host.platform == SettingsPlatform.DESKTOP },
                 navigationIcon = {
                     if (host.platform != SettingsPlatform.DESKTOP) {
-                        IconButton(
+                        PageBarButton(
+                            icon = pageBackIcon(),
+                            contentDescription = stringResource(Res.string.back),
                             onClick = host.onClose,
                             modifier =
                                 Modifier.focusProperties {
                                     if (isTv) down = contentFocusRequester
                                 },
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                        }
+                        )
                     }
                 },
                 actions = {
@@ -431,7 +439,7 @@ private fun CompactSettingsHome(
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        scrolledContainerColor = settingsScrolledBarColor(),
                     ),
                 scrollBehavior = scrollBehavior,
             )
@@ -497,16 +505,15 @@ private fun CompactSettingsDetail(
             CollapsingTopAppBar(
                 title = page.title,
                 navigationIcon = {
-                    IconButton(
+                    PageBarButton(
+                        icon = pageBackIcon(),
+                        contentDescription = stringResource(Res.string.back),
                         onClick = onBack,
                         modifier =
                             Modifier.focusProperties {
                                 if (isTv) down = contentFocusRequester
                             },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                    }
+                    )
                 },
                 actions = {
                     if (platform == SettingsPlatform.DESKTOP) {
@@ -516,7 +523,7 @@ private fun CompactSettingsDetail(
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        scrolledContainerColor = settingsScrolledBarColor(),
                     ),
                 scrollBehavior = scrollBehavior,
             )
@@ -758,6 +765,7 @@ private fun SettingsPageList(
     val effectiveOnRefresh = onRefresh.takeIf { isPullToRefreshSupported && !LocalIsTv.current }
     BoxWithConstraints(Modifier.fillMaxSize().padding(top = if (fixedPreview) contentPadding.calculateTopPadding() else 0.dp)) {
         val previewHeight = minOf(page.previewMaxHeight, maxHeight * 0.4f)
+        val lens = usesLensLook()
         val listContent: LazyListScope.() -> Unit = {
             groups.forEachIndexed { groupIndex, group ->
                 item("heading_${group.id}", contentType = "heading") {
@@ -795,8 +803,8 @@ private fun SettingsPageList(
                     ) {
                         Box(
                             Modifier
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = if (index == group.items.lastIndex) 0.dp else 4.dp),
+                                .padding(horizontal = settingsRowMargin())
+                                .padding(bottom = if (index == group.items.lastIndex || lens) 0.dp else 4.dp),
                         ) {
                             SettingsItemRow(
                                 item =
@@ -1021,16 +1029,10 @@ private fun SettingsRootGroup(
     onPageSelected: (SettingsPageId) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = group.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = 8.dp, bottom = 12.dp),
-        )
+        SettingsHeading(group.title, Modifier.padding(start = 16.dp, end = 32.dp, top = 8.dp, bottom = if (usesLensLook()) 4.dp else 12.dp))
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = settingsRowMargin()),
+            verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.dp else 4.dp),
         ) {
             group.pages.forEachIndexed { index, pageId ->
                 registry[pageId]?.let { page ->
@@ -1071,23 +1073,28 @@ internal fun SettingsNavigationRow(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(first, last, pressed)
+    val lens = usesLensLook()
+    val shape = if (lens) gridCellShape() else segmentedGroupShape(first, last, pressed)
     val rowColor by animateColorAsState(
-        containerColor
-            ?: if (pressed) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
+        containerColor ?: when {
+            lens -> lensRowColor(pressed)
+            pressed -> MaterialTheme.colorScheme.surfaceContainerHighest
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        },
         label = "settingsRootRow",
     )
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = 72.dp)
+                .heightIn(min = if (lens) 56.dp else 72.dp)
+                .settingsRowDivider(visible = !last && containerColor == null, start = 56.dp)
                 .then(focusModifier(shape))
                 .clip(shape)
                 .background(rowColor)
                 .focusOutline(shape)
                 .clickable(interactionSource = interactionSource, indication = ripple(enableFocusIndication = false), onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = if (containerColor == null) settingsRowPadding() else 16.dp, vertical = if (lens) 10.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val resolvedIconTint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant
@@ -1136,16 +1143,15 @@ internal fun SettingsItemGroup(
     Column(modifier = Modifier.fillMaxWidth().alpha(if (group.enabled) 1f else 0.6f)) {
         if (showHeading && group.title.isNotBlank()) {
             Column(
-                modifier = Modifier.padding(start = horizontalPadding, end = horizontalPadding * 2, bottom = 12.dp),
+                modifier =
+                    Modifier.padding(
+                        start = horizontalPadding,
+                        end = horizontalPadding * 2,
+                        bottom = if (usesLensLook()) 4.dp else 12.dp,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = group.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.semantics { heading() },
-                )
+                SettingsHeading(group.title, Modifier.semantics { heading() })
                 group.description?.let {
                     Text(
                         it,
@@ -1182,6 +1188,38 @@ internal fun SettingsItemGroup(
 }
 
 @Composable
+private fun SettingsHeading(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    if (usesLensLook()) {
+        LensSectionHeading(title, modifier)
+    } else {
+        Text(
+            text = title,
+            modifier = modifier,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun settingsScrolledBarColor(): Color =
+    if (usesLensLook()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer
+
+@Composable
+private fun lensRowColor(pressed: Boolean): Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (pressed) 1f else 0f)
+
+private const val MAX_PILLS = 4
+private const val MAX_PILL_LETTERS = 48
+
+/** Whether the choices are few and short enough to show side by side instead of in a menu. */
+private fun SettingsItemRegistration.showsAllChoices(): Boolean =
+    control == SettingsControl.CHOICE && choices.size in 2..MAX_PILLS && choices.sumOf { it.label.length } <= MAX_PILL_LETTERS
+
+@Composable
 private fun SettingsItemRow(
     item: SettingsItemRegistration,
     first: Boolean,
@@ -1207,7 +1245,7 @@ private fun SettingsItemRow(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp),
-            color = MaterialTheme.colorScheme.settingsRowContainerColor(),
+            color = if (usesLensLook()) Color.Transparent else MaterialTheme.colorScheme.settingsRowContainerColor(),
         ) {
             Box(Modifier.alpha(if (item.enabled) 1f else 0.38f)) {
                 item.customContent?.invoke(onSettingValueChanged)
@@ -1217,10 +1255,15 @@ private fun SettingsItemRow(
     }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(first, last, pressed)
+    val lens = usesLensLook()
+    val shape = if (lens) gridCellShape() else segmentedGroupShape(first, last, pressed)
     val background by animateColorAsState(
         targetValue =
-            if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.settingsRowContainerColor(pressed),
+            when {
+                highlighted -> MaterialTheme.colorScheme.primaryContainer
+                lens -> lensRowColor(pressed)
+                else -> MaterialTheme.colorScheme.settingsRowContainerColor(pressed)
+            },
         label = "settingsItemRow",
     )
     val titleColor by animateColorAsState(
@@ -1243,6 +1286,38 @@ private fun SettingsItemRow(
         }
     }
     val interactive = item.enabled && item.control != SettingsControl.CUSTOM
+    if (lens && item.showsAllChoices()) {
+        Column(
+            modifier =
+                Modifier
+                    .bringIntoViewRequester(bringIntoViewRequester)
+                    .fillMaxWidth()
+                    .settingsRowDivider(visible = !last)
+                    .clip(shape)
+                    .background(background)
+                    .padding(horizontal = settingsRowPadding(), vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(item.title, style = MaterialTheme.typography.bodyLarge, color = titleColor.copy(alpha = if (item.enabled) 1f else 0.38f))
+            LensChoicePills(
+                labels = item.choices.map { it.label },
+                selectedIndex = item.choices.indexOfFirst { it.id == item.selectedChoiceId },
+                enabled = interactive,
+                onSelect = {
+                    item.onChoiceSelected?.invoke(item.choices[it].id)
+                    onSettingValueChanged()
+                },
+            )
+            (item.annotatedDescription ?: item.description?.let(::AnnotatedString))?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = descriptionColor.copy(alpha = if (item.enabled) 1f else 0.38f),
+                )
+            }
+        }
+        return
+    }
     var choiceMenuExpanded by remember(item.id) { mutableStateOf(false) }
     var choiceMenuOffset by remember(item.id) { mutableStateOf(IntOffset.Zero) }
     Box(modifier = Modifier.fillMaxWidth().trackPressPosition { choiceMenuOffset = it.round() }) {
@@ -1251,7 +1326,8 @@ private fun SettingsItemRow(
                 Modifier
                     .bringIntoViewRequester(bringIntoViewRequester)
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
+                    .heightIn(min = if (lens) 56.dp else 72.dp)
+                    .settingsRowDivider(visible = !last)
                     .clip(shape)
                     .background(background)
                     .focusOutline(shape)
@@ -1282,10 +1358,10 @@ private fun SettingsItemRow(
                                     },
                             )
                         },
-                    ).padding(horizontal = 16.dp, vertical = 16.dp),
+                    ).padding(horizontal = settingsRowPadding(), vertical = if (lens) 12.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (lens) 2.dp else 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         item.title,
