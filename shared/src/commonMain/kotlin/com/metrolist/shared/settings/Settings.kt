@@ -200,6 +200,12 @@ import com.metrolist.shared.constants.PendingRemoteLibraryRemovalKeysJsonKey
 import com.metrolist.shared.constants.PendingSongVotesJsonKey
 import com.metrolist.shared.constants.PersistentPlaybackPositionKey
 import com.metrolist.shared.constants.PersistentPlaybackStateKey
+import com.metrolist.shared.constants.PhoneMicBassKey
+import com.metrolist.shared.constants.PhoneMicEchoKey
+import com.metrolist.shared.constants.PhoneMicReverbKey
+import com.metrolist.shared.constants.PhoneMicSourceKey
+import com.metrolist.shared.constants.PhoneMicTrebleKey
+import com.metrolist.shared.constants.PhoneMicVolumeKey
 import com.metrolist.shared.constants.PinMiniplayerOnHyprlandKey
 import com.metrolist.shared.constants.PlayAlongsideOtherAppsKey
 import com.metrolist.shared.constants.PlayVideosInMiniPlayerKey
@@ -557,6 +563,12 @@ class Settings(
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
     var karaokeVocalLevel by preference(KaraokeVocalLevelKey, 0f)
+    var phoneMicSource by preference(PhoneMicSourceKey, PhoneMicSource.AUTOMATIC)
+    var phoneMicVolume by preference(PhoneMicVolumeKey, 1f)
+    var phoneMicEcho by preference(PhoneMicEchoKey, 0.2f)
+    var phoneMicReverb by preference(PhoneMicReverbKey, 0.2f)
+    var phoneMicBass by preference(PhoneMicBassKey, 0f)
+    var phoneMicTreble by preference(PhoneMicTrebleKey, 0f)
     var playerType by preference(if (usesLensPlayerByDefault) PlayerType.LENS else PlayerType.MODERN)
     var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
     var useRoundedRectPlayButton by preference(false)

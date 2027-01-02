@@ -113,6 +113,7 @@ import com.metrolist.shared.generated.resources.up_next
 import com.metrolist.shared.model.RepeatMode
 import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.PlayerBackgroundStyle
+import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.LiquidBackground
@@ -252,7 +253,8 @@ fun FullscreenPlayerView(
                     artworkScrimAlpha = 0.5f,
                     artworkSaturation = 1.25f,
                     isLiquid = playerBackgroundStyle == PlayerBackgroundStyle.LIQUID,
-                    visible = UiState.showLyricsDrawer,
+                    // Lens always draws its small text right on the background.
+                    visible = UiState.showLyricsDrawer || Settings.shared.playerType == PlayerType.LENS,
                     foregroundColor = iconTint.copy(alpha = 1f),
                 )
             }

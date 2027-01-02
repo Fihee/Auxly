@@ -10,7 +10,7 @@ import com.metrolist.shared.model.RepeatMode
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun repeatContentDescription(repeatMode: RepeatMode): String =
+fun repeatContentDescription(repeatMode: RepeatMode): String =
     stringResource(
         Res.string.repeat_mode_description,
         stringResource(

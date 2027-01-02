@@ -77,6 +77,7 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.JamDialogHost
 import com.metrolist.shared.ui.components.LoadingScreen
+import com.metrolist.shared.ui.components.PhoneMicDialogHost
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.SendspinPairingHost
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
@@ -145,6 +146,7 @@ fun AppContentHost(
         onRejectPairing = DesktopDeviceConnect.manager::rejectPairing,
     )
     JamDialogHost(DesktopDeviceConnect.manager, platformContext = Unit)
+    PhoneMicDialogHost()
     var pendingPlaybackRequest by remember { mutableStateOf<ListenTogetherPlaybackRequest?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {

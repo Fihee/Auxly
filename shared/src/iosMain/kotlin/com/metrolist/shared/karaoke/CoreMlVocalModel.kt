@@ -36,14 +36,24 @@ import platform.Foundation.NSNumber
 import platform.Foundation.NSOperatingSystemVersion
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSUserDomainMask
 import platform.posix.memcpy
 
-private const val MODEL_RESOURCE = "files/karaoke/vocals.mlpackage"
+private const val MODEL_RESOURCES = "files/karaoke"
+
+// Where a Core ML package keeps each file. The app holds them in one folder, because scripts/build_ios.sh limits the size
+// of the IPA's file list and every folder counts.
+private val PACKAGE_PATHS =
+    mapOf(
+        "Manifest.json" to "Manifest.json",
+        "model.mlmodel" to "Data/com.apple.CoreML/model.mlmodel",
+        "weight.bin" to "Data/com.apple.CoreML/weights/weight.bin",
+    )
 
 // Change it with the model, so a phone does not keep the old one.
-private const val COMPILED_MODEL = "karaoke-vocals-1.mlmodelc"
+private const val COMPILED_MODEL = "karaoke-vocals-2.mlmodelc"
 
 /** Null when Core ML refuses the model. Karaoke then keeps its simpler filter. */
 internal fun openVocalModel(): VocalModel? =
@@ -66,9 +76,25 @@ private fun loadModel(): MLModel {
         MLModel.modelWithContentsOfURL(compiled, configuration, null)?.let { return it }
         files.removeItemAtURL(compiled, error = null)
     }
-    val manifest = checkNotNull(NSURL.URLWithString(Res.getUri("$MODEL_RESOURCE/Manifest.json")))
-    val source = checkNotNull(manifest.URLByDeletingLastPathComponent)
-    val temporary = checked("compile") { MLModel.compileModelAtURL(source, it) }
+    val source = "${NSTemporaryDirectory()}karaoke-vocals.mlpackage"
+    files.removeItemAtPath(source, error = null)
+    val temporary =
+        try {
+            PACKAGE_PATHS.forEach { (name, path) ->
+                val resource = checkNotNull(NSURL.URLWithString(Res.getUri("$MODEL_RESOURCES/$name")))
+                val target = "$source/$path"
+                files.createDirectoryAtPath(
+                    target.substringBeforeLast('/'),
+                    withIntermediateDirectories = true,
+                    attributes = null,
+                    error = null,
+                )
+                check(files.copyItemAtURL(resource, NSURL.fileURLWithPath(target), error = null)) { "Could not copy $name" }
+            }
+            checked("compile") { MLModel.compileModelAtURL(NSURL.fileURLWithPath(source), it) }
+        } finally {
+            files.removeItemAtPath(source, error = null)
+        }
     val target = if (files.moveItemAtURL(temporary, compiled, error = null)) compiled else temporary
     return checked("load") { MLModel.modelWithContentsOfURL(target, configuration, it) }
 }
@@ -105,6 +131,7 @@ private class CoreMlVocalModel(
     override fun run(
         input: FloatArray,
         output: FloatArray,
+        bins: Int,
     ) = autoreleasepool {
         input.usePinned { memcpy(this.input.dataPointer, it.addressOf(0), (input.size * Float.SIZE_BYTES).convert()) }
         val result =

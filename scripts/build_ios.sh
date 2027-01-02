@@ -38,7 +38,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --clean)
       echo "Cleaning iOS build artifacts..."
-      rm -rf "$build_dir" "$derived_data_dir" "$dist_dir/Metrolist.ipa" "$dist_dir/Metrolist.app"
+      rm -rf "$build_dir" "$derived_data_dir" "$dist_dir/Auxly.ipa" "$dist_dir/Metrolist.app"
       echo "Clean finished."
       exit 0
       ;;
@@ -145,20 +145,20 @@ if [[ "$mode" == "ipa" ]]; then
 
   echo "Step 3: Creating IPA package in dist/..."
   payload_dir="$build_dir/Payload"
-  rm -rf "$payload_dir" "$dist_dir/Metrolist.ipa"
+  rm -rf "$payload_dir" "$dist_dir/Auxly.ipa"
   mkdir -p "$payload_dir"
   cp -R "$app_bundle" "$payload_dir/"
   
   # ESign 5.0.2 extracted only the entries in the first 32 KiB of the central directory (#6727). -X leaves out timestamps
-  # and owner IDs to stay below that.
-  (cd "$build_dir" && zip -qrX "$dist_dir/Metrolist.ipa" Payload)
-  unzip -tq "$dist_dir/Metrolist.ipa"
-  central_directory_size="$(tail -c 22 "$dist_dir/Metrolist.ipa" | od -An -tu4 -j12 -N4 | tr -d '[:space:]')"
+  # and owner IDs, and -D the folder entries, to stay below that. Installers create the folders from the file paths.
+  (cd "$build_dir" && zip -qrXD "$dist_dir/Auxly.ipa" Payload)
+  unzip -tq "$dist_dir/Auxly.ipa"
+  central_directory_size="$(tail -c 22 "$dist_dir/Auxly.ipa" | od -An -tu4 -j12 -N4 | tr -d '[:space:]')"
   if (( central_directory_size > 32768 )); then
     echo "Error: the IPA's central directory is $central_directory_size bytes. Above 32768, ESign extracts an incomplete app." >&2
     exit 1
   fi
-  echo "IPA package created: $dist_dir/Metrolist.ipa"
+  echo "IPA package created: $dist_dir/Auxly.ipa"
   echo "You can install this IPA using AltStore, SideStore, TrollStore, or Sideloadly."
 
 elif [[ "$mode" == "sim" ]]; then

@@ -6,6 +6,8 @@ import com.metrolist.shared.model.LyricsTranslationProgress
 import com.metrolist.shared.settings.Settings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.runningFold
 
@@ -68,3 +70,10 @@ fun lyricsTranslationSettingsChanges(): Flow<LyricsTranslationSettingsChange> =
                 }
             }
         }.mapNotNull { it?.change }
+
+/** Emits when romanization gets turned on, never for the setting at start. Open lyrics have no readings until then. */
+fun lyricsRomanizationTurnedOn(): Flow<Boolean> =
+    snapshotFlow { Settings.shared.isLyricsRomanizationActive }
+        .distinctUntilChanged()
+        .drop(1)
+        .filter { it }

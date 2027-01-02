@@ -320,15 +320,15 @@ jobs:
             appimage="metrolist-desktop-linux-${arch}-${APP_VERSION}.AppImage"
             (cd release-assets && zsyncmake -u "$appimage" -o "$appimage.zsync" "$appimage")
           done
-          if [[ -f release-assets/Metrolist.ipa ]]; then
+          if [[ -f release-assets/Auxly.ipa ]]; then
             python3 scripts/generate_altstore_source.py \
-              "$GITHUB_REPOSITORY" "$APP_VERSION" release-assets/Metrolist.ipa release-assets/metrolist-altstore.json
+              "$GITHUB_REPOSITORY" "$APP_VERSION" release-assets/Auxly.ipa release-assets/metrolist-altstore.json
           fi
           expected=(
             "release-assets/Metrolist.apk"
             # Publish the FOSS APK with a flavor-specific asset name.
             "release-assets/Metrolist-foss.apk"
-            "release-assets/Metrolist.ipa"
+            "release-assets/Auxly.ipa"
             "release-assets/metrolist-altstore.json"
             "release-assets/Metrolist-Desktop-windows.zip"
             "release-assets/metrolist-installer-windows-x64-${APP_VERSION}.exe"

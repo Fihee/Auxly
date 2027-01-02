@@ -303,6 +303,7 @@ struct ComposeView: UIViewControllerRepresentable {
 /// Reads the iPhone Duo fold and bar placement for the shared layout, which is built against an older iOS SDK.
 private final class IosDisplayRegionHost: NSObject, IosDisplayRegionProvider {
     func activeFoldFrames(view: UIView) -> [IosDisplayRect] {
+#if compiler(>=6.4)
         guard #available(iOS 27.1, *) else { return [] }
         return MainActor.assumeIsolated {
             view.reservedRegions(kind: .division).map { region in
@@ -314,11 +315,19 @@ private final class IosDisplayRegionHost: NSObject, IosDisplayRegionProvider {
                 )
             }
         }
+#else
+        // Xcode 26 has no iPhone Duo SDK, and the test build uses it when no Xcode 27 runner is free.
+        return []
+#endif
     }
 
     func usesVerticalBars(view: UIView) -> Bool {
+#if compiler(>=6.4)
         guard #available(iOS 27.1, *) else { return false }
         return MainActor.assumeIsolated { view.traitCollection.verticalBarEdge != .unspecified }
+#else
+        return false
+#endif
     }
 }
 

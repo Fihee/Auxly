@@ -1,6 +1,6 @@
 # Android TV
 
-Android TV uses the same Compose UI as tablets. There is no separate TV interface, so a change to a shared screen also changes the TV app.
+Android TV uses the same Compose UI as tablets. A change to a shared screen also changes the TV app. Only the Lens player has its own TV layout, in `LensTvPlayer.kt`.
 
 ## Detection
 
@@ -21,6 +21,14 @@ The remote only reaches what can take focus, and the user can only follow it whe
 - Turn pull-to-refresh off on TV. Focus scrolling pulls the indicator out and nothing releases it.
 
 `TvNavigationFocus` wraps every page. It focuses the page when it opens and restores the opened item on Back. In `MetrolistApp`, Up and Down never enter the navigation rail from a page. Left does.
+
+## Lens player
+
+While music plays, the buttons go away after seven seconds. Left and Right then change the song, and Up, Down or OK bring the buttons back. The hidden buttons stay composed and keep the focus, so a key that acts while they are hidden is consumed until its release. Otherwise holding OK would also press the focused button.
+
+The song, its cover and the lyrics share one layout, so opening the lyrics does not remove the focused button. The queue opens as a row of covers over the player. Its button opens the full queue for editing.
+
+The microphone button turns on karaoke and opens the lyrics. While karaoke is on, the button beside it shows the code that makes a phone the microphone. Its voice level bar takes Left and Right while it has the focus. The APK ships ONNX Runtime for 32-bit ARM because TVs run 32-bit Android even on 64-bit processors.
 
 ## Checking a change
 

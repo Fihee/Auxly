@@ -193,10 +193,11 @@ while True:
             work = Path(directory)
             package = work / "portable.zip"
             with zipfile.ZipFile(package, "w") as archive:
-                archive.writestr("Metrolist.exe", b"launcher")
+                archive.writestr("install-manifest.json", '{"launcher": "Auxly.exe"}')
+                archive.writestr("Auxly.exe", b"launcher")
                 archive.writestr("runtime/bin/server/jvm.dll", b"runtime")
             with smoke.packaged_command(package, work, "win32", None) as command:
-                self.assertEqual([str(work / "app/Metrolist.exe")], command)
+                self.assertEqual([str(work / "app/Auxly.exe")], command)
                 self.assertEqual(b"launcher", Path(command[0]).read_bytes())
                 self.assertTrue((work / "app/runtime/bin/server/jvm.dll").is_file())
 
@@ -257,10 +258,11 @@ while True:
         process = Mock(pid=123, returncode=0)
         process.poll.return_value = 0
         with patch.object(smoke.subprocess, "run") as run:
-            smoke.quit_app(process, r"C:\app\Metrolist.exe", "win32")
+            smoke.quit_app(process, r"C:\app\Auxly.exe", "win32")
         script = run.call_args.args[0][-1]
         self.assertIn("CloseMainWindow()", script)
-        self.assertIn(r"C:\app\Metrolist.exe", script)
+        self.assertIn(r"C:\app\Auxly.exe", script)
+        self.assertIn("Get-Process Auxly ", script)
         self.assertNotIn("Stop-Process", script)
         process.wait.assert_called_once_with(timeout=smoke.SHUTDOWN_SECONDS)
 
@@ -272,7 +274,7 @@ while True:
                 process.wait.side_effect = [subprocess.TimeoutExpired("Metrolist.exe", 2), None]
                 with patch.object(smoke.subprocess, "run") as run:
                     with self.assertRaises(subprocess.TimeoutExpired):
-                        smoke.quit_app(process, r"C:\app\Metrolist.exe", "win32", java_trace=trace)
+                        smoke.quit_app(process, r"C:\app\Auxly.exe", "win32", java_trace=trace)
                 self.assertEqual(["taskkill", "/PID", "123", "/T", "/F"], run.call_args.args[0])
                 if trace:
                     self.assertIn("Get-Process -Id 123", run.call_args_list[0].args[0][-1])

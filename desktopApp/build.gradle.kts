@@ -848,7 +848,8 @@ compose.desktop {
                 "mac" -> targetFormats(TargetFormat.Dmg)
                 else -> targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             }
-            packageName = "Metrolist"
+            // The data folders keep the Metrolist name, so this only names the program.
+            packageName = if (platform == "win") "Auxly" else "Metrolist"
             val versionMatch =
                 Regex("""^(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z0-9][A-Za-z0-9._-]*)?(?:\+[0-9A-Za-z.-]+)?$""")
                     .matchEntire(appVersion)
@@ -873,7 +874,7 @@ compose.desktop {
                 } else {
                     versionComponents.joinToString(".")
                 }
-            description = "Metrolist"
+            description = if (platform == "win") "Auxly" else "Metrolist"
             copyright = "© 2026 Metrolist"
             vendor = "MetrolistGroup"
 

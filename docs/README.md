@@ -31,6 +31,7 @@ Read these when working on the corresponding feature. They are not prerequisites
 | Playback failures and automatic error skipping | [Playback errors](playback.md) |
 | Mix beat model and its file format | [Mix model](mix-model.md) |
 | Karaoke vocal model and its results | [Karaoke model](karaoke-model.md) |
+| A phone as the karaoke microphone of another device | [Phone microphone](phone-microphone.md) |
 | Audio processing and equalizer profiles | [Audio processing](audio-processing.md) |
 | iOS casting and LAN streaming | [iOS casting](ios-casting.md) |
 | Sendspin speakers and Music Assistant | [Sendspin](sendspin.md) |

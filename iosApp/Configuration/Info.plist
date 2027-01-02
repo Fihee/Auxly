@@ -83,7 +83,7 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Auxly uses the microphone to recognize music playing nearby.</string>
+    <string>Auxly uses the microphone to recognize music playing nearby and to send your voice to another device when you sing karaoke.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key>

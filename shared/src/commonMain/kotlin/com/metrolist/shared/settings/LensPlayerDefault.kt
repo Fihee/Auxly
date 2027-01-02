@@ -2,7 +2,7 @@ package com.metrolist.shared.settings
 
 import com.russhwolf.settings.Settings as MultiplatformSettings
 
-/** The desktop player has its own layout, and TVs are driven by a remote, so only phones and tablets start with Lens. */
+/** Every device starts with Lens. TVs and desktop have their own layouts of it. */
 internal expect val usesLensPlayerByDefault: Boolean
 
 /**

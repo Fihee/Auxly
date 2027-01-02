@@ -3,6 +3,7 @@
 package com.metrolist.shared.playback
 
 import com.metrolist.shared.db.daos.DatabaseDao
+import com.metrolist.shared.karaoke.SavedVocalMasks
 import com.metrolist.shared.karaoke.startKaraokeSeparation
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.automix.Automix
@@ -90,6 +91,7 @@ internal class IosMix(
         startKaraokeSeparation(
             scope,
             player.queueState,
+            SavedVocalMasks,
             positionMs = { withContext(Dispatchers.Main) { player.currentPositionMs() } },
         ) { song -> source(song)?.let { MixFile(it.path) } }
 

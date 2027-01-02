@@ -196,7 +196,6 @@ class App :
         Timber.plant(AppFailureTree())
         instance = this
         AndroidContextProvider.applicationContext = applicationContext
-        AndroidContextProvider.isTv = isAndroidTv()
         val processName = currentProcessName()
         if (processName == packageName) {
             recovery.run { initializeMainProcess() }

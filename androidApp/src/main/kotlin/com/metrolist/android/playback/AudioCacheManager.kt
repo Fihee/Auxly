@@ -34,6 +34,7 @@ import com.metrolist.shared.db.upsertHistorySong
 import com.metrolist.shared.db.withDatabaseTransaction
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.unknown_artist
+import com.metrolist.shared.karaoke.SavedVocalMasks
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.network.sharedOkHttpClient
@@ -717,7 +718,8 @@ class AudioCacheManager(
     suspend fun getCacheSizeBytes(): Long =
         withContext(Dispatchers.IO) {
             database.dao().cachedAudioSize(KIND_CACHE) +
-                AutomixCache.size(context.cacheDir)
+                AutomixCache.size(context.cacheDir) +
+                SavedVocalMasks(context.cacheDir).size()
         }
 
     suspend fun getDownloadSizeBytes(): Long = withContext(Dispatchers.IO) { database.dao().cachedAudioSize(KIND_DOWNLOAD) }
@@ -728,7 +730,8 @@ class AudioCacheManager(
             sabrPlaybackCache.clear()
             DirectPlaybackCache.clear(playbackCaptureDirectory(context))
             val mixCleared = AutomixCache.clear(context.cacheDir)
-            clearAudio(KIND_CACHE) && mixCleared
+            val karaokeCleared = SavedVocalMasks(context.cacheDir).clear()
+            clearAudio(KIND_CACHE) && mixCleared && karaokeCleared
         }
 
     suspend fun clearDownloads() = clearAudio(KIND_DOWNLOAD)
