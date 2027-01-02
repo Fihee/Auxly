@@ -78,17 +78,17 @@ import com.metrolist.shared.karaoke.mic.PhoneMicState
 import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.karaoke.mic.canBePhoneMic
 import com.metrolist.shared.ui.LocalIsTv
-import com.metrolist.shared.ui.components.controls.OutlinedTextField
-import com.metrolist.shared.ui.design.lens.LensGlassCard
-import com.metrolist.shared.ui.design.lens.LensGlow
-import com.metrolist.shared.ui.design.lens.LensGlowDialog
-import com.metrolist.shared.ui.design.lens.LensGlowLayout
+import com.metrolist.shared.ui.components.controls.lensAccentFill
+import com.metrolist.shared.ui.components.controls.lensOnAccentFill
+import com.metrolist.shared.ui.design.lens.LensCard
+import com.metrolist.shared.ui.design.lens.LensFloatingLayout
+import com.metrolist.shared.ui.design.lens.LensPanelDialog
 import com.metrolist.shared.ui.design.lens.LensPill
 import com.metrolist.shared.ui.design.lens.LensTextField
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTopButton
-import com.metrolist.shared.ui.design.lens.LensTopButtons
 import com.metrolist.shared.ui.design.lens.LensWaitingBar
+import com.metrolist.shared.ui.design.lens.lensPanelColor
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.setText
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
@@ -150,16 +150,16 @@ private fun PhoneMicDialog(
         PhoneMicWindow.close()
     }
     // A tap beside the window must not cut the singer off.
-    LensGlowDialog(
-        glow = LensGlow.KARAOKE_MIC,
+    LensPanelDialog(
         onDismissRequest = { if (role != PhoneMicRole.MICROPHONE) close() },
     ) {
-        LensGlowLayout(
+        LensFloatingLayout(
+            background = lensPanelColor(),
             top =
                 if (role == PhoneMicRole.MICROPHONE) {
                     null
                 } else {
-                    { LensTopButtons { LensTopButton(MetrolistIcons.Outlined.Close, stringResource(Res.string.close), close) } }
+                    { LensTopButton(MetrolistIcons.Outlined.Close, stringResource(Res.string.close), close) }
                 },
             bottom =
                 if (role == PhoneMicRole.NONE) {
@@ -183,8 +183,8 @@ private fun PhoneMicDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(104.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(MetrolistIcons.Outlined.HandheldMic, null, Modifier.size(54.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                Box(Modifier.size(104.dp).background(lensAccentFill(), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(MetrolistIcons.Outlined.HandheldMic, null, Modifier.size(54.dp), tint = lensOnAccentFill())
                 }
                 LensTitle(stringResource(Res.string.phone_mic_title))
                 AnimatedContent(role) { shown ->
@@ -310,7 +310,7 @@ private fun PhoneMicSingerPage(state: PhoneMicState) {
         return
     }
     PhoneMicNote(stringResource(Res.string.phone_mic_connected, speaker))
-    LensGlassCard(contentPadding = PaddingValues(16.dp)) { PhoneMicControls() }
+    LensCard(contentPadding = PaddingValues(16.dp)) { PhoneMicControls() }
     LensPill(onClick = {
         PhoneMic.setMuted(!state.muted)
     }, prominent = true, large = true) { Text(stringResource(if (state.muted) Res.string.phone_mic_unmute else Res.string.phone_mic_mute)) }

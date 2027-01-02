@@ -34,10 +34,10 @@ import com.metrolist.shared.karaoke.mic.PhoneMic
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.controls.Slider
 import com.metrolist.shared.ui.components.sliders.FillBar
-import kotlin.math.roundToInt
-import kotlin.reflect.KMutableProperty0
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
+import kotlin.reflect.KMutableProperty0
 
 /** The singer's sound controls, shown while singing and in the settings. */
 internal enum class PhoneMicControl(
