@@ -372,6 +372,13 @@ object MetrolistIconsOutlined {
             ).build()
     }
 
+    val VideocamOff: ImageVector by lazy {
+        materialSymbol(
+            name = "Outlined.VideocamOff",
+            pathData = "M840-700l-160 160v-140a40 40 0 0 0-40-40H392.8L840-272.8V-700ZM130.8-880 80-829.2 189.2-720H160a40 40 0 0 0-40 40v400a40 40 0 0 0 40 40h480c8.4 0 15.6-3.2 21.6-7.2L789.2-120 840-170.8 130.8-880Z",
+        )
+    }
+
     val QrCodeScanner: ImageVector by lazy {
         materialSymbol(
             name = "Outlined.QrCodeScanner",
