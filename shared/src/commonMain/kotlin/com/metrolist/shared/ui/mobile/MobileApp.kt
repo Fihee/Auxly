@@ -223,6 +223,8 @@ import com.metrolist.shared.ui.TokenLoginScreen
 import com.metrolist.shared.ui.YouTubeSyncSnackbar
 import com.metrolist.shared.ui.components.AccountPopupDialog
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.AppleMusicJamHost
+import com.metrolist.shared.ui.components.AppleMusicJamPage
 import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.BottomSheetState
 import com.metrolist.shared.ui.components.COLLAPSED_ANCHOR
@@ -257,10 +259,12 @@ import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
 import com.metrolist.shared.ui.design.lens.LensHomeActions
+import com.metrolist.shared.ui.design.lens.LensLibraryTitle
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LocalLensArt
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
+import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.rememberLensArt
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
@@ -354,8 +358,6 @@ import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.viewmodels.SearchViewModel
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
@@ -375,6 +377,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.rememberResourceEnvironment
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 private data class MobileMenuSelection(
     val item: YTItem,
@@ -419,6 +423,7 @@ fun MobileApp(
     formatHistoryMonth: (Long) -> String,
     deviceConnectManager: DeviceConnectManager? = null,
     jamScanner: JamScanner? = null,
+    appleMusicJamPage: AppleMusicJamPage,
     withMicrophone: PermissionAccess = { action, _ -> action() },
     oauthCallbackUrls: Flow<String> = emptyFlow(),
     initialSettingsPage: SettingsPageId? = null,
@@ -1000,6 +1005,7 @@ fun MobileApp(
             DeviceConnectPairingHost(deviceState, manager::approvePairing, manager::rejectPairing)
             JamDialogHost(manager, platformContext = Unit, scan = jamScanner)
         }
+        AppleMusicJamHost(appleMusicJamPage)
         PhoneMicDialogHost(scan = jamScanner, withMicrophone = withMicrophone)
         val lensArt = rememberLensArt(playbackState.currentSong?.previewThumbnailUrl)
         NavigationContentProvider(
@@ -1007,7 +1013,7 @@ fun MobileApp(
             LocalPlaybackController provides playbackController,
             LocalContentObscured provides playerCoversContent,
             LocalLensArt provides lensArt,
-            LocalLensBackdrop provides rememberLensBackdrop(usesLensLook, lensArt),
+            LocalLensBackdrop provides rememberLensBackdrop(usesLensLook, null),
         ) {
             val isTopLevelRoute =
                 routeStack.isEmpty() &&
@@ -1042,7 +1048,10 @@ fun MobileApp(
                 }
                 Box {
                     IconButton(
-                        modifier = Modifier.navigationPopupSource(),
+                        modifier =
+                            Modifier.navigationPopupSource().then(
+                                if (usesLensLook) Modifier.size(44.dp).lensGlass(CircleShape) else Modifier,
+                            ),
                         onClick = { showAccountMenu = true },
                         colors = if (usesLensLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
                         shapes = IconButtonDefaults.shapes(),
@@ -1133,7 +1142,7 @@ fun MobileApp(
                     },
                     // The floating bar already reserves the bottom system inset.
                     modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = floatingContentInset)),
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = if (usesLensLook) Color.Transparent else MaterialTheme.colorScheme.surface,
                     topBar = {
                         if (isTopLevelRoute) {
                             TopAppBar(
@@ -1145,7 +1154,7 @@ fun MobileApp(
 
                                         MobileRoute.Library -> {
                                             if (usesLensLook) {
-                                                LensTitle(stringResource(Res.string.filter_library))
+                                                LensLibraryTitle()
                                             } else {
                                                 Text(
                                                     text = stringResource(Res.string.filter_library),
@@ -1173,10 +1182,10 @@ fun MobileApp(
                                 colors =
                                     TopAppBarDefaults.topAppBarColors(
                                         containerColor =
-                                            if (pureBlack) {
+                                            if (usesLensLook) {
+                                                Color.Transparent
+                                            } else if (pureBlack) {
                                                 Color.Black
-                                            } else if (usesLensLook) {
-                                                MaterialTheme.colorScheme.surface
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainer
                                             },

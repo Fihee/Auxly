@@ -2,18 +2,25 @@ package com.metrolist.shared.ui.player
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -35,11 +42,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -55,11 +64,20 @@ import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.mute
 import com.metrolist.shared.generated.resources.player_play_on
 import com.metrolist.shared.generated.resources.queue
+import com.metrolist.shared.generated.resources.switch_to_audio
+import com.metrolist.shared.generated.resources.switch_to_video
 import com.metrolist.shared.generated.resources.unlike
 import com.metrolist.shared.generated.resources.unmute
 import com.metrolist.shared.generated.resources.volume
 import com.metrolist.shared.settings.PlayerType
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
+import com.metrolist.shared.ui.components.controls.lensPress
+import com.metrolist.shared.ui.components.controls.rememberLensPress
 import com.metrolist.shared.ui.components.sliders.FillBar
+import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensHighlight
+import com.metrolist.shared.ui.design.lens.lensHighlightItem
+import com.metrolist.shared.ui.design.lens.rememberLensHighlight
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -319,6 +337,114 @@ internal fun LensBottomRow(
             color = color,
             onClick = press(onOpenQueue),
         )
+    }
+}
+
+/** A round glass button over the cover. It swells and lights up under a finger. */
+@Composable
+internal fun LensGlassButton(
+    icon: ImageVector,
+    label: String,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val press = rememberLensPress(interactionSource)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .size(44.dp)
+                .lensPress(interactionSource, pressedScale = GLASS_PRESSED_SCALE, press = press)
+                .lensGlass(
+                    shape = CircleShape,
+                    tint = if (selected) color.copy(alpha = 0.85f) else Color.Unspecified,
+                    dark = color.luminance() > 0.5f,
+                    light = { press.value },
+                ).focusedPlayerBorder(CircleShape, color = color)
+                .clip(CircleShape)
+                .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint =
+                if (!selected) {
+                    color
+                } else if (color.luminance() > 0.5f) {
+                    Color.Black
+                } else {
+                    Color.White
+                },
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/** Measured on Apple's glass button, which grows by about a tenth. */
+private const val GLASS_PRESSED_SCALE = 1.1f
+
+/** Chooses between the song and its video. One lighter drop moves between the two. */
+@Composable
+internal fun LensVideoSwitch(
+    isVideoActive: Boolean,
+    isResolving: Boolean,
+    color: Color,
+    onVideoChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val video = rememberUpdatedState(isVideoActive)
+    val highlight = rememberLensHighlight { video.value }
+    Row(
+        modifier =
+            modifier
+                .height(44.dp)
+                .lensGlass(CircleShape, dark = color.luminance() > 0.5f)
+                .padding(4.dp)
+                .selectableGroup()
+                .lensHighlight(highlight, color.copy(alpha = 0.24f)),
+    ) {
+        listOf(false, true).forEach { option ->
+            val selected = option == isVideoActive
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .width(50.dp)
+                        .fillMaxHeight()
+                        .lensHighlightItem(highlight, option)
+                        .focusedPlayerBorder(CircleShape, color = color)
+                        .clip(CircleShape)
+                        .selectable(
+                            selected = selected,
+                            enabled = !isResolving,
+                            role = Role.Tab,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { if (!selected) onVideoChange(option) },
+                        ),
+            ) {
+                // The new choice takes effect once the other version has been found.
+                if (isResolving && !selected && LocalPlayerContentActive.current) {
+                    LoadingIndicator(Modifier.size(18.dp), color = color)
+                } else {
+                    Icon(
+                        imageVector =
+                            when {
+                                option && selected -> MetrolistIcons.Filled.SmartDisplay
+                                option -> MetrolistIcons.Outlined.SmartDisplay
+                                selected -> MetrolistIcons.Filled.Headphones
+                                else -> MetrolistIcons.Outlined.Headphones
+                            },
+                        contentDescription = stringResource(if (option) Res.string.switch_to_video else Res.string.switch_to_audio),
+                        tint = color,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

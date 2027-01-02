@@ -257,6 +257,24 @@ fun SpotifyLoginScreen(
     }
 }
 
+internal fun clearSpotifyCookies() {
+    val cookies = CookieManager.getInstance()
+    for (url in listOf(SPOTIFY_OPEN_URL, "https://accounts.spotify.com/")) {
+        val names =
+            cookies
+                .getCookie(url)
+                .orEmpty()
+                .split(';')
+                .map { it.substringBefore('=').trim() }
+                .filter(String::isNotEmpty)
+        for (name in names) {
+            cookies.setCookie(url, "$name=; Max-Age=0; Path=/; Secure")
+            cookies.setCookie(url, "$name=; Max-Age=0; Path=/; Domain=.spotify.com; Secure")
+        }
+    }
+    cookies.flush()
+}
+
 private fun clearSpotifySessionCookie() {
     CookieManager.getInstance().apply {
         setCookie(SPOTIFY_OPEN_URL, "sp_dc=; Max-Age=0; Path=/; Domain=.spotify.com; Secure")

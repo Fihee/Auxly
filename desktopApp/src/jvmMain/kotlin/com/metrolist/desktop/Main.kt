@@ -279,24 +279,6 @@ import com.metrolist.shared.utils.isCrashReportingAvailable
 import com.metrolist.shared.youtube.di.sharedModule
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import dev.nucleusframework.core.runtime.NucleusApp
-import java.awt.Desktop
-import java.awt.GraphicsEnvironment
-import java.awt.Toolkit
-import java.awt.desktop.AppReopenedListener
-import java.awt.event.HierarchyEvent
-import java.awt.event.HierarchyListener
-import java.awt.event.WindowAdapter
-import java.awt.event.WindowEvent
-import java.io.File
-import java.lang.management.ManagementFactory
-import java.nio.file.Files
-import java.nio.file.Path
-import java.sql.DriverManager
-import java.util.concurrent.atomic.AtomicBoolean
-import javax.swing.JOptionPane
-import javax.swing.SwingUtilities
-import kotlin.coroutines.resume
-import kotlin.system.exitProcess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -320,6 +302,24 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import sun.misc.Signal
 import sun.misc.SignalHandler
+import java.awt.Desktop
+import java.awt.GraphicsEnvironment
+import java.awt.Toolkit
+import java.awt.desktop.AppReopenedListener
+import java.awt.event.HierarchyEvent
+import java.awt.event.HierarchyListener
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
+import java.io.File
+import java.lang.management.ManagementFactory
+import java.nio.file.Files
+import java.nio.file.Path
+import java.sql.DriverManager
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.swing.JOptionPane
+import javax.swing.SwingUtilities
+import kotlin.coroutines.resume
+import kotlin.system.exitProcess
 import java.awt.Color as AwtColor
 
 @Composable
@@ -719,8 +719,6 @@ private fun DesktopWindowScope.AppContent(
                     containerColor = scheme.inverseSurface,
                     contentColor = scheme.inverseOnSurface,
                     actionColor = scheme.inversePrimary,
-                    actionContentColor = scheme.inversePrimary,
-                    dismissActionContentColor = scheme.inverseOnSurface,
                 )
             }
         }

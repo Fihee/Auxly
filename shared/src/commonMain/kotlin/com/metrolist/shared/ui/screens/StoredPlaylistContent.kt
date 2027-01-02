@@ -78,12 +78,12 @@ import com.metrolist.shared.ui.components.controls.Checkbox
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.playback.listState
 import com.metrolist.shared.ui.selection.rememberSelectionState
-import kotlin.concurrent.Volatile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -91,6 +91,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.concurrent.Volatile
 
 class PendingCollectionPlayState {
     @Volatile
@@ -556,7 +557,7 @@ fun StoredPlaylistContent(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         extraInfo?.invoke(index, song)
                         if (selection.active) {
-                            Checkbox(
+                            SelectionCheckbox(
                                 checked = selection.isSelected(song.id),
                                 onCheckedChange = { selection.toggle(song.id) },
                             )

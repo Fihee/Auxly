@@ -41,12 +41,12 @@ import com.metrolist.shared.ui.components.sliders.rememberWavePhase
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.ContainedLoadingIndicator as MaterialContainedLoadingIndicator
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

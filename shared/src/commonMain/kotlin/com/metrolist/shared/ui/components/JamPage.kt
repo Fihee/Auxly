@@ -3,8 +3,18 @@
 package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,11 +34,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -65,11 +73,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.metrolist.shared.deviceconnect.AppleMusicJamWindow
 import com.metrolist.shared.deviceconnect.DcPlaybackAction
 import com.metrolist.shared.deviceconnect.DcPlaybackCommand
 import com.metrolist.shared.deviceconnect.DeviceConnectManager
@@ -80,8 +90,11 @@ import com.metrolist.shared.deviceconnect.JamState
 import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.deviceconnect.NearbyJam
 import com.metrolist.shared.deviceconnect.OtherJamApp
+import com.metrolist.shared.deviceconnect.SpotifyJamStep
+import com.metrolist.shared.deviceconnect.SpotifyJams
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.back
+import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.copied
 import com.metrolist.shared.generated.resources.device_connect_permission_needed
 import com.metrolist.shared.generated.resources.import_provider_apple_music
@@ -142,6 +155,12 @@ import com.metrolist.shared.generated.resources.jam_your_jam
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.generated.resources.spotify_jam_found
+import com.metrolist.shared.generated.resources.spotify_jam_join_here
+import com.metrolist.shared.generated.resources.spotify_jam_setting
+import com.metrolist.shared.generated.resources.spotify_jam_setting_description
+import com.metrolist.shared.generated.resources.spotify_jam_subtitle
+import com.metrolist.shared.generated.resources.spotify_jam_title
 import com.metrolist.shared.generated.resources.start
 import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.settings.Settings
@@ -152,20 +171,26 @@ import com.metrolist.shared.ui.components.controls.OutlinedTextField
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.lens.LensGlassCard
 import com.metrolist.shared.ui.design.lens.LensGlow
+import com.metrolist.shared.ui.design.lens.LensGlowLayout
 import com.metrolist.shared.ui.design.lens.LensGlowSurface
 import com.metrolist.shared.ui.design.lens.LensIconTile
 import com.metrolist.shared.ui.design.lens.LensPill
-import com.metrolist.shared.ui.design.lens.LensRoundButton
+import com.metrolist.shared.ui.design.lens.LensSwap
+import com.metrolist.shared.ui.design.lens.LensTextField
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LensTopButton
+import com.metrolist.shared.ui.design.lens.LensTopButtons
+import com.metrolist.shared.ui.design.lens.LensTopButtonsHeight
+import com.metrolist.shared.ui.design.lens.LensWaitingBar
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LensMotion
 import com.metrolist.shared.ui.utils.setText
-import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 /** What the jam screens need from the app around them. */
 internal data class JamAccess(
@@ -180,10 +205,11 @@ internal data class JamAccess(
     }
 }
 
-private enum class JamStep { MENU, INVITE, HOST, GUEST }
+private enum class JamStep { MENU, INVITE, HOST, GUEST, SPOTIFY }
 
 private val TwoColumnWidth = 720.dp
 private const val HOST_ANSWER_GRACE_MS = 800
+private const val STEP_SCALE = 0.94f
 
 private val PersonColors = listOf(0xFF8A5BD6, 0xFF2F8F83, 0xFFC9683A, 0xFF3F73C8, 0xFFB84A7D, 0xFF6F7F2C).map(::Color)
 
@@ -203,32 +229,29 @@ internal fun JamPage(
         }
     }
     LensGlowSurface(LensGlow.JAM, Modifier.fillMaxSize()) {
-        Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) { padding ->
+        Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) { inset ->
             if (access == null) return@Scaffold
-            BoxWithConstraints(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-                val height = maxHeight
-                Box(Modifier.fillMaxSize().verticalScrollWithDrag(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-                    JamContent(
-                        access = access,
-                        invite = null,
-                        onBack = onNavigateBack,
-                        backIcon = MetrolistIcons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        backLabel = stringResource(Res.string.back),
-                        actions = actions,
-                        modifier =
-                            Modifier
-                                .widthIn(max = 1100.dp)
-                                .fillMaxWidth()
-                                .heightIn(min = height)
-                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp + bottomInset),
-                    )
-                }
-            }
+            JamContent(
+                access = access,
+                invite = null,
+                onBack = onNavigateBack,
+                backIcon = MetrolistIcons.AutoMirrored.Filled.KeyboardArrowLeft,
+                backLabel = stringResource(Res.string.back),
+                actions = actions,
+                modifier = Modifier.fillMaxSize(),
+                padding =
+                    PaddingValues(
+                        start = 20.dp,
+                        top = inset.calculateTopPadding(),
+                        end = 20.dp,
+                        bottom = maxOf(inset.calculateBottomPadding(), bottomInset) + 16.dp,
+                    ),
+            )
         }
     }
 }
 
-/** The jam inside the page or the window. What ends the jam stays at the bottom, away from everything else. */
+/** The jam inside the page or the window. What ends the jam floats at the bottom, away from everything else. */
 @Composable
 internal fun JamContent(
     access: JamAccess,
@@ -237,6 +260,7 @@ internal fun JamContent(
     backIcon: ImageVector,
     backLabel: String,
     modifier: Modifier = Modifier,
+    padding: PaddingValues = PaddingValues(20.dp),
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val manager = access.manager
@@ -257,7 +281,7 @@ internal fun JamContent(
 
     fun join(link: String) {
         otherApp = null
-        if (PhoneMicWindow.offer(link)) {
+        if (AppleMusicJamWindow.offer(link) || PhoneMicWindow.offer(link)) {
             JamWindow.close()
             return
         }
@@ -273,9 +297,12 @@ internal fun JamContent(
         }
     }
 
+    val spotify = SpotifyJams.controller
+    val spotifyState = spotify?.state?.collectAsState()?.value
     val step =
         when {
             invite != null -> JamStep.INVITE
+            spotifyState != null && spotifyState.step != SpotifyJamStep.IDLE -> JamStep.SPOTIFY
             jam.role == JamRole.HOST -> JamStep.HOST
             jam.role == JamRole.GUEST -> JamStep.GUEST
             else -> JamStep.MENU
@@ -285,43 +312,82 @@ internal fun JamContent(
             .firstOrNull { it.id == jam.hostId }
             ?.name
             .takeIf { jam.connected }
-    Column(modifier, verticalArrangement = Arrangement.SpaceBetween) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            JamHeader(
-                title =
-                    when (step) {
-                        JamStep.MENU -> Res.string.jam_title
-                        JamStep.INVITE -> Res.string.jam_join_title
-                        JamStep.HOST -> Res.string.jam_your_jam
-                        JamStep.GUEST -> if (host == null) Res.string.jam_title else Res.string.jam_guest_title
-                    },
-                subtitle =
-                    when {
-                        step == JamStep.HOST -> stringResource(Res.string.jam_playing_here)
-                        step == JamStep.GUEST && host != null -> stringResource(Res.string.jam_playing_on, host)
-                        else -> null
-                    },
-                onBack = onBack,
-                backIcon = backIcon,
-                backLabel = backLabel,
-                actions = {
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    LensGlowLayout(
+        modifier = modifier,
+        padding = padding,
+        maxWidth = 1100.dp,
+        top = {
+            if (onBack != null) LensTopButtons { LensTopButton(backIcon, backLabel, onBack) }
+            Spacer(Modifier.weight(1f))
+            if (step != JamStep.INVITE || actions != null) {
+                LensTopButtons {
                     if (step != JamStep.INVITE) {
-                        LensRoundButton(
+                        LensTopButton(
                             MetrolistIcons.Outlined.Settings,
                             stringResource(Res.string.jam_settings),
                             onClick = { showSettings = !showSettings },
                         )
                     }
                     actions?.invoke(this)
-                },
+                }
+            }
+        },
+        bottom =
+            if (step == JamStep.HOST || step == JamStep.GUEST) {
+                {
+                    LensPill(
+                        onClick = { val _ = scope.launch { manager.stopJam() } },
+                        large = true,
+                        glass = true,
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ) { Text(stringResource(if (step == JamStep.HOST) Res.string.jam_end else Res.string.jam_leave)) }
+                }
+            } else if (step == JamStep.SPOTIFY && spotify != null) {
+                {
+                    val joined = spotifyState?.step == SpotifyJamStep.JOINED
+                    LensPill(
+                        onClick = spotify::leave,
+                        large = true,
+                        glass = true,
+                        contentColor = if (joined) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSecondaryContainer,
+                    ) { Text(stringResource(if (joined) Res.string.jam_leave else Res.string.cancel)) }
+                }
+            } else {
+                null
+            },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            JamTitle(
+                title =
+                    when (step) {
+                        JamStep.MENU -> Res.string.jam_title
+                        JamStep.INVITE -> Res.string.jam_join_title
+                        JamStep.HOST -> Res.string.jam_your_jam
+                        JamStep.GUEST -> if (host == null) Res.string.jam_title else Res.string.jam_guest_title
+                        JamStep.SPOTIFY -> Res.string.spotify_jam_title
+                    },
+                subtitle =
+                    when {
+                        step == JamStep.HOST -> stringResource(Res.string.jam_playing_here)
+                        step == JamStep.GUEST && host != null -> stringResource(Res.string.jam_playing_on, host)
+                        step == JamStep.SPOTIFY -> stringResource(Res.string.spotify_jam_subtitle)
+                        else -> null
+                    },
+                besideButtons = onBack == null,
             )
             AnimatedVisibility(showSettings && step != JamStep.INVITE) { JamSettings() }
-            JamMessages(
-                problem = problem,
-                error = jam.error,
-                other = otherApp.takeIf { step == JamStep.MENU },
-            )
-            AnimatedContent(step) { shown ->
+            val spotifyError = spotifyState?.error.takeIf { step == JamStep.MENU && problem == null && jam.error == null }
+            if (spotify != null && spotifyError != null) {
+                SpotifyJamProblem(spotify, spotifyError)
+            } else {
+                JamMessages(
+                    problem = problem,
+                    error = jam.error,
+                    other = otherApp.takeIf { step == JamStep.MENU },
+                )
+            }
+            AnimatedContent(step, transitionSpec = { jamStepMotion(effects) }) { shown ->
                 when (shown) {
                     JamStep.MENU -> {
                         JamColumns(
@@ -353,48 +419,38 @@ internal fun JamContent(
                         )
                     }
 
+                    JamStep.SPOTIFY -> {
+                        if (spotify != null && spotifyState != null) SpotifyJamPage(spotify, spotifyState)
+                    }
+
                     JamStep.GUEST -> {
                         if (host != null) GuestPlayer(manager) else GuestWaiting(jam.code)
                     }
                 }
             }
         }
-        if (step == JamStep.HOST || step == JamStep.GUEST) {
-            LensPill(
-                onClick = { val _ = scope.launch { manager.stopJam() } },
-                modifier = Modifier.padding(top = 14.dp),
-                large = true,
-                contentColor = MaterialTheme.colorScheme.error,
-            ) { Text(stringResource(if (step == JamStep.HOST) Res.string.jam_end else Res.string.jam_leave)) }
-        }
     }
 }
 
+/** The next step comes forward in place, as on Apple's own screens, instead of sliding in. */
+private fun AnimatedContentTransitionScope<JamStep>.jamStepMotion(effects: FiniteAnimationSpec<Float>): ContentTransform =
+    (fadeIn(effects) + scaleIn(LensMotion.morph(), STEP_SCALE))
+        .togetherWith(fadeOut(effects) + scaleOut(LensMotion.morph(), STEP_SCALE))
+        .using(SizeTransform(clip = false) { _, _ -> LensMotion.morph(IntSize.VisibilityThreshold) })
+
 /** A tab has no way back, so its title sits beside the buttons as on the other tabs. */
 @Composable
-private fun JamHeader(
+private fun JamTitle(
     title: StringResource,
     subtitle: String?,
-    onBack: (() -> Unit)?,
-    backIcon: ImageVector,
-    backLabel: String,
-    actions: @Composable RowScope.() -> Unit,
+    besideButtons: Boolean,
 ) {
     Column {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onBack == null) {
-                LensTitle(stringResource(title), Modifier.weight(1f))
-            } else {
-                LensRoundButton(backIcon, backLabel, onBack)
-                Spacer(Modifier.weight(1f))
-            }
-            actions()
-        }
-        if (onBack != null) LensTitle(stringResource(title))
+        Box(
+            Modifier.heightIn(min = LensTopButtonsHeight).padding(end = if (besideButtons) 108.dp else 0.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) { if (besideButtons) LensTitle(stringResource(title)) }
+        if (!besideButtons) LensTitle(stringResource(title))
         if (subtitle != null) JamNote(subtitle, MaterialTheme.typography.bodyLarge)
     }
 }
@@ -423,8 +479,14 @@ private fun JamMessages(
                 },
             )
         val uriHandler = LocalUriHandler.current
-        JamProblem(stringResource(Res.string.jam_other_app, name)) {
-            LensPill(onClick = { val _ = runCatching { uriHandler.openUri(other.second) } }, prominent = true) {
+        val spotify = SpotifyJams.controller.takeIf { other.first == OtherJamApp.SPOTIFY && Settings.shared.spotifyJamEnabled }
+        JamProblem(stringResource(if (spotify != null) Res.string.spotify_jam_found else Res.string.jam_other_app, name)) {
+            if (spotify != null) {
+                LensPill(onClick = { spotify.join(other.second) }, prominent = true) {
+                    Text(stringResource(Res.string.spotify_jam_join_here))
+                }
+            }
+            LensPill(onClick = { val _ = runCatching { uriHandler.openUri(other.second) } }, prominent = spotify == null) {
                 Text(stringResource(Res.string.jam_open_other_app, name))
             }
         }
@@ -451,7 +513,7 @@ internal fun JamProblem(
 
 /** Side by side where there is room, and below each other on phones. */
 @Composable
-private fun JamColumns(
+internal fun JamColumns(
     first: @Composable ColumnScope.() -> Unit,
     second: @Composable ColumnScope.() -> Unit,
 ) {
@@ -471,7 +533,7 @@ private fun JamColumns(
 }
 
 @Composable
-private fun JamSection(text: String) {
+internal fun JamSection(text: String) {
     Text(
         text,
         Modifier.padding(bottom = 9.dp).semantics { heading() },
@@ -556,7 +618,7 @@ private fun JoinCard(
     }
     JamSection(stringResource(Res.string.jam_join_title))
     LensGlassCard {
-        Column(Modifier.animateContentSize()) {
+        Column(Modifier.animateContentSize(LensMotion.morph(IntSize.VisibilityThreshold))) {
             if (nearby.isEmpty()) {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 62.dp),
@@ -591,15 +653,13 @@ private fun JoinCard(
                         .clickable(role = Role.Button) { open(onJoin, onNoCamera) },
             )
         }
-        OutlinedTextField(
+        LensTextField(
             state = link,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
-            placeholder = { Text(stringResource(Res.string.jam_link_label)) },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            shape = RoundedCornerShape(14.dp),
-            trailingIcon = {
+            placeholder = stringResource(Res.string.jam_link_label),
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+            action = {
                 if (link.text.isNotBlank()) {
-                    LensPill(onClick = { onJoin(link.text.toString()) }, modifier = Modifier.padding(end = 8.dp), prominent = true) {
+                    LensPill(onClick = { onJoin(link.text.toString()) }, prominent = true) {
                         Text(stringResource(Res.string.jam_join))
                     }
                 }
@@ -646,7 +706,7 @@ private fun PeopleCard(
     val deviceState by manager.state.collectAsState()
     val guests = deviceState.peers.filter { it.id in deviceState.jamPeerIds }
     LensGlassCard {
-        Column(Modifier.animateContentSize()) {
+        Column(Modifier.animateContentSize(LensMotion.morph(IntSize.VisibilityThreshold))) {
             jam.requests.forEachIndexed { index, request ->
                 key(request.id) {
                     if (index > 0) HorizontalDivider()
@@ -721,7 +781,7 @@ private fun GuestWaiting(code: String) {
                 style = MaterialTheme.typography.titleMedium,
             )
             if (waiting) JamNote(stringResource(Res.string.jam_request_code, code))
-            LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+            LensWaitingBar()
         }
     }
 }
@@ -766,7 +826,7 @@ private fun GuestPlayer(manager: DeviceConnectManager) {
 }
 
 @Composable
-private fun JamPlayerButton(
+internal fun JamPlayerButton(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
@@ -775,7 +835,7 @@ private fun JamPlayerButton(
         onClick = onClick,
         modifier = Modifier.size(56.dp).materialFocusOutline(CircleShape),
         shapes = IconButtonDefaults.shapes(),
-    ) { Icon(icon, label, Modifier.size(38.dp)) }
+    ) { LensSwap(icon) { Icon(it, label, Modifier.size(38.dp)) } }
 }
 
 @Composable
@@ -788,6 +848,13 @@ private fun JamSettings() {
         HorizontalDivider(Modifier.padding(horizontal = 14.dp))
         JamSwitch(Res.string.jam_guests_control, Res.string.jam_guests_control_description, settings.jamGuestsControlQueue) {
             settings.jamGuestsControlQueue = it
+        }
+        SpotifyJams.controller?.let { spotify ->
+            HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+            JamSwitch(Res.string.spotify_jam_setting, Res.string.spotify_jam_setting_description, settings.spotifyJamEnabled) {
+                settings.spotifyJamEnabled = it
+                if (!it) spotify.signOut()
+            }
         }
     }
 }

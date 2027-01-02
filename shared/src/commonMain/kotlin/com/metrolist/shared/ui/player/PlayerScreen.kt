@@ -279,7 +279,9 @@ import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sheetBackContent
 import com.metrolist.shared.ui.components.usesAdaptiveMonochromePlayerControls
+import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.onLensBackdrop
+import com.metrolist.shared.ui.design.lens.rememberLensArtBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -298,10 +300,6 @@ import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
-import kotlin.math.abs
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -315,6 +313,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /** Keeps the song titles of the queue readable on a bright cover. */
 private const val QUEUE_COVER_DIM = 0.25f
@@ -2010,6 +2012,8 @@ fun PlayerScreen(
                 LocalPlayerContentActive provides contentActive,
                 LocalPlayerPositionActive provides (playerContentState.isPositionActive && !queueCoversPlayer),
                 LocalPlayerBackgroundAnimating provides (contentActive && isPlaying),
+                // The page below the player is not what its glass shows.
+                LocalLensBackdrop provides rememberLensArtBackdrop(),
             ) {
                 Box(
                     modifier =
@@ -2554,7 +2558,17 @@ fun PlayerScreen(
                                                         )
                                                     }
 
-                                                    if (showVideoButton && playerType != PlayerType.CLASSIC) {
+                                                    if (showVideoButton && playerType == PlayerType.LENS) {
+                                                        LensVideoSwitch(
+                                                            isVideoActive = isVideoActive,
+                                                            isResolving = isVideoResolving,
+                                                            color = topActionContentColor,
+                                                            onVideoChange = { video ->
+                                                                hapticManager.perform(HapticEvent.PRESS)
+                                                                playerConnection?.setVideoMode(video)
+                                                            },
+                                                        )
+                                                    } else if (showVideoButton && playerType != PlayerType.CLASSIC) {
                                                         ButtonGroup(
                                                             overflowIndicator = { menuState ->
                                                                 ButtonGroupDefaults.OverflowIndicator(menuState)
@@ -2766,7 +2780,18 @@ fun PlayerScreen(
                                                         }
                                                     }
 
-                                                    if (onTopCollapse != null && !isTv) {
+                                                    if (onTopCollapse != null && !isTv && playerType == PlayerType.LENS) {
+                                                        LensGlassButton(
+                                                            icon = MetrolistIcons.Outlined.KeyboardArrowDown,
+                                                            label = stringResource(Res.string.collapse),
+                                                            color = topActionContentColor,
+                                                            onClick = {
+                                                                hapticManager.perform(HapticEvent.PRESS)
+                                                                onTopCollapse()
+                                                            },
+                                                            modifier = Modifier.align(Alignment.CenterStart),
+                                                        )
+                                                    } else if (onTopCollapse != null && !isTv) {
                                                         FilledIconButton(
                                                             onClick = {
                                                                 hapticManager.perform(HapticEvent.PRESS)
@@ -2818,50 +2843,72 @@ fun PlayerScreen(
                                                         if (!isTv && !isListenTogetherGuest && platform.supportsCasting &&
                                                             Settings.shared.isPlayerCastButtonVisible
                                                         ) {
-                                                            FilledIconButton(
-                                                                onClick = {
-                                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                                    openCastDialog()
-                                                                },
-                                                                shapes = IconButtonDefaults.shapes(shape = CircleShape),
-                                                                colors =
-                                                                    IconButtonDefaults.filledIconButtonColors(
-                                                                        containerColor =
-                                                                            if (playerType != PlayerType.CLASSIC && castState.isConnected) {
-                                                                                playerAccentContainerColor().copy(
-                                                                                    alpha = topActionContainerColor.alpha,
-                                                                                )
-                                                                            } else {
-                                                                                topActionContainerColor
-                                                                            },
-                                                                        contentColor =
-                                                                            if (playerType != PlayerType.CLASSIC && castState.isConnected) {
-                                                                                playerOnAccentContentColor()
-                                                                            } else {
-                                                                                topActionContentColor
-                                                                            },
-                                                                    ),
-                                                                modifier =
-                                                                    Modifier
-                                                                        .size(36.dp)
-                                                                        .then(
-                                                                            if (useLightClassicActionColors) {
-                                                                                Modifier
-                                                                            } else {
-                                                                                Modifier.playerControlBlend()
-                                                                            },
-                                                                        ),
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector =
+                                                            if (playerType == PlayerType.LENS) {
+                                                                LensGlassButton(
+                                                                    icon =
                                                                         if (castState.isConnected) {
                                                                             MetrolistIcons.Filled.Cast
                                                                         } else {
                                                                             MetrolistIcons.Outlined.Cast
                                                                         },
-                                                                    contentDescription = stringResource(Res.string.cast),
-                                                                    modifier = Modifier.size(20.dp),
+                                                                    label = stringResource(Res.string.cast),
+                                                                    color = topActionContentColor,
+                                                                    selected = castState.isConnected,
+                                                                    onClick = {
+                                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                                        openCastDialog()
+                                                                    },
                                                                 )
+                                                            } else {
+                                                                FilledIconButton(
+                                                                    onClick = {
+                                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                                        openCastDialog()
+                                                                    },
+                                                                    shapes = IconButtonDefaults.shapes(shape = CircleShape),
+                                                                    colors =
+                                                                        IconButtonDefaults.filledIconButtonColors(
+                                                                            containerColor =
+                                                                                if (playerType != PlayerType.CLASSIC &&
+                                                                                    castState.isConnected
+                                                                                ) {
+                                                                                    playerAccentContainerColor().copy(
+                                                                                        alpha = topActionContainerColor.alpha,
+                                                                                    )
+                                                                                } else {
+                                                                                    topActionContainerColor
+                                                                                },
+                                                                            contentColor =
+                                                                                if (playerType != PlayerType.CLASSIC &&
+                                                                                    castState.isConnected
+                                                                                ) {
+                                                                                    playerOnAccentContentColor()
+                                                                                } else {
+                                                                                    topActionContentColor
+                                                                                },
+                                                                        ),
+                                                                    modifier =
+                                                                        Modifier
+                                                                            .size(36.dp)
+                                                                            .then(
+                                                                                if (useLightClassicActionColors) {
+                                                                                    Modifier
+                                                                                } else {
+                                                                                    Modifier.playerControlBlend()
+                                                                                },
+                                                                            ),
+                                                                ) {
+                                                                    Icon(
+                                                                        imageVector =
+                                                                            if (castState.isConnected) {
+                                                                                MetrolistIcons.Filled.Cast
+                                                                            } else {
+                                                                                MetrolistIcons.Outlined.Cast
+                                                                            },
+                                                                        contentDescription = stringResource(Res.string.cast),
+                                                                        modifier = Modifier.size(20.dp),
+                                                                    )
+                                                                }
                                                             }
                                                         }
                                                     }

@@ -74,8 +74,6 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.sanitizeDataSyncId
 import com.metrolist.shared.utils.BlockScreenshots
 import com.metrolist.shared.utils.Logger
-import kotlin.coroutines.resume
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.coroutines.CancellationException
@@ -104,6 +102,8 @@ import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
 import platform.WebKit.WKWindowFeatures
 import platform.darwin.NSObject
+import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
 
 private enum class IosLoginStage {
     AUTHENTICATING,
@@ -488,7 +488,7 @@ private fun resolveYouTubeUrl(url: String): String =
     }
 
 @OptIn(ExperimentalForeignApi::class)
-private class IosLoginDelegate :
+internal class IosLoginDelegate :
     NSObject(),
     WKNavigationDelegateProtocol,
     WKUIDelegateProtocol {

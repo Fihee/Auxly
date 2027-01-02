@@ -53,8 +53,28 @@ internal fun <T : Any> ProviderLoginDialog(
     extractCredentials: suspend (DesktopBrowser) -> T?,
     onAuthenticated: (T) -> Unit,
 ) {
+    ProviderBrowserWindow(title, onDismissRequest) {
+        ProviderLoginContent(
+            loginUrl = loginUrl,
+            signInHint = signInHint,
+            onDismissRequest = onDismissRequest,
+            extractCredentials = extractCredentials,
+            onAuthenticated = onAuthenticated,
+        )
+    }
+}
+
+/** Shows [content] once this computer can display web pages. */
+@Composable
+@Suppress("FunctionName")
+internal fun ProviderBrowserWindow(
+    title: String,
+    onDismissRequest: () -> Unit,
+    showTitle: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     if (signInBlockedByOfflineMode(onDismissRequest)) return
-    ProviderLoginWindow(title, onDismissRequest) {
+    ProviderLoginWindow(title, onDismissRequest, showTitle) {
         val webKitAvailable = rememberLinuxWebKitAvailable(waylandHostSupported = true)
         if (webKitAvailable == null) {
             WebViewAvailabilityLoading()
@@ -64,13 +84,7 @@ internal fun <T : Any> ProviderLoginDialog(
                 onDismissRequest = onDismissRequest,
             )
         } else {
-            ProviderLoginContent(
-                loginUrl = loginUrl,
-                signInHint = signInHint,
-                onDismissRequest = onDismissRequest,
-                extractCredentials = extractCredentials,
-                onAuthenticated = onAuthenticated,
-            )
+            content()
         }
     }
 }
@@ -142,6 +156,7 @@ private fun buildProviderBrowserUserAgent(): String {
 internal fun ProviderLoginWindow(
     title: String,
     onDismissRequest: () -> Unit,
+    showTitle: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Dialog(
@@ -159,11 +174,13 @@ internal fun ProviderLoginWindow(
             tonalElevation = 6.dp,
         ) {
             Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-                )
+                if (showTitle) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                    )
+                }
                 Box(Modifier.weight(1f)) { content() }
             }
         }

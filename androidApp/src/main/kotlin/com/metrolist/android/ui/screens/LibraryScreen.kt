@@ -146,6 +146,7 @@ import com.metrolist.shared.ui.components.controls.DropdownMenuItem
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.rememberScrollingFabState
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.MediaMenuModel
@@ -164,7 +165,6 @@ import com.metrolist.shared.ui.screens.rememberLibrarySearchScrollState
 import com.metrolist.shared.ui.tv.TvTextField
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.utils.ShareUrls
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -174,6 +174,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import java.io.File
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -277,6 +278,15 @@ fun LibraryScreen(
         remember {
             mutableStateOf(selectedFilter.takeUnless { it == LibraryFilter.PODCASTS })
         }
+
+    // The title above the Library leads back to all of it.
+    val savedFilter = Settings.shared.libraryFilter
+    LaunchedEffect(savedFilter) {
+        if (savedFilter == LibraryFilterType.ALL) {
+            selectedFilter = null
+            lastRegularLibraryFilter = null
+        }
+    }
 
     BackHandler(enabled = rootActive && selectedFilter != null) {
         selectedFilter = null
@@ -506,7 +516,8 @@ fun LibraryScreen(
                     listState = podcastListState,
                     header = {
                         ChipShelf(
-                            options = listOf(LibraryFilter.PODCASTS),
+                            // The title above already says Podcasts in the Lens look.
+                            options = if (usesLensLook()) emptyList() else listOf(LibraryFilter.PODCASTS),
                             selectedOption = selectedFilter,
                             onSelectionChange = onFilterChange,
                             label = { text.filterLabels.getValue(it) },
@@ -913,7 +924,7 @@ fun LibraryScreen(
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(checked = createLocally, onCheckedChange = null)
+                        SelectionCheckbox(checked = createLocally, onCheckedChange = null)
                         Text(stringResource(Res.string.local_playlist))
                     }
                 }

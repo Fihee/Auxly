@@ -103,6 +103,7 @@ import com.metrolist.shared.ui.crash.CrashLogsScreen
 import com.metrolist.shared.ui.crash.CrashScreen
 import com.metrolist.shared.ui.crash.CrashTheme
 import com.metrolist.shared.ui.listentogether.listenTogetherPresentationMessages
+import com.metrolist.shared.ui.mobile.IosAppleMusicJamPage
 import com.metrolist.shared.ui.mobile.IosLoginScreen
 import com.metrolist.shared.ui.mobile.MobileApp
 import com.metrolist.shared.ui.mobile.exportIosPlaylist
@@ -143,9 +144,6 @@ import com.metrolist.shared.youtube.playback.IosPlaybackNetworkMonitor
 import com.metrolist.shared.youtube.playback.StreamResolver
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
-import kotlin.coroutines.resume
-import kotlin.time.Clock
-import kotlin.time.TimeSource
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -194,6 +192,9 @@ import platform.UIKit.UIApplicationDidReceiveMemoryWarningNotification
 import platform.UIKit.UIBackgroundTaskInvalid
 import platform.UIKit.UIViewController
 import platform.darwin.NSObjectProtocol
+import kotlin.coroutines.resume
+import kotlin.time.Clock
+import kotlin.time.TimeSource
 
 private const val MAX_PLAYLIST_IMPORT_BYTES = 16L * 1024L * 1024L
 
@@ -696,6 +697,7 @@ private fun MetrolistIOSContent() {
                     deviceConnectManager = deviceConnectManager,
                     jamScanner = { onCode, onUnavailable -> scanIosJamCode(presenter, onCode, onUnavailable) },
                     withMicrophone = ::withIosMicrophone,
+                    appleMusicJamPage = { url, onClose -> IosAppleMusicJamPage(url, onClose) },
                     playerServices = playerServices,
                     lyricsShareAction = { iosLyricsShareAction(it, presenter) },
                     lyricsFilePicker = { onPicked -> rememberIosLyricsFilePicker(presenter, onPicked) },

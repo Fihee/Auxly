@@ -192,6 +192,7 @@ import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
 import com.metrolist.shared.constants.MinimumTextScaleKey
 import com.metrolist.shared.constants.MiniplayerOpacityKey
 import com.metrolist.shared.constants.MixedPlaylistsJsonKey
+import com.metrolist.shared.constants.MobileAudioQualityKey
 import com.metrolist.shared.constants.ModernMiniPlayerButtonsKey
 import com.metrolist.shared.constants.MonochromePlayerControlsKey
 import com.metrolist.shared.constants.MultilineSongTitlesKey
@@ -428,6 +429,9 @@ class Settings(
     var accountChannelHandle by preference("")
     var accountThumbnail by preference("")
     var spotifySession by preference("")
+
+    /** Kept apart from [spotifySession], because Jams should use a spare account. */
+    var spotifyJamSession by preference("")
 
     private var storedAppLanguage by preference(AppLanguageKey, "SYSTEM")
     var appLanguage: String
@@ -772,6 +776,9 @@ class Settings(
         get() = isCanvasEnabled || showsAnimatedCovers
 
     var audioQuality by preference("AUTO")
+
+    /** Empty while mobile data uses [audioQuality]. */
+    var mobileAudioQuality by preference(MobileAudioQualityKey, "")
     var audioNormalization by preference(false)
     var loudnessLevel by preference(LoudnessLevelKey, LoudnessLevel.BALANCED)
     var volume by preference(0.7f)
@@ -1187,6 +1194,7 @@ class Settings(
 
     var jamAskBeforeJoining by preference(false)
     var jamGuestsControlQueue by preference(true)
+    var spotifyJamEnabled by preference(false)
 
     var deviceConnectEnabled by preference(false)
     var deviceConnectDeviceId by preference("")
@@ -1921,6 +1929,7 @@ class Settings(
                     SendspinCredentialsKey,
                     RemoteApiClientsKey,
                     "spotifySession",
+                    "spotifyJamSession",
                     LyricsOpenRouterOAuthSessionKey,
                     DiscordPendingAuthSessionKey,
                 )

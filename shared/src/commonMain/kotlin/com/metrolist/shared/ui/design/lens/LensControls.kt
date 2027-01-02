@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
@@ -78,7 +79,7 @@ fun LensSectionHeading(
     )
 }
 
-/** A quiet round action in the accent color. */
+/** A quiet round action. Only a [selected] one takes the accent color, as on Apple's glass. */
 @Composable
 fun LensActionButton(
     icon: ImageVector,
@@ -92,8 +93,8 @@ fun LensActionButton(
         onClick = onClick,
         modifier = modifier.minimumInteractiveComponentSize().size(36.dp),
         shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+        color = if (selected) MaterialTheme.colorScheme.primary else lensFlatColor(),
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription, iconModifier.size(20.dp))
@@ -116,7 +117,7 @@ fun LensPillButton(
         onClick = onClick,
         modifier = modifier.height(LensPillHeight),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = lensFlatColor(),
         contentColor = MaterialTheme.colorScheme.primary,
     ) {
         Row(
@@ -124,7 +125,7 @@ fun LensPillButton(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription, Modifier.size(20.dp))
+            LensSwap(icon) { Icon(it, contentDescription, Modifier.size(20.dp)) }
             if (label != null) {
                 Text(
                     label,
@@ -169,10 +170,10 @@ fun LensHomeActions(
     }
 }
 
-/** The round account button at the top of the Lens tabs. */
+/** The round account button at the top of the Lens tabs. Draw it on [lensGlass]. */
 @Composable
 fun lensAccountButtonColors(): IconButtonColors =
     IconButtonDefaults.iconButtonColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.primary,
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     )

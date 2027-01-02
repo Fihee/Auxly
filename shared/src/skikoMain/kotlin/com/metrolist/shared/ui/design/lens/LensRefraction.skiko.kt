@@ -1,6 +1,5 @@
 package com.metrolist.shared.ui.design.lens
 
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
@@ -17,30 +16,28 @@ private val refraction by lazy { runCatching { RuntimeEffect.makeForShader(LENS_
 private const val BLUR_RADIUS_TO_SIGMA = 0.57735f
 
 internal actual class LensRefraction actual constructor() {
-    private var key: List<Float>? = null
+    private var key: LensOptics? = null
     private var filter: ImageFilter? = null
     private var effect: RenderEffect? = null
 
-    actual fun effect(
-        size: Size,
-        cornerRadius: Float,
-        blurRadius: Float,
-        rimWidth: Float,
-        bend: Float,
-    ): RenderEffect {
-        val next = listOf(size.width, size.height, cornerRadius, blurRadius, rimWidth, bend)
-        effect?.takeIf { key == next }?.let { return it }
+    actual val lights: Boolean get() = refraction != null
+
+    actual fun effect(optics: LensOptics): RenderEffect {
+        effect?.takeIf { key == optics }?.let { return it }
         close()
-        key = next
-        val shader = refraction ?: return BlurEffect(blurRadius, blurRadius, TileMode.Clamp).also { effect = it }
-        val sigma = blurRadius * BLUR_RADIUS_TO_SIGMA + 0.5f
+        key = optics
+        val shader = refraction ?: return BlurEffect(optics.blurRadius, optics.blurRadius, TileMode.Clamp).also { effect = it }
+        val sigma = optics.blurRadius * BLUR_RADIUS_TO_SIGMA + 0.5f
         val built =
             ImageFilter.makeBlur(sigma, sigma, FilterTileMode.CLAMP).use { blur ->
                 RuntimeShaderBuilder(shader).use { builder ->
-                    builder.uniform("size", size.width, size.height)
-                    builder.uniform("radius", cornerRadius)
-                    builder.uniform("rim", rimWidth)
-                    builder.uniform("bend", bend)
+                    optics.uniforms { name, values ->
+                        when (values.size) {
+                            1 -> builder.uniform(name, values[0])
+                            2 -> builder.uniform(name, values[0], values[1])
+                            else -> builder.uniform(name, values[0], values[1], values[2], values[3])
+                        }
+                    }
                     ImageFilter.makeRuntimeShader(builder, arrayOf("content"), arrayOf(blur))
                 }
             }

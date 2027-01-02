@@ -23,6 +23,11 @@ import com.metrolist.shared.ui.LocalIsTv
 @ReadOnlyComposable
 fun usesLensLook(): Boolean = Settings.shared.usesLensLook && !LocalIsTv.current
 
+/** Whether the television screens use the Lens look. */
+@Composable
+@ReadOnlyComposable
+fun usesLensTvLook(): Boolean = Settings.shared.usesLensLook && LocalIsTv.current
+
 /**
  * Liquid Glass: shows [backdrop] blurred, bent at the rim and lit from above, behind whatever this modifier is on.
  *
@@ -30,6 +35,7 @@ fun usesLensLook(): Boolean = Settings.shared.usesLensLook && !LocalIsTv.current
  *
  * @param tint A color the glass takes on, for a selected or main action. Its alpha says how strongly.
  * @param highlighted Brighter glass, for a selected or focused part.
+ * @param dark Whether the glass is dark with light text on it. The player decides by its cover, not by the theme.
  * @param light How far a touch lights the glass up, from 0 to 1. Only drawing reads it, so it can change on every frame.
  */
 @Composable
@@ -39,32 +45,32 @@ fun Modifier.lensGlass(
     highlighted: Boolean = false,
     backdrop: LensBackdrop? = LocalLensBackdrop.current,
     light: () -> Float = NoLight,
+    dark: Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
 ): Modifier {
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.surface.luminance() < 0.5f
-    val base = lensGlassColor()
+    val base =
+        if (dark == (scheme.surface.luminance() < 0.5f)) {
+            lensGlassColor()
+        } else if (dark) {
+            DarkGlass
+        } else {
+            Color.White
+        }
     val colors =
         remember(base, scheme.surface, dark, tint, highlighted) {
-            val light = if (highlighted) 0.14f else 0f
             val fill =
                 if (dark) {
-                    lerp(
-                        base,
-                        Color.White,
-                        light,
-                    ).copy(alpha = 0.4f)
+                    // Close to clear: the picture behind it gives the color.
+                    lerp(DarkGlass, Color.White, if (highlighted) 0.5f else 0.2f).copy(alpha = 0.2f)
                 } else {
-                    Color.White.copy(alpha = if (highlighted) 0.75f else 0.55f)
+                    Color.White.copy(alpha = if (highlighted) 0.78f else 0.62f)
                 }
-            val solid = if (dark) lerp(base, Color.White, light) else base
+            val solid = if (dark && highlighted) lerp(base, Color.White, 0.14f) else base
             LensGlassColors(
                 page = scheme.surface,
                 fill = if (tint.isSpecified) tint.compositeOver(fill) else fill,
                 solidFill = (if (tint.isSpecified) tint.compositeOver(solid) else solid).copy(alpha = 1f),
-                edgeTop = Color.White.copy(alpha = if (dark) 0.42f else 0.9f),
-                edgeMiddle = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f),
-                edgeBottom = if (dark) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.12f),
-                sheen = Color.White.copy(alpha = if (dark) 0.1f else 0.35f),
+                dark = dark,
             )
         }
     return this then LensGlassElement(shape, colors, backdrop, light)
@@ -73,13 +79,16 @@ fun Modifier.lensGlass(
 /** The room beside the tab bar and the mini player, as measured in Apple Music. */
 internal val LensBarSideGap = 21.dp
 
+/** Dark glass over a cover in the light theme. */
+private val DarkGlass = Color(0xFF1C1C1E)
+
 private val NoLight = { 0f }
 
 /** The solid color that stands in for glass. */
 @Composable
 fun lensGlassColor(): Color {
     val scheme = MaterialTheme.colorScheme
-    return if (scheme.surface.luminance() < 0.5f) scheme.surfaceContainerHigh else scheme.surface
+    return if (scheme.surface.luminance() < 0.5f) scheme.surfaceContainerHigh.compositeOver(scheme.surface) else scheme.surface
 }
 
 /** The light that catches the upper edge of the glass and fades toward the lower one. */
@@ -98,3 +107,11 @@ fun lensGlassBorder(): BorderStroke {
 /** The shadow under the floating bars. Dark pages get none: it would not show there, yet every scrolled frame would blur it again. */
 @Composable
 fun lensGlassElevation(): Dp = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.dp else 8.dp
+
+/** The flat, see-through fill of buttons and chips that belong to the page, which lets the colors of the cover through. */
+@Composable
+@ReadOnlyComposable
+fun lensFlatColor(): Color {
+    val scheme = MaterialTheme.colorScheme
+    return scheme.onSurface.copy(alpha = if (scheme.surface.luminance() < 0.5f) 0.14f else 0.07f)
+}

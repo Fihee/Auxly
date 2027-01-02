@@ -1,8 +1,6 @@
 package com.metrolist.shared.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,29 +22,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.design.lens.LensBarSideGap
 import com.metrolist.shared.ui.design.lens.lensGlass
-import com.metrolist.shared.ui.theme.spatialMotion
+import com.metrolist.shared.ui.design.lens.lensHighlight
+import com.metrolist.shared.ui.design.lens.lensHighlightItem
+import com.metrolist.shared.ui.design.lens.rememberLensHighlight
 
 private val LensTabBarHeight = 62.dp
 private val LensTabBarPadding = 4.dp
@@ -63,13 +57,8 @@ internal fun <T> LensTabBar(
     itemModifier: @Composable (T) -> Modifier,
     modifier: Modifier = Modifier,
 ) {
-    val selectedIndex = items.indexOfFirst { it.key == selectedKey }
-    val dropPosition = remember { Animatable(selectedIndex.coerceAtLeast(0).toFloat()) }
-    val dropMotion = spatialMotion(spring<Float>(dampingRatio = 0.78f, stiffness = 420f))
-    LaunchedEffect(selectedIndex) {
-        if (selectedIndex >= 0) dropPosition.animateTo(selectedIndex.toFloat(), dropMotion)
-    }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val selected = rememberUpdatedState(selectedKey)
+    val highlight = rememberLensHighlight { selected.value }
     val dropColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f)
     Box(
         modifier =
@@ -93,17 +82,7 @@ internal fun <T> LensTabBar(
                     Modifier
                         .padding(LensTabBarPadding)
                         .selectableGroup()
-                        .drawBehind {
-                            if (selectedIndex < 0) return@drawBehind
-                            val width = size.width / items.size
-                            val x = dropPosition.value * width
-                            drawRoundRect(
-                                color = dropColor,
-                                topLeft = Offset(if (isRtl) size.width - x - width else x, 0f),
-                                size = Size(width, size.height),
-                                cornerRadius = CornerRadius(size.height / 2),
-                            )
-                        },
+                        .lensHighlight(highlight, dropColor),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items.forEach { item ->
@@ -111,7 +90,12 @@ internal fun <T> LensTabBar(
                         item = item,
                         selected = item.key == selectedKey,
                         onClick = { onSelect(item.key) },
-                        modifier = Modifier.weight(1f).fillMaxHeight().then(itemModifier(item.key)),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .lensHighlightItem(highlight, item.key)
+                                .then(itemModifier(item.key)),
                     )
                 }
             }
