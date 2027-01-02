@@ -452,14 +452,14 @@ private fun SearchEmptyState(
         )
     }
 
-    val showsBrowseTiles = usesLensLook() || usesLensTvLook()
+    val lens = usesLensLook()
+    val showsBrowseTiles = lens || usesLensTvLook()
     val browseItems = if (showsBrowseTiles) LensBrowse.categories else emptyList()
     val browseColumns = if (isWide) 4 else 2
     if (showsBrowseTiles) LaunchedEffect(Unit) { LensBrowse.load() }
 
     // The tiles sit closer together than the groups above them.
     val groupGap = if (showsBrowseTiles) 12.dp else 0.dp
-    val lens = usesLensLook()
     val listState = rememberLazyListState()
     DragScrollableColumn(
         desktopScrollbar = true,

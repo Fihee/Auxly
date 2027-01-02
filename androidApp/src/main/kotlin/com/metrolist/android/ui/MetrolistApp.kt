@@ -1532,7 +1532,7 @@ fun MetrolistApp(
                     val miniPlayerBackdrop =
                         rememberContentBackdrop(Settings.shared.miniPlayerContentBlur && shouldRenderMiniPlayer && !usesLensLook)
                     val lensArt = rememberLensArt(currentSong?.previewThumbnailUrl)
-                    val lensBackdrop = rememberLensBackdrop(usesLensLook, lensArt)
+                    val lensBackdrop = rememberLensBackdrop(usesLensLook, null)
                     Box(Modifier.fillMaxSize()) {
                         val playerHandlesBack by remember(playerBottomSheetState) {
                             derivedStateOf { playerBottomSheetState.progress > 0.2f && !playerBottomSheetState.isDismissed }

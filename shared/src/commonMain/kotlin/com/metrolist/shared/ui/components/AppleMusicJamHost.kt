@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,6 +36,7 @@ import com.metrolist.shared.ui.design.lens.LensPill
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTopButton
 import com.metrolist.shared.ui.design.lens.LensTopButtons
+import com.metrolist.shared.ui.design.lens.LensWaitingBar
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,23 +63,25 @@ fun AppleMusicJamFrame(
 ) {
     LensGlowSurface(LensGlow.JAM, Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(6.dp)) {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 64.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LensTopButtons { LensTopButton(MetrolistIcons.Filled.Close, stringResource(Res.string.close), onClose) }
-                    LensPill(onClick = onReopen) { Text(stringResource(Res.string.apple_music_jam_reopen)) }
+                    LensPill(onClick = onReopen, modifier = Modifier.height(48.dp), glass = true) {
+                        Text(stringResource(Res.string.apple_music_jam_reopen))
+                    }
                 }
                 LensTitle(stringResource(Res.string.apple_music_jam_title))
                 JamNote(stringResource(Res.string.apple_music_jam_hint))
             }
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(20.dp), contentAlignment = Alignment.Center) {
-                if (isLoading && !failed) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+            Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(20.dp), contentAlignment = Alignment.Center) {
+                if (isLoading && !failed) LensWaitingBar()
             }
             if (failed) {
-                Box(Modifier.padding(horizontal = 16.dp)) {
+                Box(Modifier.padding(horizontal = 20.dp)) {
                     JamProblem(stringResource(Res.string.apple_music_jam_load_failed)) {
                         LensPill(onClick = onReopen, prominent = true) { Text(stringResource(Res.string.retry)) }
                     }
