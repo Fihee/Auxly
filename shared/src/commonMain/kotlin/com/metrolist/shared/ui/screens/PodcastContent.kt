@@ -114,10 +114,12 @@ import com.metrolist.shared.ui.components.EpisodePlayedIndicator
 import com.metrolist.shared.ui.components.ExpandableSearchBar
 import com.metrolist.shared.ui.components.ExpandableText
 import com.metrolist.shared.ui.components.ModalBottomSheet
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.episodeProgressFraction
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.loadingShimmer
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorDropdownMenu
@@ -227,14 +229,20 @@ fun PodcastContent(
                 },
                 navigationIcon = {
                     if (onBackClick != null) {
-                        IconButton(
+                        PageBarButton(
                             onClick = onBackClick,
                             // The list starts behind this bar, so D-pad focus search never treats it as below.
                             // The loading placeholder has nothing to focus, so Down keeps the default search until the page arrives.
-                            modifier = Modifier.focusProperties { if (isTv && !(isLoading && page == null)) down = contentFocusRequester },
-                            shapes = IconButtonDefaults.shapes(),
+                            modifier =
+                                Modifier.focusProperties {
+                                    if (isTv &&
+                                        !(isLoading && page == null)
+                                    ) {
+                                        down = contentFocusRequester
+                                    }
+                                },
                         ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                            Icon(pageBackIcon(), stringResource(Res.string.back))
                         }
                     }
                 },

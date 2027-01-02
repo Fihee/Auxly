@@ -67,6 +67,7 @@ import com.metrolist.shared.ui.components.collectionSectionStyle
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -255,9 +256,11 @@ fun AlbumContent(
             selectionControls = selectionControls.takeIf { selectionActive },
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize().then(hingeSplit.modifier), contentAlignment = Alignment.TopCenter) {
-                val isWide = maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED || hingeSplit.splitsPanes
+                // Lens keeps the cover centered above the songs at every width.
+                val lens = usesLensLook()
+                val isWide = (!lens && maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED) || hingeSplit.splitsPanes
                 SideEffect { twoPane = isWide }
-                val isMedium = maxWidth.widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM
+                val isMedium = !lens && maxWidth.widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM
                 LaunchedEffect(effectiveQuery.isNotBlank(), isWide) {
                     if (effectiveQuery.isNotBlank() && !isWide) {
                         searchListState.animateScrollToItem(listOfNotNull(header).size + 1)

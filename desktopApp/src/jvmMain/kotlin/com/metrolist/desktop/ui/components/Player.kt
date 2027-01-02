@@ -135,6 +135,7 @@ import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
 import com.metrolist.shared.ui.menu.SongDetailsContent
@@ -416,7 +417,10 @@ fun LiveProgressBar(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StandardPlayerProgress(colorScheme: ColorScheme) {
+internal fun StandardPlayerProgress(
+    colorScheme: ColorScheme,
+    compact: Boolean = false,
+) {
     if (UiState.videoFullscreenObscuresPlayer) return
     val playerBufferedPosition = PlayerState.playbackBufferedPosition.collectAsSecondsState()
     val playerDuration by PlayerState.playbackDuration.collectAsState()
@@ -457,10 +461,18 @@ private fun StandardPlayerProgress(colorScheme: ColorScheme) {
     val canSeek = !isListenTogetherGuest && !isLive
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 2.dp),
+        modifier =
+            if (compact) {
+                Modifier.fillMaxWidth().height(
+                    22.dp,
+                )
+            } else {
+                Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 2.dp)
+            },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Absolute.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.Absolute.spacedBy(if (compact) 8.dp else 14.dp),
     ) {
+        val timeModifier = if (compact) Modifier else Modifier.widthIn(min = 52.dp)
         if (isLive) {
             val playerPosition = rememberPlaybackSecondPosition()
             LiveBadge()
@@ -474,7 +486,7 @@ private fun StandardPlayerProgress(colorScheme: ColorScheme) {
                 positionProvider = { playerPosition.value },
                 style = MaterialTheme.typography.labelMedium,
                 color = colorScheme.onSurfaceVariant,
-                modifier = Modifier.widthIn(min = 52.dp),
+                modifier = timeModifier,
                 textAlign = TextAlign.Center,
             )
         } else {
@@ -488,7 +500,7 @@ private fun StandardPlayerProgress(colorScheme: ColorScheme) {
                 positionProvider = displayPosition,
                 style = MaterialTheme.typography.labelMedium,
                 color = colorScheme.onSurfaceVariant,
-                modifier = Modifier.widthIn(min = 52.dp),
+                modifier = timeModifier,
                 textAlign = TextAlign.Center,
             )
             PlayerSlider(
@@ -537,7 +549,7 @@ private fun StandardPlayerProgress(colorScheme: ColorScheme) {
                 text = formatDuration(playerDuration),
                 style = MaterialTheme.typography.labelMedium,
                 color = colorScheme.onSurfaceVariant,
-                modifier = Modifier.widthIn(min = 52.dp),
+                modifier = timeModifier,
                 textAlign = TextAlign.Center,
             )
         }
@@ -574,7 +586,7 @@ fun StandardBottomPlayer(
             Modifier
                 .fillMaxWidth()
                 .cursorContextMenu(playerMenu)
-                .background(colorScheme.surfaceContainer),
+                .background(if (usesLensLook()) colorScheme.surface else colorScheme.surfaceContainer),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             StandardPlayerProgress(colorScheme)
@@ -837,7 +849,7 @@ fun StandardBottomPlayer(
 }
 
 @Composable
-private fun PlayerBarCover(size: Dp) {
+internal fun PlayerBarCover(size: Dp) {
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
     val overlayAlpha by animateFloatAsState(
@@ -883,7 +895,7 @@ private fun PlayerBarCover(size: Dp) {
 }
 
 @Composable
-private fun PlayerBarTrackText(
+internal fun PlayerBarTrackText(
     titleStyle: TextStyle,
     artistStyle: TextStyle,
     colorScheme: ColorScheme,
@@ -977,7 +989,7 @@ private fun PlayerBarLikeShareButtons(
 }
 
 @Composable
-private fun PlayerBarMenu(
+internal fun PlayerBarMenu(
     menu: CursorContextMenuState,
     onShowDetails: () -> Unit,
     onShowSleepTimer: () -> Unit,

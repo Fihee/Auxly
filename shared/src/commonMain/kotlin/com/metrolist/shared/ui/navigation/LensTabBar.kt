@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.design.lens.lensGlassBorder
 import com.metrolist.shared.ui.design.lens.lensGlassColor
+import com.metrolist.shared.ui.design.lens.lensGlassElevation
 import com.metrolist.shared.ui.theme.spatialMotion
 
 private val LensTabBarHeight = 62.dp
@@ -84,7 +85,7 @@ internal fun <T> LensTabBar(
             color = lensGlassColor(),
             contentColor = MaterialTheme.colorScheme.onSurface,
             border = lensGlassBorder(),
-            shadowElevation = 8.dp,
+            shadowElevation = lensGlassElevation(),
         ) {
             Row(
                 modifier =

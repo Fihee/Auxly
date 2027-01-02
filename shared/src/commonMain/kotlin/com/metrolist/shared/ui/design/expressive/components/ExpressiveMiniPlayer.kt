@@ -87,6 +87,7 @@ import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.design.lens.lensGlassBorder
 import com.metrolist.shared.ui.design.lens.lensGlassColor
+import com.metrolist.shared.ui.design.lens.lensGlassElevation
 import com.metrolist.shared.ui.design.lens.lensTvGlass
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.theme.dimmed
@@ -244,7 +245,7 @@ fun ExpressiveMiniPlayer(
             if (glass) {
                 0.dp
             } else if (lens) {
-                8.dp
+                lensGlassElevation()
             } else {
                 3.dp
             },

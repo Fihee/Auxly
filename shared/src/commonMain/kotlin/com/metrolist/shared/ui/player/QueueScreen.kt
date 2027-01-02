@@ -56,6 +56,7 @@ import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -176,6 +177,8 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isAiLabeled
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.squareArtworkSlot
+import com.metrolist.shared.ui.design.lens.LensQueueChips
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -185,6 +188,7 @@ import com.metrolist.shared.ui.menu.cursorContextMenu
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import com.metrolist.shared.ui.theme.spatialMotion
@@ -417,6 +421,7 @@ fun QueueScreen(
     isDesktopPanel: Boolean = false,
     hideBarsOnScroll: Boolean = false,
     headerActions: @Composable RowScope.() -> Unit = {},
+    playerControls: (@Composable () -> Unit)? = null,
 ) {
     // Suggested tracks are a feed, so labeled songs leave them. Queued songs stay and show a badge.
     val labeled = aiLabeledIds()
@@ -463,6 +468,9 @@ fun QueueScreen(
         restoreFocusKey = focusedEntryKey
     }
     val canControlPlayback = state.canControlPlayback && !isListenTogetherGuest
+    // Lens has the buttons of the bottom bar in the header, so the bar is only for selected songs.
+    val lens = usesLensLook()
+    val showBottomBar = !isTv && (hasSelection || (canControlPlayback && !lens))
     val showReorderHandleSpace = !isTv && isUnlocked && canControlPlayback
     val systemBars = playerSystemBars()
     val navigationBarBottomPadding = derivedInset(systemBars) { systemBars.getBottom(this).toDp() }
@@ -645,6 +653,9 @@ fun QueueScreen(
                             },
                             actions = {
                                 headerActions()
+                                if (lens && !hasSelection && canControlPlayback) {
+                                    QueueSleepTimerButton { onEvent(QueueEvent.ToggleSleepTimer) }
+                                }
                                 if (isTv) {
                                     IconButton(
                                         onClick = {
@@ -659,6 +670,16 @@ fun QueueScreen(
                                 }
                             },
                         )
+
+                        if (lens && canControlPlayback && !hasSelection) {
+                            LensQueueChips(
+                                isShuffleOn = state.isShuffleOn,
+                                repeatMode = state.repeatMode,
+                                onShuffle = { onEvent(QueueEvent.ToggleShuffle) },
+                                onRepeat = { onEvent(QueueEvent.CycleRepeat) },
+                                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+                            )
+                        }
 
                         if (isTv && (tvMovement.enabled || tvSelecting)) {
                             Text(
@@ -740,7 +761,7 @@ fun QueueScreen(
                     val listModifier =
                         baseListModifier.queueVerticalBlur(
                             blurHeight = 95.dp + navigationBarBottomPadding,
-                            enabled = !isTv && !hasSelection && barsVisible && !Settings.shared.removesBlur,
+                            enabled = showBottomBar && !hasSelection && barsVisible && !Settings.shared.removesBlur,
                         )
 
                     DragScrollableColumn(
@@ -763,7 +784,13 @@ fun QueueScreen(
                         verticalArrangement = Arrangement.spacedBy(queueItemGap),
                         contentPadding =
                             PaddingValues(
-                                bottom = if (isTv) 8.dp else 90.dp + navigationBarBottomPadding,
+                                bottom =
+                                    when {
+                                        isTv -> 8.dp
+                                        showBottomBar -> 90.dp + navigationBarBottomPadding
+                                        playerControls != null -> 16.dp
+                                        else -> 16.dp + navigationBarBottomPadding
+                                    },
                             ),
                     ) {
                         if (queueHeadingCount > 0) {
@@ -974,6 +1001,7 @@ fun QueueScreen(
                         }
                     }
                 }
+                if (!hasSelection) playerControls?.invoke()
             }
         }
 
@@ -1007,7 +1035,7 @@ fun QueueScreen(
             )
         }
 
-        if (!isTv && (hasSelection || canControlPlayback)) {
+        if (showBottomBar) {
             AnimatedVisibility(
                 visible = barsVisible,
                 enter = slideInVertically(spatialMotion(tween(220))) { it } + fadeIn(tween(220)),
@@ -1036,13 +1064,43 @@ fun QueueScreen(
 }
 
 @Composable
+private fun lensQueueToggleColors(): IconToggleButtonColors =
+    IconButtonDefaults.filledTonalIconToggleButtonColors(
+        containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        checkedContainerColor = MaterialTheme.colorScheme.onSurface,
+        checkedContentColor = MaterialTheme.colorScheme.opaqueSurface,
+    )
+
+@Composable
+private fun QueueSleepTimerButton(onClick: () -> Unit) {
+    val sleepTimerState by LocalPlayerSession.current?.sleepTimerState?.collectWhilePlayerActive()
+        ?: remember { mutableStateOf(SleepTimerState()) }
+    val haptics = rememberMetrolistHaptics()
+    IconButton(
+        onClick = {
+            haptics.perform(HapticEvent.PRESS)
+            onClick()
+        },
+        modifier = Modifier.size(48.dp),
+        shapes = IconButtonDefaults.shapes(),
+    ) {
+        Icon(
+            imageVector = MetrolistIcons.Outlined.Bedtime,
+            contentDescription = sleepTimerContentDescription(sleepTimerState),
+            tint = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
 private fun QueueSectionHeading(text: String) {
     Text(
         text = text,
         style =
             MaterialTheme.typography.titleLarge.copy(
                 fontSize = 22.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = if (usesLensLook()) FontWeight.Bold else FontWeight.Medium,
                 lineHeight = 28.sp,
                 letterSpacing = 0.sp,
             ),
@@ -1215,7 +1273,7 @@ private fun PlaylistHeader(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = if (usesLensLook()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
         shape = shape,
         modifier =
             modifier
@@ -1243,7 +1301,7 @@ private fun PlaylistHeader(
                         style =
                             MaterialTheme.typography.headlineSmall.copy(
                                 fontSize = 24.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = if (usesLensLook()) FontWeight.Bold else FontWeight.Medium,
                                 lineHeight = 28.sp,
                                 letterSpacing = 0.sp,
                             ),
@@ -1315,6 +1373,7 @@ private fun PlaylistHeader(
                         onCheckedChange = onUnlockedChange,
                         modifier = Modifier.size(48.dp),
                         shapes = IconButtonDefaults.toggleableShapes(),
+                        colors = if (usesLensLook()) lensQueueToggleColors() else IconButtonDefaults.filledTonalIconToggleButtonColors(),
                     ) {
                         Icon(
                             imageVector = if (isUnlocked) MetrolistIcons.Rounded.LockOpen else MetrolistIcons.Rounded.Lock,
@@ -1417,9 +1476,10 @@ private fun TrackItem(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
+    val lens = usesLensLook()
     val highlightProgressState =
         animateFloatAsState(
-            targetValue = if (isActive) 1f else 0f,
+            targetValue = if (isActive && !lens) 1f else 0f,
             animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
             label = "queueCurrentShape",
         )
@@ -1439,9 +1499,9 @@ private fun TrackItem(
                 },
             )
         }
-    val artworkShape = animatedCurrentSongArtworkShape(isActive, RoundedCornerShape(6.dp))
+    val artworkShape = animatedCurrentSongArtworkShape(isActive && !lens, RoundedCornerShape(6.dp))
     val motionScale = rememberMotionDurationScale()
-    val motionEnabled = isActive && motionScale > 0f && !rememberReducedMotion()
+    val motionEnabled = isActive && !lens && motionScale > 0f && !rememberReducedMotion()
     val artworkRotation = rememberArtworkShapeRotation(spinning = isPlaying, motionEnabled = motionEnabled)
     val contextMenu = rememberCursorContextMenuState()
     LaunchedEffect(contextMenu.expanded) {
@@ -1470,12 +1530,18 @@ private fun TrackItem(
                     isMoving
                 ) {
                     MaterialTheme.colorScheme.primaryContainer
+                } else if (lens) {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = if (isActive) 0.1f else 0f)
                 } else {
                     MaterialTheme.colorScheme.surfaceContainer
                 },
             content = if (isSelected || isMoving) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
             subtitle =
-                if (isSelected || isMoving) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.secondary,
+                when {
+                    isSelected || isMoving -> MaterialTheme.colorScheme.onPrimaryContainer
+                    lens -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> MaterialTheme.colorScheme.secondary
+                },
         )
     val backgroundColor = colors.container
     val contentColor = colors.content
@@ -1748,6 +1814,7 @@ fun QueueScreen(
     backHandlerEnabled: Boolean = true,
     handleDismissalBack: Boolean = true,
     hideBarsOnScroll: Boolean = false,
+    playerControls: (@Composable () -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var selectedEntryKeys by session::selectedEntryKeys
@@ -1885,6 +1952,7 @@ fun QueueScreen(
 
     QueueScreen(
         queueState = state,
+        playerControls = playerControls,
         session = session,
         isListenTogetherGuest = isListenTogetherGuest,
         onEvent = { event ->

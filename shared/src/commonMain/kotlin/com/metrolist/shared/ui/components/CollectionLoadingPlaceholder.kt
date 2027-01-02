@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.loading
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
@@ -36,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 fun CollectionLoadingPlaceholder(modifier: Modifier = Modifier) {
     val loadingText = stringResource(Res.string.loading)
     val hingeSplit = rememberHingeSplitState()
+    val lens = usesLensLook()
     BoxWithConstraints(
         modifier
             .fillMaxSize()
@@ -47,7 +49,7 @@ fun CollectionLoadingPlaceholder(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.TopCenter,
     ) {
         when {
-            maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED || hingeSplit.splitsPanes -> {
+            (!lens && maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED) || hingeSplit.splitsPanes -> {
                 AdaptivePanes(
                     firstPane = { CollectionHeaderPlaceholder(Modifier.fillMaxWidth(), isWide = true) },
                     secondPane = { CollectionSongsPlaceholder(Modifier.fillMaxWidth()) },
@@ -61,7 +63,7 @@ fun CollectionLoadingPlaceholder(modifier: Modifier = Modifier) {
                 )
             }
 
-            maxWidth.widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM -> {
+            !lens && maxWidth.widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM -> {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = CollectionHeaderHorizontalPadding, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -112,7 +114,7 @@ private fun CollectionHeaderPlaceholder(
     isWide: Boolean = false,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        CollectionCoverPlaceholder(Modifier.fillMaxWidth(collectionCoverFraction(isWide)).aspectRatio(1f))
+        CollectionCoverPlaceholder(Modifier.collectionCoverWidth(isWide).aspectRatio(1f))
         CollectionDetailsPlaceholder()
     }
 }

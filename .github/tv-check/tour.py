@@ -310,7 +310,37 @@ def f_playlist():
     shot('playlist-made'); result('f32-playlist', has('TV test'), 'button %s create %s' % (ok, c))
 def f_speed():
     print(sh('dumpsys meminfo %s | grep -E "TOTAL PSS|Native Heap  |Graphics:"' % P)[:400])
-PARTS = dict(home=(('home', f_tvhome), ('back', f_tvback), ('all', f_tvall), ('pages', f_tvpages), ), player=(('f45', f_play), ('f22', f_lyrics), ('f07', f_karaoke), ('f47', f_jam), ('queue', f_queue)),
+def see(n, note=True):
+    time.sleep(1); shot(n)
+    if note: r = dump(); print('  ', n, name(focused(r)), '|', screen(r)[:160])
+def ok_on(pat, steps=14, wait=5, scroll='DPAD_DOWN'):
+    ok = go(pat, steps, scroll)
+    if ok: key('DPAD_CENTER', wait=wait)
+    return ok
+def f_look1():
+    launch(); rail('Home'); key('DPAD_RIGHT', wait=2); key('DPAD_RIGHT', wait=3); see('home'); key('DPAD_DOWN', 'DPAD_DOWN', wait=2); see('home2')
+    rail('New'); see('new'); key('DPAD_RIGHT', wait=2); see('new-in'); key('DPAD_DOWN', 'DPAD_DOWN', wait=2); see('new-down'); key('DPAD_CENTER', wait=8); see('new-open'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('new-open-down')
+    launch(); rail('New'); key('DPAD_RIGHT', wait=1); ok_on('Moods.*|Charts.*|New releases.*', 12); see('browse')
+    result('look1', True)
+def f_look2():
+    launch(); rail('Library'); see('library'); key('DPAD_RIGHT', wait=2); see('library-in'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('library-down')
+    ok_on('Offline songs', 14); see('offline'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('offline-down'); a = go('More options|More', 8, 'DPAD_RIGHT'); key('DPAD_CENTER', wait=3); see('song-menu'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1); see('song-menu-down')
+    launch(); rail('Library'); ok_on('Songs', 12); see('library-songs'); ok_on('Date added.*|Sort.*', 8, 3, 'DPAD_UP'); see('sort-menu')
+    launch(); rail('Library'); ok_on('New playlist|Create playlist|.*playlist.*', 14, 3); see('playlist-menu'); ok_on('Create playlist', 4); see('playlist-dialog')
+    result('look2', a)
+def f_look3():
+    settings('Appearance.*'); see('settings-look'); key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', wait=1); see('settings-look-down')
+    settings('Player and audio'); see('settings-audio'); launch(); rail('Profile'); see('profile'); ok_on('Settings', 12); see('settings')
+    result('look3', True)
+def f_look4():
+    play(); key('BACK', wait=2); see('mini'); key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', wait=1); see('mini-focus')
+    player(); see('player'); key('DPAD_DOWN', wait=1); see('player-row2'); go('More options', 12); key('DPAD_CENTER', wait=3); see('player-menu'); key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', wait=.7); see('player-menu-down'); key('BACK', wait=2)
+    go('Lyrics', 12); key('DPAD_CENTER', wait=5); see('lyrics'); go('Queue', 12); key('DPAD_CENTER', wait=4); see('queue'); ok_on('Queue|Edit.*', 6, 4); see('queue-edit')
+    result('look4', True)
+def f_look5():
+    launch(); rail('Search'); see('search'); key('DPAD_RIGHT', 'DPAD_DOWN', wait=1.5); see('search-in'); go('Search songs.*', 8, 'DPAD_UP'); key('DPAD_CENTER', wait=3); sh('input text "ed%ssheeran"'); time.sleep(3); key('ENTER', wait=8); see('results'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1); see('results-down'); ok_on('Ed Sheeran.*', 10, 9); see('artist'); key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('artist-down')
+    result('look5', True)
+PARTS = dict(look=(('look1', f_look1), ('look2', f_look2), ('look3', f_look3), ('look4', f_look4), ('look5', f_look5)), home=(('home', f_tvhome), ('back', f_tvback), ('all', f_tvall), ('pages', f_tvpages), ), player=(('f45', f_play), ('f22', f_lyrics), ('f07', f_karaoke), ('f47', f_jam), ('queue', f_queue)),
              menus=(('f45', f_play), ('menu', f_menu), ('leave', f_leave), ('f34', f_timer), ('f15', f_eq), ('f35', f_together), ('offline', f_offline)),
              pages=(('search', f_search), ('f37', f_recognize), ('f16', f_crossfade), ('f32', f_playlist), ('f38', f_backup), ('f23', f_romanize), ('f12', f_theme)))
 
