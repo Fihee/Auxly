@@ -15,6 +15,7 @@ import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSProcessInfoPowerStateDidChangeNotification
+import platform.Foundation.isLowPowerModeEnabled
 import platform.UIKit.UIAccessibilityDarkerSystemColorsEnabled
 import platform.UIKit.UIAccessibilityDarkerSystemColorsStatusDidChangeNotification
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
