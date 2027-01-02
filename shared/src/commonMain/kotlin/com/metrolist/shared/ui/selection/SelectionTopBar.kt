@@ -24,6 +24,7 @@ import com.metrolist.shared.generated.resources.menu
 import com.metrolist.shared.generated.resources.n_selected
 import com.metrolist.shared.generated.resources.select_all
 import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -69,7 +70,7 @@ fun SelectionTopBar(
             },
         actions = {
             if (showSelectAll) {
-                Checkbox(
+                SelectionCheckbox(
                     modifier =
                         Modifier.semantics(mergeDescendants = true) {
                             contentDescription = selectAllLabel

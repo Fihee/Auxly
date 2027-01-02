@@ -153,10 +153,14 @@ import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.menuAnchorSemantics
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.design.lens.LensActionButton
+import com.metrolist.shared.ui.design.lens.LensEmptyMessage
 import com.metrolist.shared.ui.design.lens.LensLibraryBack
 import com.metrolist.shared.ui.design.lens.LensLibraryRow
+import com.metrolist.shared.ui.design.lens.LensSegment
+import com.metrolist.shared.ui.design.lens.LensSegments
 import com.metrolist.shared.ui.design.lens.LensSortRow
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.lensItemMotion
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -695,7 +699,7 @@ fun LibraryContent(
                             span = { GridItemSpan(if (isGridView) 1 else maxLineSpan) },
                         ) { index ->
                             val playlist = searchedAutoPlaylists[index]
-                            Box(Modifier.animateItem(placementSpec = slideMotion())) {
+                            Box(if (usesLensLook()) lensItemMotion() else Modifier.animateItem(placementSpec = slideMotion())) {
                                 itemContainer(
                                     HiddenLibraryItem(
                                         HiddenLibraryItemType.AUTO,
@@ -723,7 +727,7 @@ fun LibraryContent(
                                             ContainedLoadingIndicator(label = text.loading)
                                         }
                                     } else {
-                                        Text(
+                                        val message =
                                             when {
                                                 searchQuery.isNotBlank() -> {
                                                     text.searchNoResults
@@ -740,10 +744,25 @@ fun LibraryContent(
                                                 else -> {
                                                     text.empty
                                                 }
-                                            },
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                        )
+                                            }
+                                        if (lens) {
+                                            LensEmptyMessage(
+                                                icon =
+                                                    if (searchQuery.isNotBlank()) {
+                                                        MetrolistIcons.Default.Search
+                                                    } else {
+                                                        MetrolistIcons.Outlined.LibraryMusic
+                                                    },
+                                                title = message,
+                                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                            )
+                                        } else {
+                                            Text(
+                                                message,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1059,8 +1078,10 @@ private fun LensLibraryHeader(
             Spacer(Modifier.height(20.dp))
         }
         if (selectedFilter != null) {
-            if (showsTitle) Spacer(Modifier.height(20.dp))
-            LensLibraryBack(text.lensLabel(selectedFilter)) { onFilterChange(null) }
+            if (showsTitle) {
+                Spacer(Modifier.height(20.dp))
+                LensLibraryBack(text.lensLabel(selectedFilter)) { onFilterChange(null) }
+            }
             if (selectedFilter == LibraryFilter.ALBUMS || selectedFilter == LibraryFilter.ARTISTS) {
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LibrarySourceChips(selectedFilter)
@@ -1105,6 +1126,27 @@ private fun LensLibraryHeader(
 
 @Composable
 private fun LibrarySourceChips(selectedFilter: LibraryFilter?) {
+    if (usesLensLook()) {
+        val settings = Settings.shared
+        when (selectedFilter) {
+            LibraryFilter.ALBUMS -> {
+                LibrarySourceSegments(
+                    listOf(AlbumFilter.LIKED to Res.string.liked, AlbumFilter.LIBRARY to Res.string.filter_library),
+                    settings.albumFilter,
+                ) { settings.albumFilter = it }
+            }
+
+            LibraryFilter.ARTISTS -> {
+                LibrarySourceSegments(
+                    listOf(ArtistFilter.LIKED to Res.string.subscribed, ArtistFilter.LIBRARY to Res.string.filter_library),
+                    settings.artistFilter,
+                ) { settings.artistFilter = it }
+            }
+
+            else -> {}
+        }
+        return
+    }
     if (selectedFilter == LibraryFilter.ALBUMS) {
         AlbumFilter.entries.forEach { filter ->
             LibrarySourceChip(
@@ -1131,6 +1173,21 @@ private fun LibrarySourceChips(selectedFilter: LibraryFilter?) {
             )
         }
     }
+}
+
+@Composable
+private fun <T : Any> LibrarySourceSegments(
+    sources: List<Pair<T, StringResource>>,
+    selected: T,
+    onSelected: (T) -> Unit,
+) {
+    LensSegments(
+        sources.map { (source, label) ->
+            val text = stringResource(label)
+            LensSegment(source, text, text) { onSelected(source) }
+        },
+        selected,
+    )
 }
 
 @Composable
@@ -1227,8 +1284,8 @@ private fun AutoPlaylistBadge(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = if (usesLensLook()) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.primaryContainer,
+        contentColor = if (usesLensLook()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
         Text(
             label,

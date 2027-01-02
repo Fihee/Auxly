@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -60,9 +61,9 @@ class LensArt internal constructor() {
     internal val fade = Animatable(1f)
 
     /** Paints the colors over the whole draw area. Draws nothing until the cover has loaded. */
-    internal fun DrawScope.drawArt() {
-        previous?.let { drawStretched(it, 1f) }
-        current?.let { drawStretched(it, fade.value) }
+    internal fun DrawScope.drawArt(area: Size = size) {
+        previous?.let { drawStretched(it, 1f, area) }
+        current?.let { drawStretched(it, fade.value, area) }
     }
 }
 
@@ -118,30 +119,43 @@ internal fun rememberLensArtBackdrop(art: LensArt? = LocalLensArt.current): Stil
 @Composable
 fun Modifier.lensArtBackground(art: LensArt? = LocalLensArt.current): Modifier {
     val surface = MaterialTheme.colorScheme.surface
-    val shade =
-        remember(surface) {
-            val dark = surface.luminance() < 0.5f
-            Brush.verticalGradient(
-                0f to surface.copy(alpha = if (dark) 0.3f else 0.55f),
-                0.45f to surface.copy(alpha = if (dark) 0.62f else 0.74f),
-                1f to surface.copy(alpha = if (dark) 0.84f else 0.86f),
-            )
-        }
+    val shade = lensArtShade()
     var place by remember { mutableStateOf<Rect?>(null) }
     return onGloballyPositioned { coordinates ->
         place = Rect(-coordinates.positionInRoot(), coordinates.findRootCoordinates().size.toSize())
     }.drawBehind {
-        drawRect(surface)
-        if (art?.current == null) return@drawBehind
         val window = place ?: size.toRect()
         clipRect {
-            translate(window.left, window.top) {
-                drawInSize(window.size) {
-                    with(art) { drawArt() }
-                    drawRect(shade)
-                }
-            }
+            translate(window.left, window.top) { drawLensArtBackground(art, surface, shade, window.size) }
         }
+    }
+}
+
+/** The veil of the surface color that keeps text readable over the colors of a cover. */
+@Composable
+internal fun lensArtShade(): Brush {
+    val surface = MaterialTheme.colorScheme.surface
+    return remember(surface) {
+        val dark = surface.luminance() < 0.5f
+        Brush.verticalGradient(
+            0f to surface.copy(alpha = if (dark) 0.3f else 0.55f),
+            0.45f to surface.copy(alpha = if (dark) 0.62f else 0.74f),
+            1f to surface.copy(alpha = if (dark) 0.84f else 0.86f),
+        )
+    }
+}
+
+/** Paints the background of a page of size [area], so a bar can repeat the part that lies under it. */
+internal fun DrawScope.drawLensArtBackground(
+    art: LensArt?,
+    surface: Color,
+    shade: Brush,
+    area: Size,
+) = drawInSize(area) {
+    drawRect(surface)
+    if (art?.current != null) {
+        with(art) { drawArt() }
+        drawRect(shade)
     }
 }
 
@@ -157,12 +171,19 @@ fun LensArtBackground(
 private fun DrawScope.drawStretched(
     image: ImageBitmap,
     alpha: Float,
+    area: Size,
 ) = drawImage(
     image = image,
-    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+    dstSize = IntSize(area.width.toInt(), area.height.toInt()),
     alpha = alpha,
     filterQuality = FilterQuality.High,
 )
+
+/** The one color that stands for a reduced cover. */
+internal fun ImageBitmap.averageColor(): Color {
+    val pixels = IntArray(width * height).also { readPixels(it) }
+    return Color(pixels.averaged(width, height, radius = maxOf(width, height))[0])
+}
 
 /** Blurs the few pixels of a reduced cover, so stretching them shows no squares. */
 private fun ImageBitmap.softened(): ImageBitmap {

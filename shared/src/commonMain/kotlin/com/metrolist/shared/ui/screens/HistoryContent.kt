@@ -111,12 +111,20 @@ import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.controls.Checkbox
 import com.metrolist.shared.ui.components.controls.OutlinedTextField
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.isAiLabeled
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.LensCapsule
+import com.metrolist.shared.ui.design.lens.LensDivider
+import com.metrolist.shared.ui.design.lens.LensEmptyMessage
+import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
+import com.metrolist.shared.ui.design.lens.lensItemMotion
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.MediaMenuSheet
 import com.metrolist.shared.ui.menu.historySelectionMenuModel
@@ -129,8 +137,6 @@ import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.utils.isPullToRefreshSupported
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -139,6 +145,8 @@ import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -265,7 +273,12 @@ fun HistoryContent(
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        scrolledContainerColor =
+                            if (usesLensLook()) {
+                                MaterialTheme.colorScheme.surface
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            },
                     ),
                 scrollBehavior = scrollBehavior,
             )
@@ -287,7 +300,7 @@ fun HistoryContent(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(error, color = MaterialTheme.colorScheme.error)
-                        Button(onClick = onRefresh, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+                        RetryButton(onClick = onRefresh)
                     }
                 }
 
@@ -358,6 +371,10 @@ fun HistoryContent(
                             grouped.forEach { (header, sectionEntries) ->
                                 if (header.isNotEmpty()) {
                                     item(key = "header_$header", contentType = "header") {
+                                        if (usesLensLook()) {
+                                            LensSectionHeading(header, Modifier.padding(top = 20.dp, bottom = 4.dp))
+                                            return@item
+                                        }
                                         Text(
                                             header,
                                             style = MaterialTheme.typography.labelLarge,
@@ -380,6 +397,7 @@ fun HistoryContent(
                                             else -> HistoryEntryGroupPosition.MIDDLE
                                         }
                                     HistoryEntryRow(
+                                        modifier = if (usesLensLook()) lensItemMotion() else Modifier,
                                         title = entry.title,
                                         artists = entry.artists,
                                         album = entry.album,
@@ -409,6 +427,7 @@ fun HistoryContent(
                                         deleteText = stringResource(Res.string.delete),
                                         isAiLabeled = isAiLabeled(entry.songId),
                                     )
+                                    if (usesLensLook() && index < sectionEntries.lastIndex) LensDivider(Modifier.padding(start = 60.dp))
                                 }
                             }
                             if (onLoadMore != null) {
@@ -544,6 +563,17 @@ fun HistoryContent(
 
 @Composable
 private fun EmptyHistory(onRefresh: (() -> Unit)?) {
+    if (usesLensLook()) {
+        Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        ) {
+            LensEmptyMessage(MetrolistIcons.Outlined.History, stringResource(Res.string.history_empty))
+            if (onRefresh != null) LensCapsule(stringResource(Res.string.history_refresh), onRefresh)
+        }
+        return
+    }
     Column(
         Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -698,7 +728,7 @@ private fun RemoteDeleteOption(
 ) {
     if (canDeleteRemote) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked, onCheckedChange)
+            SelectionCheckbox(checked, onCheckedChange)
             Spacer(Modifier.width(MdSpacing.xxs))
             Text(stringResource(Res.string.history_also_delete_from_youtube))
         }

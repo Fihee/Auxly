@@ -170,7 +170,7 @@ internal fun <T> LensSortRow(
             if (directionEnabled) {
                 val rotation by animateFloatAsState(if (ascending) 180f else 0f)
                 LensActionButton(
-                    MetrolistIcons.Outlined.KeyboardArrowDown,
+                    MetrolistIcons.Outlined.ArrowDownward,
                     stringResource(if (ascending) Res.string.playlist_direction_descending else Res.string.playlist_direction_ascending),
                     { onDirectionChange(if (ascending) SortDirection.DESCENDING else SortDirection.ASCENDING) },
                     iconModifier = Modifier.graphicsLayer { rotationZ = rotation },

@@ -11,10 +11,11 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.LocalIsTv
-import com.metrolist.shared.ui.components.controls.LensSpinner
+import com.metrolist.shared.ui.design.lens.LensSpinner
 import com.metrolist.shared.ui.design.lens.usesLensLook
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -25,12 +26,18 @@ fun RefreshIndicator(
     modifier: Modifier = Modifier,
 ) {
     if (usesLensLook()) {
-        val spinner = modifier.padding(top = 16.dp)
-        if (isRefreshing) {
-            LensSpinner(spinner)
-        } else if (state.distanceFraction > 0f) {
-            LensSpinner({ state.distanceFraction }, spinner)
-        }
+        // Pulling winds the wheel in; letting go leaves it turning while the page loads.
+        LensSpinner(
+            modifier
+                .padding(top = 12.dp)
+                .graphicsLayer {
+                    val pulled = if (isRefreshing) 1f else state.distanceFraction.coerceIn(0f, 1f)
+                    alpha = pulled
+                    scaleX = 0.6f + 0.4f * pulled
+                    scaleY = scaleX
+                }.then(if (!isRefreshing && state.distanceFraction == 0f) Modifier.clearAndSetSemantics {} else Modifier),
+            running = isRefreshing,
+        )
         return
     }
     PullToRefreshDefaults.LoadingIndicator(

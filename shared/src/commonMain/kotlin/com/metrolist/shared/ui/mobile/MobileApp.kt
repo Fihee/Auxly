@@ -259,6 +259,7 @@ import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
 import com.metrolist.shared.ui.design.lens.LensHomeActions
+import com.metrolist.shared.ui.design.lens.LensLibraryTitle
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LocalLensArt
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
@@ -1153,7 +1154,7 @@ fun MobileApp(
 
                                         MobileRoute.Library -> {
                                             if (usesLensLook) {
-                                                LensTitle(stringResource(Res.string.filter_library))
+                                                LensLibraryTitle()
                                             } else {
                                                 Text(
                                                     text = stringResource(Res.string.filter_library),

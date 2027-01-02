@@ -38,15 +38,16 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.ui.components.controls.LensSpinner
 import com.metrolist.shared.ui.components.sliders.rememberWavePhase
+import com.metrolist.shared.ui.design.lens.LensSpinner
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.ContainedLoadingIndicator as MaterialContainedLoadingIndicator
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -59,7 +60,7 @@ fun ContainedLoadingIndicator(
 ) {
     if (usesLensLook()) {
         LensSpinner(
-            modifier.semantics {
+            modifier.size(40.dp).semantics {
                 contentDescription = label
                 liveRegion = LiveRegionMode.Polite
             },
