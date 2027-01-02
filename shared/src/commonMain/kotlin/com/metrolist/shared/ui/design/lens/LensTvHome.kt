@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.PlaylistItem
@@ -55,6 +58,8 @@ import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.PlaylistCoverImage
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.icons.MetrolistIcons
+import org.jetbrains.compose.resources.stringResource
 
 internal val LensTvHeroSize = 204.dp
 internal val LensTvTileSize = 132.dp
@@ -116,6 +121,7 @@ internal fun LensTvCoverRow(
     isItemEnabled: (YTItem) -> Boolean,
     onItemClick: (YTItem) -> Unit,
     onItemLongClick: ((YTItem) -> Unit)?,
+    onSeeAll: (() -> Unit)?,
 ) {
     val density = LocalDensity.current
     val spec = remember(density, horizontalPadding) { with(density) { AlignToStart(horizontalPadding.toPx()) } }
@@ -136,6 +142,19 @@ internal fun LensTvCoverRow(
                     onClick = { onItemClick(item) },
                     onLongClick = onItemLongClick?.let { handler -> { handler(item) } },
                 )
+            }
+            if (onSeeAll != null) {
+                item(key = "see_all", contentType = "tv_see_all") {
+                    Box(Modifier.height(coverSize), contentAlignment = Alignment.Center) {
+                        LensTvMenuButton(
+                            icon = MetrolistIcons.Outlined.ChevronRight,
+                            label = stringResource(Res.string.see_all),
+                            selected = true,
+                            onClick = onSeeAll,
+                            role = Role.Button,
+                        )
+                    }
+                }
             }
         }
     }
@@ -249,7 +268,7 @@ fun LensTvPageHeader(
     actions: @Composable () -> Unit = {},
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().focusRestorer().focusGroup(),
+        modifier = modifier.fillMaxWidth().focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

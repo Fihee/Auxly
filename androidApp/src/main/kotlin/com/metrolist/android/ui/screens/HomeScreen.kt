@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -367,30 +368,31 @@ fun HomeScreen(
                             detail = stringResource(Res.string.offline_mode).takeIf { isOffline },
                             modifier = Modifier.padding(start = 24.dp),
                         ) {
+                            // Apart from the moods, so the actions stay in view while those scroll.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                LensActionButton(
+                                    MetrolistIcons.Rounded.Shuffle,
+                                    stringResource(Res.string.shuffle),
+                                    ::shuffleHomeContent,
+                                )
+                                LensActionButton(
+                                    MetrolistIcons.Outlined.AudioCapture,
+                                    stringResource(Res.string.recognize_music),
+                                    onNavigateToRecognition,
+                                )
+                                LensActionButton(
+                                    MetrolistIcons.Outlined.MusicHistory,
+                                    stringResource(Res.string.menu_history),
+                                    onNavigateToHistory,
+                                )
+                                LensActionButton(
+                                    MetrolistIcons.Outlined.Refresh,
+                                    stringResource(if (showTopRefreshIndicator) Res.string.refreshing else Res.string.refresh),
+                                    // Disabling the button while it refreshes would drop the remote's focus.
+                                    onClick = { if (!showTopRefreshIndicator) refreshHome() },
+                                )
+                            }
                             ChipShelf(
-                                leadingContent = {
-                                    LensActionButton(
-                                        MetrolistIcons.Rounded.Shuffle,
-                                        stringResource(Res.string.shuffle),
-                                        ::shuffleHomeContent,
-                                    )
-                                    LensActionButton(
-                                        MetrolistIcons.Outlined.AudioCapture,
-                                        stringResource(Res.string.recognize_music),
-                                        onNavigateToRecognition,
-                                    )
-                                    LensActionButton(
-                                        MetrolistIcons.Outlined.MusicHistory,
-                                        stringResource(Res.string.menu_history),
-                                        onNavigateToHistory,
-                                    )
-                                    LensActionButton(
-                                        MetrolistIcons.Outlined.Refresh,
-                                        stringResource(if (showTopRefreshIndicator) Res.string.refreshing else Res.string.refresh),
-                                        // Disabling the button while it refreshes would drop the remote's focus.
-                                        onClick = { if (!showTopRefreshIndicator) refreshHome() },
-                                    )
-                                },
                                 options =
                                     if (!Settings.shared.hideHomeGenreChips || selectedChip != null) uiState.chips else emptyList(),
                                 selectedOption = selectedChip,

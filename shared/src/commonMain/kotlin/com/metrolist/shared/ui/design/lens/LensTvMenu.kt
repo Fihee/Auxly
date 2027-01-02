@@ -95,6 +95,7 @@ fun LensTvMenuButton(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    role: Role = Role.Tab,
 ) {
     val scheme = MaterialTheme.colorScheme
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
@@ -126,10 +127,10 @@ fun LensTvMenuButton(
                         scaleX = scale
                         scaleY = scale
                     }.background(fill, CircleShape)
-                    .clickable(interactionSource = null, indication = null, role = Role.Tab, onClick = onClick)
+                    .clickable(interactionSource = null, indication = null, role = role, onClick = onClick)
                     .semantics {
                         contentDescription = label
-                        this.selected = selected
+                        if (role == Role.Tab) this.selected = selected
                     },
             contentAlignment = Alignment.Center,
         ) {

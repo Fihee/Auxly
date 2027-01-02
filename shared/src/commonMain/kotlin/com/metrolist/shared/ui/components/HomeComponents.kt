@@ -5,6 +5,7 @@ package com.metrolist.shared.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -112,7 +113,7 @@ fun SectionTitle(
     Row(
         modifier =
             modifier
-                .fillMaxWidth()
+                .then(if (lensTv && onClick != null) Modifier.width(IntrinsicSize.Max) else Modifier.fillMaxWidth())
                 .heightIn(min = rowHeight)
                 .then(
                     if (onClick != null) {

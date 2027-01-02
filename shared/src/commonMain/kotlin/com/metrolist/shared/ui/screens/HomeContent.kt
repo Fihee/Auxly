@@ -125,6 +125,7 @@ import com.metrolist.shared.ui.design.lens.LensTvCoverRow
 import com.metrolist.shared.ui.design.lens.LensTvHeroSize
 import com.metrolist.shared.ui.design.lens.LensTvRowScrolling
 import com.metrolist.shared.ui.design.lens.LensTvTileSize
+import com.metrolist.shared.ui.design.lens.LocalLensTvAmbience
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -275,6 +276,17 @@ fun HomeContent(
                         built
                     }
                 }
+
+        val ambience = LocalLensTvAmbience.current
+        val openingArtwork =
+            effectiveShelves
+                .firstOrNull { it.isLensTvCoverRow() }
+                ?.items
+                ?.firstOrNull()
+                ?.thumbnail
+        LaunchedEffect(ambience, openingArtwork) {
+            if (ambience != null && ambience.focusedArtwork == null) ambience.focusedArtwork = openingArtwork
+        }
 
         LensTvRowScrolling(enabled = lensTv) {
             DragScrollableColumn(
@@ -683,6 +695,7 @@ internal fun DefaultHomeShelf(
                 isItemEnabled = isItemEnabled,
                 onItemClick = onItemClick,
                 onItemLongClick = onItemLongClick,
+                onSeeAll = shelf.openAll(onItemClick, onLibraryClick, onLocalShelfClick),
             )
             return@Column
         }
@@ -768,6 +781,38 @@ internal fun DefaultHomeShelf(
     }
 }
 
+/** What opens the whole shelf, if it has a page of its own. */
+private fun HomeShelf.openAll(
+    onItemClick: (YTItem) -> Unit,
+    onLibraryClick: ((LibraryFilterType?) -> Unit)?,
+    onLocalShelfClick: ((HomeShelf) -> Unit)?,
+): (() -> Unit)? {
+    val isLibraryAlbums = headerAction == HomeShelfHeaderAction.LIBRARY && browseId?.startsWith("FEmusic_library") == true
+    return if (items.isNotEmpty() || headerAction == HomeShelfHeaderAction.BROWSE || isLibraryAlbums) {
+        when (headerNavigationAction(onLocalShelfClick != null)) {
+            HomeShelfHeaderAction.BROWSE -> {
+                browseId?.takeIf(String::isNotBlank)?.let { id ->
+                    { onItemClick(BrowseItem(id, title, params = params)) }
+                }
+            }
+
+            HomeShelfHeaderAction.LIBRARY -> {
+                onLibraryClick?.let { click -> { click(LibraryFilterType.ALBUMS.takeIf { isLibraryAlbums }) } }
+            }
+
+            HomeShelfHeaderAction.LOCAL -> {
+                onLocalShelfClick?.let { click -> { click(this) } }
+            }
+
+            else -> {
+                null
+            }
+        }
+    } else {
+        null
+    }
+}
+
 @Composable
 private fun HomeShelfHeader(
     shelf: HomeShelf,
@@ -794,7 +839,6 @@ private fun HomeShelfHeader(
                 }
             }
         }
-    val isLibraryAlbums = shelf.headerAction == HomeShelfHeaderAction.LIBRARY && shelf.browseId?.startsWith("FEmusic_library") == true
     SectionTitle(
         title = shelf.headerTitle ?: shelf.title,
         label = shelf.label,
@@ -803,28 +847,11 @@ private fun HomeShelfHeader(
         artworkSeed = shelf.headerArtistId.orEmpty(),
         modifier = Modifier.padding(horizontal = if (isWide) 24.dp else 16.dp),
         onClick =
-            if (shelf.items.isNotEmpty() || shelf.headerAction == HomeShelfHeaderAction.BROWSE || isLibraryAlbums) {
-                when (shelf.headerNavigationAction(onLocalShelfClick != null)) {
-                    HomeShelfHeaderAction.BROWSE -> {
-                        shelf.browseId?.takeIf(String::isNotBlank)?.let { id ->
-                            { onItemClick(BrowseItem(id, shelf.title, params = shelf.params)) }
-                        }
-                    }
-
-                    HomeShelfHeaderAction.LIBRARY -> {
-                        onLibraryClick?.let { click -> { click(LibraryFilterType.ALBUMS.takeIf { isLibraryAlbums }) } }
-                    }
-
-                    HomeShelfHeaderAction.LOCAL -> {
-                        onLocalShelfClick?.let { click -> { click(shelf) } }
-                    }
-
-                    else -> {
-                        null
-                    }
-                }
-            } else {
+            if (usesLensTvLook() && shelf.isLensTvCoverRow()) {
+                // The row ends with a button for it, so the remote does not stop at every heading.
                 null
+            } else {
+                shelf.openAll(onItemClick, onLibraryClick, onLocalShelfClick)
             },
         playAllLabel = stringResource(Res.string.artist_play_all),
         onPlayAllClick =

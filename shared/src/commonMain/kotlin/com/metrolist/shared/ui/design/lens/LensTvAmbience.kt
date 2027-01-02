@@ -90,8 +90,8 @@ fun LensTvAmbientBackground(
             val shade =
                 Brush.horizontalGradient(
                     0f to surface.copy(alpha = if (dark) 0.78f else 0.86f),
-                    0.35f to surface.copy(alpha = if (dark) 0.56f else 0.74f),
-                    1f to surface.copy(alpha = if (dark) 0.5f else 0.7f),
+                    0.35f to surface.copy(alpha = if (dark) 0.62f else 0.76f),
+                    1f to surface.copy(alpha = if (dark) 0.6f else 0.74f),
                 )
             val floor = Brush.verticalGradient(0.45f to surface.copy(alpha = 0f), 1f to surface.copy(alpha = 0.6f))
             onDrawBehind {
