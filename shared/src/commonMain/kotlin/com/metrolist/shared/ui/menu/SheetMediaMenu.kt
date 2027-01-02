@@ -75,7 +75,7 @@ fun MediaMenuSheet(
     onDismiss: () -> Unit,
     sheetState: ModalSheetState = rememberModalSheetState(),
 ) {
-    MenuBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    MenuBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, artworkUrl = model.thumbnail) {
         MediaMenuSheetContent(model)
     }
 }

@@ -45,6 +45,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.ModalSheetState
+import com.metrolist.shared.ui.components.SheetDragHandle
 import com.metrolist.shared.ui.components.SheetHeader
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.theme.ComponentShapes
@@ -82,7 +83,7 @@ fun AdaptiveModalBottomSheet(
     modifier: Modifier = Modifier,
     sheetState: ModalSheetState = rememberModalSheetState(SheetValue.Hidden),
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
-    dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
+    dragHandle: @Composable (() -> Unit)? = { SheetDragHandle() },
     gesturesEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {

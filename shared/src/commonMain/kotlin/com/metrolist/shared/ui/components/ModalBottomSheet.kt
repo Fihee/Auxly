@@ -289,7 +289,7 @@ private val LensSheetShape = RoundedCornerShape(38.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SheetDragHandle() {
+fun SheetDragHandle() {
     if (usesLensLook()) {
         Spacer(
             Modifier

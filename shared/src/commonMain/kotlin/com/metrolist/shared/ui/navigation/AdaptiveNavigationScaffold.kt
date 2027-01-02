@@ -87,6 +87,7 @@ import com.metrolist.shared.constants.WideNavigationRailExpandedWidth
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.drag_to_reorder_x
 import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.design.lens.LensBackdropSource
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -390,7 +391,9 @@ fun <T> AdaptiveNavigationScaffold(
                 ) {
                     Box(Modifier.fillMaxSize().then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier)) {
                         // Custom navigation layouts use the same content color as a Material surface.
-                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                            LensBackdropSource(Modifier.fillMaxSize()) { content() }
+                        }
                     }
                     if (floatingBar) {
                         // Report zero height while the bar is hidden.
