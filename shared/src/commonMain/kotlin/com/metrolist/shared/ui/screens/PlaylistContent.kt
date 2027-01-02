@@ -89,6 +89,7 @@ import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.rememberSongTempos
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.components.totalDurationText
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -398,9 +399,11 @@ fun PlaylistContent(
             selectionControls = selectionControls.takeIf { selectionActive },
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize().then(hingeSplit.modifier), contentAlignment = Alignment.TopCenter) {
-                val isWide = maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED || hingeSplit.splitsPanes
+                // Lens keeps the cover centered above the songs at every width.
+                val lens = usesLensLook()
+                val isWide = (!lens && maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED) || hingeSplit.splitsPanes
                 SideEffect { twoPane = isWide }
-                val isMedium = maxWidth.widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM
+                val isMedium = !lens && maxWidth.widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM
                 val updateSearchQuery: (String) -> Unit = { newQuery ->
                     searchListState.preparePlaylistSearch(effectiveQuery, newQuery, isWide, listState)
                     updateQuery(newQuery)

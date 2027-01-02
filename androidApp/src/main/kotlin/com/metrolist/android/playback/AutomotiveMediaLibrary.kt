@@ -37,6 +37,7 @@ import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.isNonMusicalVideo
 import com.metrolist.shared.model.isVideoType
 import com.metrolist.shared.model.matchesSongQuery
+import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.playback.MusicQueueEntry
 import com.metrolist.shared.playback.fromPlaylist
 import com.metrolist.shared.playback.queuePlaylist
@@ -2581,7 +2582,7 @@ internal class AutomotiveMediaLibrary(
                     .setSubtitle(song.artists.displayNames())
                     .setArtist(song.artists.displayNames())
                     .setAlbumTitle(song.album?.name)
-                    .setArtworkUri(mediaArtworkUri(context, song.thumbnail))
+                    .setArtworkUri(mediaArtworkUri(context, song.previewThumbnailUrl))
                     .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
                     .setSupportedCommands(listOf(MediaSessionConstants.ACTION_ADD_TO_QUEUE))
                     .setIsBrowsable(false)

@@ -16,6 +16,7 @@ internal const val MAX_ARTWORK_SIZE_PX = 2400
 private val GoogleArtworkSizeSuffix = Regex("=(?:s(\\d+)|w(\\d+)(?:-[^-?#=]+)*-h\\d+)([^?#]*)")
 private val YouTubeVideoArtworkPath =
     Regex("(/vi(?:_webp)?/[^/?#]+/)(mqdefault|hqdefault|sddefault|hq720|maxresdefault)(\\.(?:jpg|webp))(?=[?#]|$)")
+private val AppleArtworkSizeSuffix = Regex("/(\\d+)x\\1bb\\.jpg$")
 private val ArtworkRefreshFragment = Regex("#metrolist-refresh=\\d+")
 
 private fun artworkHost(url: String): String =
@@ -28,6 +29,12 @@ private fun artworkHost(url: String): String =
 private fun isYouTubeArtworkHost(host: String): Boolean = host.endsWith(".ytimg.com")
 
 private fun isGoogleArtworkHost(host: String): Boolean = host.endsWith(".googleusercontent.com") || host.endsWith(".ggpht.com")
+
+private fun isAppleArtworkHost(host: String): Boolean = host.endsWith(".mzstatic.com")
+
+internal fun isYouTubeVideoArtworkUrl(url: String): Boolean = isYouTubeArtworkHost(artworkHost(url))
+
+internal fun isGoogleArtworkUrl(url: String): Boolean = isGoogleArtworkHost(artworkHost(url))
 
 /**
  * Normalizes a song artwork URL to the identity used for bytes retained on the device.
@@ -198,6 +205,10 @@ private fun sizedArtworkUrlUncached(
     val host = artworkHost(url)
     val isGoogleArtwork = isGoogleArtworkHost(host)
     val isYouTubeArtwork = isYouTubeArtworkHost(host)
+    if (isAppleArtworkHost(host)) {
+        val appleSize = (requestedSizePx ?: DEFAULT_ARTWORK_SIZE_PX).coerceIn(1, MAX_ARTWORK_SIZE_PX)
+        return url.replace(AppleArtworkSizeSuffix, "/${appleSize}x${appleSize}bb.jpg")
+    }
     if (!isGoogleArtwork && !isYouTubeArtwork) return url
 
     val sourcePath = url.substringBefore('#').substringBefore('?')

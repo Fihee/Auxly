@@ -124,6 +124,7 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.rememberScrollingFabState
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.cursorContextMenu
 import com.metrolist.shared.ui.menu.groupedMenuItemShapes
@@ -156,29 +157,20 @@ fun LibraryScreen(
     var selectedFilter by
         remember {
             mutableStateOf(
-                when (Settings.shared.initialLibraryFilter()) {
-                    LibraryFilterType.DEFAULT,
-                    LibraryFilterType.ALL,
-                    -> null
-
-                    LibraryFilterType.TRACKS -> LibraryFilter.TRACKS
-
-                    LibraryFilterType.PLAYLISTS -> LibraryFilter.PLAYLISTS
-
-                    LibraryFilterType.ARTISTS -> LibraryFilter.ARTISTS
-
-                    LibraryFilterType.ALBUMS -> LibraryFilter.ALBUMS
-
-                    LibraryFilterType.PODCASTS -> LibraryFilter.PODCASTS
-
-                    LibraryFilterType.DOWNLOADED -> LibraryFilter.DOWNLOADED
-
-                    LibraryFilterType.LIKED -> LibraryFilter.LIKED
-                },
+                (LibraryState.requestedFilter ?: Settings.shared.initialLibraryFilter()).toLibraryFilter(),
             )
         }
     val gridFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
-    val isGridView = Settings.shared.libraryGridView(gridFilter, LibraryState.libraryViewType == LibraryViewType.GRID)
+    SideEffect { LibraryState.shownFilter = gridFilter }
+    LaunchedEffect(LibraryState.requestedFilter) {
+        val requested = LibraryState.requestedFilter ?: return@LaunchedEffect
+        selectedFilter = requested.toLibraryFilter()
+        Settings.shared.libraryFilter = requested
+        LibraryState.requestedFilter = null
+    }
+    // The Lens Library opens with covers, as in the design.
+    val defaultsToGrid = LibraryState.libraryViewType == LibraryViewType.GRID || (usesLensLook() && selectedFilter == null)
+    val isGridView = Settings.shared.libraryGridView(gridFilter, defaultsToGrid)
     var manualOrder by remember { mutableStateOf(Settings.shared.libraryManualOrder) }
     var searchQuery by remember { mutableStateOf("") }
     val activeLibraryGridState = rememberLibrarySearchScrollState(searchQuery, libraryGridState)
@@ -572,6 +564,18 @@ fun LibraryScreen(
         )
     }
 }
+
+private fun LibraryFilterType.toLibraryFilter(): LibraryFilter? =
+    when (this) {
+        LibraryFilterType.DEFAULT, LibraryFilterType.ALL -> null
+        LibraryFilterType.TRACKS -> LibraryFilter.TRACKS
+        LibraryFilterType.PLAYLISTS -> LibraryFilter.PLAYLISTS
+        LibraryFilterType.ARTISTS -> LibraryFilter.ARTISTS
+        LibraryFilterType.ALBUMS -> LibraryFilter.ALBUMS
+        LibraryFilterType.PODCASTS -> LibraryFilter.PODCASTS
+        LibraryFilterType.DOWNLOADED -> LibraryFilter.DOWNLOADED
+        LibraryFilterType.LIKED -> LibraryFilter.LIKED
+    }
 
 private class LibraryItemMenuMount {
     var mounted = false
