@@ -427,6 +427,9 @@ class Settings(
     var accountThumbnail by preference("")
     var spotifySession by preference("")
 
+    /** Kept apart from [spotifySession], because Jams should use a spare account. */
+    var spotifyJamSession by preference("")
+
     private var storedAppLanguage by preference(AppLanguageKey, "SYSTEM")
     var appLanguage: String
         get() = canonicalAppLanguageTag(storedAppLanguage)
@@ -1147,6 +1150,7 @@ class Settings(
 
     var jamAskBeforeJoining by preference(false)
     var jamGuestsControlQueue by preference(true)
+    var spotifyJamEnabled by preference(false)
 
     var deviceConnectEnabled by preference(false)
     var deviceConnectDeviceId by preference("")
@@ -1881,6 +1885,7 @@ class Settings(
                     SendspinCredentialsKey,
                     RemoteApiClientsKey,
                     "spotifySession",
+                    "spotifyJamSession",
                     LyricsOpenRouterOAuthSessionKey,
                     DiscordPendingAuthSessionKey,
                 )
