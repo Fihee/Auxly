@@ -1,0 +1,137 @@
+name: TV check (temporary)
+on:
+  push:
+    branches: [claude/project-thread-pu8nu8]
+permissions:
+  contents: read
+concurrency:
+  group: tv-check
+  cancel-in-progress: true
+jobs:
+  tv:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: apk
+        with:
+          path: androidApp/build/outputs/apk
+          key: tv-check-apk-${{ hashFiles('androidApp/**', 'shared/**', 'opusDecoder/**', 'gradle/**', '*.kts') }}
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: auxly-android
+          persist-configuration-cache: 'false'
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: ''
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: debug-key
+        with:
+          path: ~/.android/debug.keystore
+          key: auxly-android-debug-key-v1
+      - if: steps.debug-key.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Android Debug,O=Android,C=US"
+      # Findings are in the log. The job stays green so that a finding sends no failure email.
+      - name: Build
+        if: steps.apk.outputs.cache-hit != 'true'
+        run: |
+          set +e
+          ./gradlew :androidApp:assembleStandardDebug --no-daemon --no-configuration-cache --max-workers=4 \
+            "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8" > build.log 2>&1
+          echo "BUILD EXIT $?"
+          grep -E '^e: |FAILED|What went wrong|BUILD ' build.log | head -60
+          find androidApp/build/outputs/apk -name '*.apk' -exec ls -l {} +
+          exit 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Auxly-Google-TV
+          path: androidApp/build/outputs/apk/standard/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 14
+  try:
+    needs: tv
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [home]
+    name: Try ${{ matrix.part }}
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Auxly-Google-TV
+          path: androidApp/build/outputs/apk
+      - continue-on-error: true
+        run: |
+          (sudo apt-get update -q; sudo apt-get install -y -q ffmpeg) > apt.log 2>&1 || tail -3 apt.log
+          python3 -m venv /tmp/v; /tmp/v/bin/pip install -q uiautomator2 pillow 2>&1 | tail -2
+      - name: Virtual TV
+        timeout-minutes: 70
+        continue-on-error: true
+        run: |
+          set +e
+          APK=$(find androidApp/build/outputs/apk -name '*.apk' | grep -E 'universal|standard' | head -1)
+          [ -n "$APK" ] || exit 0
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          SM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | tail -1); BIN=$(dirname $SM)
+          yes | $SM --licenses > /dev/null
+          IMG=
+          for i in 'system-images;android-34;google-tv;x86' 'system-images;android-34;android-tv;x86'; do
+            $SM emulator platform-tools "$i" > sm.log 2>&1 && { IMG=$i; break; }; tail -3 sm.log
+          done
+          echo "IMAGE $IMG"
+          export ANDROID_AVD_HOME=$PWD/avd; mkdir -p $ANDROID_AVD_HOME
+          echo no | $BIN/avdmanager create avd -n tv -k "$IMG" -d tv_1080p --force; $BIN/avdmanager list avd; grep -E 'lcd|hw.keyboard|dPad' $ANDROID_AVD_HOME/tv.avd/config.ini
+          export PATH=$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          $SM 'system-images;android-30;android-tv;x86' > sm.log 2>&1 || tail -3 sm.log
+          echo no | $BIN/avdmanager create avd -n tv30 -k 'system-images;android-30;android-tv;x86' -d tv_1080p --force
+          # The emulator's own graphics crash on the lyrics with Android 14 and SwiftShader, so try others.
+          for try in 'tv swangle_indirect' 'tv swangle_indirect' 'tv30 swangle_indirect' 'tv swangle_indirect'; do
+            set -- $try
+            echo "TRY $try"; free -m | sed -n 2p
+            adb start-server
+            nohup emulator -avd $1 -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu $2 -memory 3072 -cores 3 > emu.log 2>&1 &
+            EMU=$!
+            for w in $(seq 60); do
+              sleep 5; kill -0 $EMU 2> /dev/null || break
+              [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+            done
+            sleep 20
+            if timeout 20 adb shell pm path android; then
+              timeout 2700 /tmp/v/bin/python -u .github/tv-check/tour.py $PART "$APK" && break
+            fi
+            tail -15 emu.log; kill -9 $EMU; sleep 5
+          done
+          timeout 20 adb emu kill
+          exit 0
+      - name: Screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          pip install -q --break-system-packages pillow || sudo apt-get install -y -q python3-pil > /dev/null
+          python3 -c '
+          import glob, io, base64, os
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*.png")):
+              try:
+                  b = io.BytesIO(); Image.open(f).convert("RGB").resize((960, 540)).save(b, "JPEG", quality=78)
+                  print("PIC", os.path.basename(f)[:-4], base64.b64encode(b.getvalue()).decode())
+              except Exception as e: print("NOPIC", f, e)
+          '
