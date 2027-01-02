@@ -165,6 +165,10 @@ def f_tvhome():
     for k in range(7): seen.append(f()); key('DPAD_RIGHT', wait=.7)
     shot('tv-header'); print('  header', seen); key('DPAD_CENTER', wait=6); shot('tv-chip'); print('  after chip', f())
     result('tv-home', not first.startswith('nothing') and 'Shuffle' in top + ' '.join(seen), first + ' top ' + top)
+def f_tvall():
+    launch(); key('DPAD_RIGHT', wait=1.5); ok = go('See all', 40, 'DPAD_RIGHT'); shot('tv-see-all')
+    if ok: key('DPAD_CENTER', wait=7)
+    shot('tv-see-all-open'); result('tv-see-all', ok, name(focused(dump()))); key('BACK', wait=3); print('  back', name(focused(dump())))
 def f_tvback():
     launch(); key('DPAD_RIGHT', wait=1.5); key('DPAD_RIGHT', wait=1.5); a = name(focused(dump())); key('DPAD_CENTER', wait=8); shot('tv-open'); print('  open', name(focused(dump()))); key('BACK', wait=3); b = name(focused(dump())); shot('tv-back'); result('tv-back', a.split('[')[0] == b.split('[')[0], a + ' then ' + b)
 def f_tvpages():
@@ -303,7 +307,7 @@ def f_playlist():
     shot('playlist-made'); result('f32-playlist', has('TV test'), 'button %s create %s' % (ok, c))
 def f_speed():
     print(sh('dumpsys meminfo %s | grep -E "TOTAL PSS|Native Heap  |Graphics:"' % P)[:400])
-PARTS = dict(home=(('home', f_tvhome), ('back', f_tvback), ('pages', f_tvpages), ), player=(('f45', f_play), ('f22', f_lyrics), ('f07', f_karaoke), ('f47', f_jam), ('queue', f_queue)),
+PARTS = dict(home=(('home', f_tvhome), ('back', f_tvback), ('all', f_tvall), ('pages', f_tvpages), ), player=(('f45', f_play), ('f22', f_lyrics), ('f07', f_karaoke), ('f47', f_jam), ('queue', f_queue)),
              menus=(('f45', f_play), ('menu', f_menu), ('f34', f_timer), ('f15', f_eq), ('f35', f_together), ('offline', f_offline)),
              pages=(('search', f_search), ('f37', f_recognize), ('f16', f_crossfade), ('f32', f_playlist), ('f38', f_backup), ('f23', f_romanize), ('f12', f_theme)))
 
