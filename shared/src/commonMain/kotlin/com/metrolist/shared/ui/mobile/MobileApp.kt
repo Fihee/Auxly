@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -269,6 +270,7 @@ import com.metrolist.shared.ui.design.lens.rememberLensArt
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.localizedYouTubeRequestError
@@ -922,32 +924,31 @@ fun MobileApp(
                 MobileRoute.Home,
                 stringResource(Res.string.home),
                 MetrolistIcons.Outlined.Home,
-                MetrolistIcons.Filled.Home,
+                if (usesLensLook) LensPlayerIcons.Home else MetrolistIcons.Filled.Home,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 newMusicRoute,
                 stringResource(Res.string.new_label),
-                MetrolistIcons.Outlined.GridView,
-                MetrolistIcons.Filled.GridView,
+                LensPlayerIcons.New,
                 visible = usesLensLook,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 jamRoute,
                 stringResource(Res.string.jam_title),
-                MetrolistIcons.Outlined.Group,
+                LensPlayerIcons.People,
                 visible = usesLensLook,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Search,
                 stringResource(Res.string.search),
                 MetrolistIcons.Outlined.Search,
-                MetrolistIcons.Filled.Search,
+                if (usesLensLook) LensPlayerIcons.Search else MetrolistIcons.Filled.Search,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Library,
                 stringResource(Res.string.library),
                 MetrolistIcons.Outlined.LibraryMusic,
-                MetrolistIcons.Filled.LibraryMusic,
+                if (usesLensLook) LensPlayerIcons.Library else MetrolistIcons.Filled.LibraryMusic,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.EasterEgg,
@@ -1337,6 +1338,35 @@ fun MobileApp(
                                             },
                                             modifier = Modifier.fillMaxSize(),
                                         ) {
+                                            val homeChips: LazyListScope.() -> Unit = {
+                                                val showsChips = !Settings.shared.hideHomeGenreChips || homeState.selectedChip != null
+                                                if (usesLensLook || (showsChips && homeState.chips.isNotEmpty())) {
+                                                    item(key = "home_chips") {
+                                                        ChipShelf(
+                                                            leadingContent =
+                                                                if (usesLensLook) {
+                                                                    { LensHomeActions(onShuffle = shuffleHome) }
+                                                                } else {
+                                                                    null
+                                                                },
+                                                            options = homeState.chips.takeIf { showsChips }.orEmpty(),
+                                                            selectedOption = homeState.selectedChip,
+                                                            onSelectionChange = homeViewModel::toggleChip,
+                                                            label = { it.title },
+                                                            modifier =
+                                                                Modifier.padding(
+                                                                    top =
+                                                                        if (usesLensLook) {
+                                                                            0.dp
+                                                                        } else {
+                                                                            MdSpacing.xs +
+                                                                                MdSpacing.xxs
+                                                                        },
+                                                                ),
+                                                        )
+                                                    }
+                                                }
+                                            }
                                             HomeContent(
                                                 uiState = homeState,
                                                 shelfCache = homeViewModel.shelfCache,
@@ -1367,6 +1397,7 @@ fun MobileApp(
                                                 listState = homeListState,
                                                 onLoadMore = homeViewModel::loadMoreSections,
                                                 modifier = Modifier.fillMaxSize(),
+                                                belowHero = homeChips.takeIf { usesLensLook },
                                                 header = { _ ->
                                                     if (isOffline && homeState.hasNoHomeContent()) {
                                                         item(key = "home_offline") {
@@ -1392,33 +1423,7 @@ fun MobileApp(
                                                             }
                                                         }
                                                     }
-                                                    val showsChips = !Settings.shared.hideHomeGenreChips || homeState.selectedChip != null
-                                                    if (usesLensLook || (showsChips && homeState.chips.isNotEmpty())) {
-                                                        item(key = "home_chips") {
-                                                            ChipShelf(
-                                                                leadingContent =
-                                                                    if (usesLensLook) {
-                                                                        { LensHomeActions(onShuffle = shuffleHome) }
-                                                                    } else {
-                                                                        null
-                                                                    },
-                                                                options = homeState.chips.takeIf { showsChips }.orEmpty(),
-                                                                selectedOption = homeState.selectedChip,
-                                                                onSelectionChange = homeViewModel::toggleChip,
-                                                                label = { it.title },
-                                                                modifier =
-                                                                    Modifier.padding(
-                                                                        top =
-                                                                            if (usesLensLook) {
-                                                                                0.dp
-                                                                            } else {
-                                                                                MdSpacing.xs +
-                                                                                    MdSpacing.xxs
-                                                                            },
-                                                                    ),
-                                                            )
-                                                        }
-                                                    }
+                                                    if (!usesLensLook) homeChips()
                                                     item(key = "wrapped_card") {
                                                         WrappedHomeCard(
                                                             onClick = { open(MobileRoute.Wrapped) },

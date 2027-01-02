@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -330,6 +331,31 @@ fun HomeScreen(
             } else {
                 Modifier
             }
+        val homeChips: LazyListScope.() -> Unit = {
+            val showsChips = !Settings.shared.hideHomeGenreChips || selectedChip != null
+            if (!usesLensTvLook && (usesLensLook || showsChips)) {
+                item {
+                    ChipShelf(
+                        leadingContent =
+                            if (usesLensLook) {
+                                {
+                                    LensHomeActions(
+                                        onShuffle = ::shuffleHomeContent,
+                                        onRecognizeMusic = onNavigateToRecognition,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        options = if (showsChips) uiState.chips else emptyList(),
+                        selectedOption = selectedChip,
+                        onSelectionChange = viewModel.shared::toggleChip,
+                        label = { it.title },
+                        modifier = Modifier.padding(top = 1.dp),
+                    )
+                }
+            }
+        }
         HomeContent(
             uiState = uiState,
             shelfCache = viewModel.shared.shelfCache,
@@ -360,6 +386,10 @@ fun HomeScreen(
                     .fillMaxSize()
                     .then(layoutTrackModifier)
                     .focusRestorer(),
+            belowHero =
+                homeChips.takeIf {
+                    usesLensLook && !uiState.showLoadingPlaceholder && !uiState.showLoadError && !(isOffline && uiState.hasNoHomeContent())
+                },
             header = { horizontalShelves ->
                 if (usesLensTvLook) {
                     item(key = "tv_header") {
@@ -444,29 +474,7 @@ fun HomeScreen(
                     }
 
                     else -> {
-                        val showsChips = !Settings.shared.hideHomeGenreChips || selectedChip != null
-                        if (!usesLensTvLook && (usesLensLook || showsChips)) {
-                            item {
-                                ChipShelf(
-                                    leadingContent =
-                                        if (usesLensLook) {
-                                            {
-                                                LensHomeActions(
-                                                    onShuffle = ::shuffleHomeContent,
-                                                    onRecognizeMusic = onNavigateToRecognition,
-                                                )
-                                            }
-                                        } else {
-                                            null
-                                        },
-                                    options = if (showsChips) uiState.chips else emptyList(),
-                                    selectedOption = selectedChip,
-                                    onSelectionChange = viewModel.shared::toggleChip,
-                                    label = { it.title },
-                                    modifier = Modifier.padding(top = 1.dp),
-                                )
-                            }
-                        }
+                        if (!usesLensLook) homeChips()
                         item(key = "wrapped_card") {
                             WrappedHomeCard(
                                 onClick = onNavigateToWrapped,

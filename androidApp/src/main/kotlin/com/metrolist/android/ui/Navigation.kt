@@ -61,6 +61,7 @@ import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveLayout
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
@@ -129,6 +130,17 @@ val Screen.iconFilled: ImageVector?
             else -> null
         }
 
+private val Screen.lensIcon: ImageVector?
+    get() =
+        when (this) {
+            Screen.Home -> LensPlayerIcons.Home
+            NewMusicScreen -> LensPlayerIcons.New
+            Screen.ListenTogether -> LensPlayerIcons.People
+            Screen.Library -> LensPlayerIcons.Library
+            Screen.Search -> LensPlayerIcons.Search
+            else -> null
+        }
+
 @Composable
 fun MetrolistNavigationScaffold(
     navigator: Navigator,
@@ -169,6 +181,7 @@ fun MetrolistNavigationScaffold(
     val selectedScreen =
         (navigationState.currentRoute.takeIf { it in screens } ?: navigationState.topLevelRoute)
             .takeIf { it in screens } ?: screens.first()
+    val usesLensLook = usesLensLook()
     val items =
         screens.mapNotNull { screen ->
             val label = screen.labelRes?.let { stringResource(it) } ?: return@mapNotNull null
@@ -177,7 +190,7 @@ fun MetrolistNavigationScaffold(
                 key = screen,
                 label = label,
                 icon = icon,
-                selectedIcon = screen.iconFilled ?: icon,
+                selectedIcon = screen.lensIcon.takeIf { usesLensLook } ?: screen.iconFilled ?: icon,
             )
         }
     val hapticManager = rememberMetrolistHaptics()

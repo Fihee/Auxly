@@ -132,12 +132,12 @@ private fun <T> LensTab(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(imageVector = item.selectedIcon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(1.dp))
         Text(
             text = item.label,
             color = color,
-            fontSize = 11.sp,
-            lineHeight = 13.sp,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

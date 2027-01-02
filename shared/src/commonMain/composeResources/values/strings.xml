@@ -479,6 +479,8 @@
     <!-- Queue Title -->
     <!-- Translators: Label for up next in the playback queue and desktop player. -->
     <string name="up_next">Up next</string>
+    <!-- Heading above the songs of the queue in the player -->
+    <string name="playing_next">Playing next</string>
     <!-- Translators: Progress or status message for loading in the playback queue. -->
     <string name="queue_loading">Loading queue…</string>
     <!-- Translators: Progress or status message for calculating in the settings. -->
@@ -552,6 +554,8 @@
     <!-- Switch in the queue: similar songs keep playing after the last one -->
     <string name="autoplay">Autoplay</string>
     <!-- Translators: Option or section label for auto load more in the settings. -->
+    <!-- Under the Autoplay heading, above the similar songs at the end of the queue -->
+    <string name="autoplay_queue_desc">Similar songs keep playing after your queue</string>
     <string name="auto_load_more">Add similar songs automatically</string>
     <!-- Translators: Supporting text beneath the auto load more option in the settings. -->
     <string name="auto_load_more_desc">Automatically add similar songs to radio and mix queues when they near the end</string>
@@ -6544,6 +6548,8 @@
     <!-- Translators: A jam is a shared listening session where one device plays and friends nearby control the queue. -->
     <string name="jam_title">Jam</string>
     <string name="jam_open">Start or join a jam</string>
+    <!-- Under "Start or join a jam" on Home. %1$s is the name of this app. -->
+    <string name="jam_open_desc">%1$s, Spotify or Apple Music</string>
     <string name="jam_together">We're together</string>
     <string name="jam_together_description">Music plays on this device. Everyone on your Wi-Fi controls the queue from their own phone.</string>
     <string name="jam_join_title">Join a jam</string>

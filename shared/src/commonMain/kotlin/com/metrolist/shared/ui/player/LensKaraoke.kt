@@ -140,7 +140,7 @@ fun LensKaraoke(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(104.dp)
+                        .height(86.dp)
                         .semantics {
                             contentDescription = label
                             stateDescription = levelText

@@ -93,6 +93,8 @@ fun VintagePlayerControls(
     repeatMode: RepeatMode = RepeatMode.OFF,
     onRepeatClick: (() -> Unit)? = null,
     playPauseFocusRequester: FocusRequester? = null,
+    playIcon: ImageVector = MetrolistIcons.Rounded.PlayArrow,
+    pauseIcon: ImageVector = MetrolistIcons.Rounded.Pause,
     previousIcon: ImageVector = MetrolistIcons.Rounded.SkipPrevious,
     nextIcon: ImageVector = MetrolistIcons.Rounded.SkipNext,
 ) {
@@ -216,7 +218,7 @@ fun VintagePlayerControls(
                     )
                 } else {
                     Icon(
-                        imageVector = if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
+                        imageVector = if (isPlaying) pauseIcon else playIcon,
                         contentDescription = if (isPlaying) text.pause else text.play,
                         modifier = Modifier.size((playIconSize + 8.dp).coerceAtMost(playButtonSize)),
                         tint = sideButtonColor,

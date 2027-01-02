@@ -202,6 +202,7 @@ import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.usesAdaptiveMonochromePlayerControls
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.ComponentShapes
@@ -2258,6 +2259,9 @@ internal fun PlayerActionRow(
     }
 }
 
+/** Makes the default lyrics 31 sp in the Lens player, and keeps the size the user chose in proportion. */
+private const val LENS_LYRICS_SCALE = 31f / 36f
+
 @Composable
 internal fun LyricsViewWithPosition(
     viewModel: PlayerViewModel,
@@ -2272,6 +2276,9 @@ internal fun LyricsViewWithPosition(
     isCasting: Boolean,
     isBuffering: Boolean = false,
     modifier: Modifier = Modifier,
+    isExpanded: Boolean = false,
+    onToggleExpanded: (() -> Unit)? = null,
+    onShowLyricsMenu: (() -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectWhilePlayerActive(LocalPlayerPositionActive.current)
     val shareLyrics = LocalPlayerPlatform.current.lyricsShareAction(viewModel)
@@ -2285,7 +2292,14 @@ internal fun LyricsViewWithPosition(
     Box(modifier, propagateMinConstraints = true) {
         LyricsView(
             noLyricsText = stringResource(Res.string.lyrics_not_found),
-            textSizeMultiplier = if (LocalCompactPlayerLyrics.current) 0.9f else 1f,
+            textSizeMultiplier =
+                if (LocalCompactPlayerLyrics.current) {
+                    0.9f
+                } else if (onShowLyricsMenu != null) {
+                    LENS_LYRICS_SCALE
+                } else {
+                    1f
+                },
             translationProgress = uiState.lyricsTranslationProgress,
             autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
             onShareSelection = shareLyrics,
@@ -2311,6 +2325,32 @@ internal fun LyricsViewWithPosition(
             isCasting = isCasting,
             isBuffering = isBuffering,
         )
+        if (onShowLyricsMenu != null || onToggleExpanded != null) {
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomStart) {
+                Row(
+                    modifier = Modifier.padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    onShowLyricsMenu?.let { showMenu ->
+                        LensLyricsButton(
+                            icon = LensPlayerIcons.Translate,
+                            label = stringResource(Res.string.more_lyrics_options),
+                            color = textColor,
+                            onClick = showMenu,
+                            modifier = Modifier.navigationPopupSource(),
+                        )
+                    }
+                    onToggleExpanded?.let { toggle ->
+                        LensLyricsButton(
+                            icon = if (isExpanded) MetrolistIcons.Default.FullscreenExit else MetrolistIcons.Default.Fullscreen,
+                            label = stringResource(if (isExpanded) Res.string.collapse else Res.string.expand),
+                            color = textColor,
+                            onClick = toggle,
+                        )
+                    }
+                }
+            }
+        }
         if (showKaraoke) {
             Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomEnd) {
                 LensKaraoke(color = textColor, modifier = Modifier.padding(bottom = 12.dp))

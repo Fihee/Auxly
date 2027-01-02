@@ -49,11 +49,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.constants.GridRowSpacing
 import com.metrolist.shared.constants.GridTileSpacing
@@ -64,10 +66,12 @@ import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.browse
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.nothing_to_show
+import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.BrowsePageData
 import com.metrolist.shared.model.EpisodeItem
 import com.metrolist.shared.model.HomeSectionLayout
+import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.canonicalHomeItemId
@@ -85,6 +89,9 @@ import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.design.lens.LensCoverRow
+import com.metrolist.shared.ui.design.lens.LensFeatureCard
+import com.metrolist.shared.ui.design.lens.LensPageInset
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTvPageInset
 import com.metrolist.shared.ui.design.lens.lensArtBackground
@@ -144,7 +151,12 @@ fun BrowseContent(
     // The pages of the side menu show the colors behind them on a television. Pages opened from them cover the page below.
     val showsAmbience = lensTv && onBackClick == null
     val barColor = if (showsAmbience || !lensTv) Color.Transparent else MaterialTheme.colorScheme.surface
-    val sideInset = if (lensTv) LensTvPageInset else 16.dp
+    val sideInset =
+        when {
+            lensTv -> LensTvPageInset
+            lens -> LensPageInset
+            else -> 16.dp
+        }
     val backButton: @Composable () -> Unit = {
         if (onBackClick != null) {
             PageBarButton(
@@ -345,8 +357,33 @@ fun BrowseContent(
                         if (headerContent != null) {
                             item(key = "section_actions", span = { GridItemSpan(maxLineSpan) }) { headerContent() }
                         }
+                        // The New tab opens with wide pictures of its first albums or playlists.
+                        val featured =
+                            page.sections.firstOrNull().takeIf { first ->
+                                lens && !lensTv && onBackClick == null && !categoriesOnly &&
+                                    first?.items.orEmpty().isNotEmpty() &&
+                                    first?.items.orEmpty().all { it is AlbumItem || it is PlaylistItem }
+                            }
+                        if (featured != null) {
+                            item(key = "featured", span = { GridItemSpan(maxLineSpan) }) {
+                                LensCoverRow(
+                                    items = featured.items,
+                                    itemKey = { index, item -> "featured_${item.id}_$index" },
+                                    horizontalPadding = sideInset,
+                                    modifier = Modifier.reachPageEdges(sideInset).padding(bottom = 12.dp),
+                                ) { item ->
+                                    LensFeatureCard(
+                                        item = item,
+                                        subtitle = homeCardSubtitle(item),
+                                        enabled = !item.isUnavailable && isItemEnabled(item),
+                                        onClick = { onItemClick(item, emptyList()) },
+                                        onLongClick = onItemLongClick?.let { callback -> { callback(item) } },
+                                    )
+                                }
+                            }
+                        }
                         page.sections.forEachIndexed { sectionIndex, section ->
-                            if (section.items.isEmpty()) return@forEachIndexed
+                            if (section.items.isEmpty() || section === featured) return@forEachIndexed
                             val songs = section.items.playableSongs()
                             if (section.items.all { it is BrowseItem }) {
                                 if (!lensTv || section.title.isNotBlank()) {
@@ -501,3 +538,14 @@ private fun LoadMore(
         }
     }
 }
+
+/** Lets a row scroll from edge to edge inside a list that keeps [inset] free at both sides. */
+private fun Modifier.reachPageEdges(inset: Dp): Modifier =
+    layout { measurable, constraints ->
+        val extra = inset.roundToPx() * 2
+        val placeable =
+            measurable.measure(
+                constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
+            )
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+    }

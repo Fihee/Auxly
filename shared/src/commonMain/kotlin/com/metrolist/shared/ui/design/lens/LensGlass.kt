@@ -101,7 +101,7 @@ internal fun Float.between(
 ): Float = if (this < 0.5f) clear + (middle - clear) * this * 2f else middle + (tinted - middle) * (this - 0.5f) * 2f
 
 /** The room beside the tab bar and the mini player, as measured in Apple Music. */
-internal val LensBarSideGap = 21.dp
+internal val LensBarSideGap = 16.dp
 
 /** Dark glass over a cover in the light theme. */
 private val DarkGlass = Color(0xFF1C1C1E)
