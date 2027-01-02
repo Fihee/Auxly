@@ -79,6 +79,13 @@ jobs:
         shell: pwsh
         run: python scripts/desktop_smoke.py "$env:PACKAGE_ZIP" --output "$env:RUNNER_TEMP/desktop-smoke"
 
+      - name: Show the start of the app's log
+        if: always() && steps.smoke.outcome != 'skipped'
+        shell: bash
+        run: |
+          find "$RUNNER_TEMP/desktop-smoke" -type f
+          head -80 "$RUNNER_TEMP/desktop-smoke/app.log"
+
       - name: Upload launch evidence
         if: always() && steps.smoke.outcome != 'skipped'
         continue-on-error: true

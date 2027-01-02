@@ -63,8 +63,10 @@ import com.metrolist.shared.ui.components.PlaylistHeaderActions
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.ScrollableListBox
 import com.metrolist.shared.ui.components.SongListItem
+import com.metrolist.shared.ui.components.collectionSectionStyle
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -405,6 +407,7 @@ fun AlbumContent(
                                                         count = displayedSongs.size,
                                                         isSelected = isTrackSelected(song),
                                                         isCurrent = playback.isCurrent,
+                                                        textInset = 52.dp,
                                                         container = { row -> trackContainer(song, row) },
                                                     ) {
                                                         SongListItem(
@@ -433,7 +436,7 @@ fun AlbumContent(
                                                 item(key = "other_versions_title") {
                                                     Text(
                                                         text = text.otherVersions,
-                                                        style = MaterialTheme.typography.titleLargeEmphasized,
+                                                        style = collectionSectionStyle(),
                                                         modifier = Modifier.padding(16.dp),
                                                     )
                                                 }
@@ -566,8 +569,9 @@ fun AlbumContent(
                                     GroupedListItem(
                                         index = index,
                                         count = displayedSongs.size,
-                                        modifier = itemModifier.padding(horizontal = CollectionHeaderHorizontalPadding),
+                                        modifier = itemModifier.padding(horizontal = songRowHorizontalPadding()),
                                         isCurrent = playback.isCurrent,
+                                        textInset = 52.dp,
                                         container = { row -> trackContainer(song, row) },
                                     ) {
                                         SongListItem(
@@ -597,7 +601,7 @@ fun AlbumContent(
                                     Box(itemModifier) {
                                         Text(
                                             text = text.otherVersions,
-                                            style = MaterialTheme.typography.titleLargeEmphasized,
+                                            style = collectionSectionStyle(),
                                             modifier = Modifier.padding(16.dp),
                                         )
                                     }

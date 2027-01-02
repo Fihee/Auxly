@@ -153,6 +153,7 @@ import com.metrolist.shared.ui.components.CollectionLoadingPlaceholder
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.CollectionSongsLoadingPlaceholder
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PlaylistCoverImage
 import com.metrolist.shared.ui.components.PlaylistCoverMethodDialog
@@ -161,6 +162,7 @@ import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.withoutAiLabeled
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.mixingMenuActions
@@ -777,25 +779,20 @@ fun PlaylistScreen(
                         }
                     },
                     navigationIcon = {
-                        IconButton(
+                        PageBarButton(
+                            icon = pageBackIcon(),
+                            contentDescription = stringResource(Res.string.back),
                             onClick = onBackClick,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(
-                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(Res.string.back),
-                            )
-                        }
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
                     },
                     actions = {
-                        IconButton(
-                            modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                        PageBarButton(
+                            icon = MetrolistIcons.Default.MoreVert,
+                            contentDescription = stringResource(Res.string.more),
                             onClick = { showMenu = true },
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(MetrolistIcons.Default.MoreVert, contentDescription = stringResource(Res.string.more))
-                        }
+                            modifier = Modifier.padding(end = 4.dp).navigationPopupSource(),
+                        )
                     },
                     colors =
                         TopAppBarDefaults.topAppBarColors(

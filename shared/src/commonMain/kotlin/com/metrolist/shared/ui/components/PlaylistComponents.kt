@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.edit_playlist
 import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.theme.resizeMotion
@@ -94,7 +96,7 @@ fun PlaylistHeader(
     ) {
         PlaylistTitleAndDescription(
             playlist,
-            MaterialTheme.typography.headlineMediumEmphasized,
+            collectionTitleStyle(),
             onEdit,
             songCountLabel,
             onAuthorClick,
@@ -152,6 +154,7 @@ private fun PlaylistTitleAndDescription(
     onAuthorClick: ((String) -> Unit)?,
     titleModifier: Modifier = Modifier,
 ) {
+    val lens = usesLensLook()
     val metadataVisible = remember(playlist?.id) { MutableTransitionState(false) }
     metadataVisible.targetState = metadataLabel.isNotBlank()
     val description = playlist?.description
@@ -159,13 +162,15 @@ private fun PlaylistTitleAndDescription(
     descriptionVisible.targetState = !description.isNullOrBlank()
     Column(
         modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+        verticalArrangement = Arrangement.spacedBy(if (lens) 4.dp else 0.dp),
+        horizontalAlignment = if (lens) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ExpandablePlaylistTitle(
                 title = playlist?.title.orEmpty(),
                 style = style,
                 playlistId = playlist?.id,
-                modifier = Modifier.weight(1f).then(titleModifier),
+                modifier = Modifier.weight(1f, fill = !lens).then(titleModifier),
             )
             if (onEdit != null) {
                 IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
@@ -191,7 +196,7 @@ private fun PlaylistTitleAndDescription(
                 }
                 Text(
                     text = author,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = collectionCreatorStyle(),
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -225,6 +230,7 @@ private fun PlaylistTitleAndDescription(
                 PointerSelectionContainer(modifier = Modifier.retainPlaybackKeyFocus()) {
                     Text(
                         description.orEmpty(),
+                        textAlign = if (lens) TextAlign.Center else TextAlign.Unspecified,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

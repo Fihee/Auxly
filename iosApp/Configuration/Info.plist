@@ -48,7 +48,7 @@
         <string>_sendspin-server._tcp.</string>
     </array>
     <key>NSCameraUsageDescription</key>
-    <string>Metrolist uses the camera to scan the code of a jam you want to join.</string>
+    <string>Auxly uses the camera to scan the code of a jam you want to join.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Auxly uses the local network to find nearby devices for casting and Device Connect.</string>
 	<key>UIFileSharingEnabled</key>

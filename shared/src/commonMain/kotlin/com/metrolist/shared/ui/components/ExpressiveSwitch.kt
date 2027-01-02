@@ -5,12 +5,14 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -22,6 +24,7 @@ fun ExpressiveSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val lens = usesLensLook()
     val haptics = rememberMetrolistHaptics()
     Switch(
         checked = checked,
@@ -35,7 +38,10 @@ fun ExpressiveSwitch(
         modifier = modifier,
         enabled = enabled,
         thumbContent = {
-            if (checked) {
+            if (lens) {
+                // An icon keeps the knob at full size; Lens leaves it plain.
+                Spacer(Modifier.size(SwitchDefaults.IconSize))
+            } else if (checked) {
                 Icon(
                     imageVector = MetrolistIcons.Filled.Check,
                     contentDescription = null,
