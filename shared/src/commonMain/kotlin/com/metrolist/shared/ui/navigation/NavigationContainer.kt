@@ -73,9 +73,9 @@ class NavigationContainerState {
     ) {
         val gesturePop = change.isPop && input.backInProgress
         input.reset()
-        val album = (if (change.isPop) change.source else change.destination) as? Screen.Album
+        val page = if (change.isPop) change.source else change.destination
         // A back gesture already moved the artwork with its page, so the rest of that pop must not morph it.
-        val key = album?.artworkSource?.takeUnless { gesturePop }?.let { albumArtworkKey(album.id, it) }
+        val key = page.pageArtworkSource?.takeUnless { gesturePop }?.let { albumArtworkKey(page.pageArtworkId.orEmpty(), it) }
         activeAlbumArtworkKey = key
         activeAlbumArtworkVisible =
             when {
@@ -100,7 +100,14 @@ class NavigationContainerState {
     fun pagePattern(
         source: Screen?,
         destination: Screen?,
-    ): NavigationPattern = if (destination is Screen.Album) NavigationPattern.Default else navigationPattern(source, destination)
+    ): NavigationPattern =
+        if (destination is Screen.Album ||
+            destination is Screen.Playlist
+        ) {
+            NavigationPattern.Default
+        } else {
+            navigationPattern(source, destination)
+        }
 
     internal val elementPattern: NavigationPattern
         get() {
@@ -127,7 +134,7 @@ fun NavigationDestination(
     CompositionLocalProvider(
         LocalNavVisibilityScope provides visibility,
         LocalNavigationRoute provides route,
-        LocalAlbumArtworkSource provides (route as? Screen.Album)?.artworkSource,
+        LocalAlbumArtworkSource provides route.pageArtworkSource,
     ) {
         // Pages are transparent at rest; an opaque page while it animates keeps the other page from showing through
         // everything but this page's images during the crossfade. NavDisplay defers its transition during a
