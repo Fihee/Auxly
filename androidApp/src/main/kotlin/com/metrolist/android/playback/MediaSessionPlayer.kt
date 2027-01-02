@@ -49,6 +49,7 @@ import com.metrolist.shared.playback.randomShuffleStartIndex
 import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
+import com.metrolist.shared.state.ChosenCovers
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.utils.canonicalArtworkUrl
@@ -89,7 +90,7 @@ private fun SongItem.toMediaItem(
                 .setTitle(title)
                 .setArtist(artists.displayNames())
                 .setAlbumTitle(album?.name)
-                .setArtworkUri(artworkUri(thumbnail))
+                .setArtworkUri(artworkUri(thumbnail?.let(ChosenCovers::urlFor)))
                 .build(),
         ).build()
 
@@ -116,6 +117,7 @@ internal class MediaSessionItemCache(
     private var revision = -1L
     private var aliases: String? = null
     private var artworkRevision = 0L
+    private var coverRevision = -1L
     private var item: MediaItem? = null
 
     fun get(
@@ -125,14 +127,16 @@ internal class MediaSessionItemCache(
     ): MediaItem? {
         val revision = SongMetadataState.revision.value
         val aliases = Settings.shared.artistNameAliasesJson
+        val coverRevision = ChosenCovers.revision.value
         if (this.song !== song || this.entryKey != entryKey || this.revision != revision ||
-            this.aliases != aliases || this.artworkRevision != artworkRevision
+            this.aliases != aliases || this.artworkRevision != artworkRevision || this.coverRevision != coverRevision
         ) {
             this.song = song
             this.entryKey = entryKey
             this.revision = revision
             this.aliases = aliases
             this.artworkRevision = artworkRevision
+            this.coverRevision = coverRevision
             item = song?.let(SongMetadataState::apply)?.toMediaItem(entryKey, artworkUri)
         }
         return item
@@ -228,10 +232,12 @@ internal class MediaSessionTimelineCache(
         val isSeekable: Boolean,
         val artistAliases: String,
         val networkConnected: Boolean,
+        val coverRevision: Long,
     )
 
     private class CachedItem(
         val song: SongItem,
+        val cover: String?,
         val mediaItem: Lazy<MediaItem>,
     )
 
@@ -263,7 +269,15 @@ internal class MediaSessionTimelineCache(
             this.fallbackSong = currentSong
         }
         val nextKey =
-            Key(resolvedEntries, currentIndex, currentDurationMs, isSeekable, artistAliases, PlaybackNetworkStateStore.current.connected)
+            Key(
+                resolvedEntries,
+                currentIndex,
+                currentDurationMs,
+                isSeekable,
+                artistAliases,
+                PlaybackNetworkStateStore.current.connected,
+                ChosenCovers.revision.value,
+            )
         if (nextKey != key) {
             val reusable =
                 itemsByEntry.takeIf {
@@ -279,8 +293,9 @@ internal class MediaSessionTimelineCache(
     private fun mediaItems(previous: Map<Long, CachedItem>): List<Lazy<MediaItem>> {
         val items =
             resolvedEntries.map { entry ->
-                previous[entry.key]?.takeIf { it.song == entry.song }
-                    ?: CachedItem(entry.song, lazy { entry.song.toMediaItem(entry.key, artworkUri) })
+                val cover = entry.song.thumbnail?.let(ChosenCovers::urlFor)
+                previous[entry.key]?.takeIf { it.song == entry.song && it.cover == cover }
+                    ?: CachedItem(entry.song, cover, lazy { entry.song.toMediaItem(entry.key, artworkUri) })
             }
         itemsByEntry = resolvedEntries.map { it.key }.zip(items).toMap()
         return items.map { it.mediaItem }
@@ -580,6 +595,7 @@ class MediaSessionPlayer(
         scope.launch {
             merge(
                 SongMetadataState.revision.map { null },
+                ChosenCovers.revision.map { null },
                 PlaybackNetworkStateStore.state
                     .map { it.connected }
                     .distinctUntilChanged(),

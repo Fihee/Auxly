@@ -7,6 +7,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
@@ -35,3 +36,7 @@ fun lensGlassBorder(): BorderStroke {
         }
     return BorderStroke(0.5.dp, Brush.verticalGradient(colors))
 }
+
+/** The shadow under the floating bars. Dark pages get none: it would not show there, yet every scrolled frame would blur it again. */
+@Composable
+fun lensGlassElevation(): Dp = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.dp else 8.dp

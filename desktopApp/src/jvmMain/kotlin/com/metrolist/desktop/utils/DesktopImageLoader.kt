@@ -17,6 +17,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.storage.ResizableImageDiskCache
 import com.metrolist.shared.ui.utils.FilteredSkiaImageDecoder
 import com.metrolist.shared.utils.ArtworkSizingInterceptor
+import com.metrolist.shared.utils.ChosenCoverInterceptor
 import com.metrolist.shared.utils.PortableMode
 import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.utils.evictArtworkCache
@@ -56,6 +57,7 @@ object DesktopImageLoader {
                             if (data.startsWith("file:/") && !data.startsWith("file://")) "file://" + data.removePrefix("file:") else null
                         },
                     )
+                    add(ChosenCoverInterceptor())
                     add(ArtworkSizingInterceptor { loader })
                     add(FilteredSkiaImageDecoder.Factory())
                     add(

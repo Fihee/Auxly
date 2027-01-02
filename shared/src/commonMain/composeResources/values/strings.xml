@@ -543,6 +543,8 @@
     <string name="persistent_queue">Restore queue on startup</string>
     <!-- Translators: Supporting text beneath the persistent queue option in the settings. -->
     <string name="persistent_queue_desc">Restore your last queue when the app starts</string>
+    <!-- Switch in the queue: similar songs keep playing after the last one -->
+    <string name="autoplay">Autoplay</string>
     <!-- Translators: Option or section label for auto load more in the settings. -->
     <string name="auto_load_more">Add similar songs automatically</string>
     <!-- Translators: Supporting text beneath the auto load more option in the settings. -->
@@ -681,7 +683,7 @@
     <string name="disable_animated_artwork_on_mobile_data">Disable animated artwork on mobile data</string>
     <string name="disable_animated_artwork_on_mobile_data_desc">Show static artwork on mobile data, even when animations are cached</string>
     <!-- Translators: Supporting text beneath the enable animated covers option in the settings. -->
-    <string name="enable_animated_covers_desc">Show animated covers from Spotify and Apple Music when available. Uses more storage and mobile data.</string>
+    <string name="enable_animated_covers_desc">Show animated covers from Spotify and Apple Music when available. They stop in battery saver. Uses more storage and mobile data.</string>
     <!-- Translators: Label for the iTunes (Apple Music) artist artwork source; keep the brand name untranslated. -->
     <string name="settings_artist_source_itunes" translatable="false">Apple Music</string>
 
@@ -1214,6 +1216,9 @@
     <string name="progress_bar">Progress bar</string>
     <!-- Translators: Option or section label for artwork sources in the settings. -->
     <string name="artwork_sources">Artwork sources</string>
+    <string name="cover_art">Cover art</string>
+    <string name="cover_art_source">Cover art source</string>
+    <string name="cover_art_source_desc">Automatic keeps YouTube Music covers and replaces video pictures with the Apple Music cover. Songs without a match keep their YouTube cover.</string>
     <!-- Translators: Option or section label for immersive player in the settings. -->
     <string name="immersive_player">Immersive player</string>
     <!-- Translators: Supporting text beneath the immersive player option in the settings. -->
@@ -6220,7 +6225,7 @@
     <string name="settings_supported_links_overview">Choose which YouTube links open in Auxly</string>
     <string name="settings_equalizer_overview">Sound presets, frequency bands and profiles</string>
     <string name="settings_fonts_overview">Font selection and font imports</string>
-    <string name="settings_artwork_overview">Animated covers, artwork sources and video quality</string>
+    <string name="settings_artwork_overview">Cover art source, animated covers and video quality</string>
     <string name="settings_mini_player_overview">Layout, artwork and playback buttons</string>
     <string name="settings_lyrics_sources_overview">Enable lyric providers and set their priority</string>
     <string name="settings_lyrics_translation_overview">Translation languages, providers and models</string>

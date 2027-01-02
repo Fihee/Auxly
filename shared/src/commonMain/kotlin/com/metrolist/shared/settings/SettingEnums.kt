@@ -154,6 +154,12 @@ enum class FontOption {
     CUSTOM,
 }
 
+enum class CoverArtSource {
+    AUTOMATIC,
+    APPLE_MUSIC,
+    YOUTUBE_MUSIC,
+}
+
 enum class AnimatedCoverResolution {
     LOW_360,
     MEDIUM_720,

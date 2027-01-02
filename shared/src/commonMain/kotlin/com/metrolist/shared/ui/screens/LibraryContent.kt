@@ -156,6 +156,7 @@ import com.metrolist.shared.ui.design.lens.LensActionButton
 import com.metrolist.shared.ui.design.lens.LensLibraryBack
 import com.metrolist.shared.ui.design.lens.LensLibraryRow
 import com.metrolist.shared.ui.design.lens.LensSortRow
+import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -505,9 +506,8 @@ fun LibraryContent(
     }
     val lens = usesLensLook()
     BoxWithConstraints(modifier.fillMaxSize()) {
-        // Wide windows keep the row of filters, where a list across the page would be mostly empty.
-        val showsLensList = lens && maxWidth < LensListMaxWidth
-        val showsLensRoot = showsLensList && effectiveFilter == null && !isSearchOpen && searchQuery.isBlank()
+        val lensColumns = if (maxWidth < LensListMaxWidth) 1 else 2
+        val showsLensRoot = lens && effectiveFilter == null && !isSearchOpen && searchQuery.isBlank()
         val prepared = preparedItems
         if (prepared == null) {
             ContainedLoadingIndicator(Modifier.align(Alignment.Center))
@@ -548,10 +548,10 @@ fun LibraryContent(
                     pinchColumns.takeIf { it > 0 }?.let { GridCells.Fixed(it) }
                         ?: if (lens && Settings.shared.gridItemSize == GridItemSize.BIG) SectionGridCells else currentGridCells()
                 } else {
-                    LibraryGridCells(gridColumns)
+                    LibraryGridCells(gridColumns, tileWidth = if (lens) 520.dp / gridColumns else 360.dp / gridColumns)
                 },
-                horizontalGap = if (sizedGrid) (if (lens) 12.dp else GridTileSpacing) else gridGap,
-                verticalGap = if (sizedGrid) (if (lens) 16.dp else GridRowSpacing) else gridGap,
+                horizontalGap = if (sizedGrid || (lens && isGridView)) (if (lens) 12.dp else GridTileSpacing) else gridGap,
+                verticalGap = if (sizedGrid || (lens && isGridView)) (if (lens) 16.dp else GridRowSpacing) else gridGap,
             )
         val retainedScrollState = scrollState
         val motionScheme = MaterialTheme.motionScheme
@@ -622,11 +622,12 @@ fun LibraryContent(
                         verticalArrangement = Arrangement.spacedBy(layout.verticalGap),
                     ) {
                         item(key = "library_header", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
-                            if (showsLensList) {
+                            if (lens) {
                                 LensLibraryHeader(
                                     text = text,
                                     selectedFilter = effectiveFilter,
-                                    showsRows = showsLensRoot,
+                                    showsTitle = useDesktopUi,
+                                    rowColumns = if (showsLensRoot) lensColumns else 0,
                                     isGridView = isGridView,
                                     sortType = effectiveSortType,
                                     isSearchOpen = isSearchOpen,
@@ -999,6 +1000,7 @@ private fun LibraryHeader(
     }
 }
 
+/** From this width the list of a Lens Library takes two columns, so that its lines stay short. */
 private val LensListMaxWidth = 600.dp
 
 private val LensLibraryRows =
@@ -1021,7 +1023,8 @@ private fun LibraryContentText.lensLabel(filter: LibraryFilter): String =
 private fun LensLibraryHeader(
     text: LibraryContentText,
     selectedFilter: LibraryFilter?,
-    showsRows: Boolean,
+    showsTitle: Boolean,
+    rowColumns: Int,
     isGridView: Boolean,
     sortType: LibrarySortType,
     isSearchOpen: Boolean,
@@ -1032,19 +1035,31 @@ private fun LensLibraryHeader(
     val sortingFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
     val sorting = Settings.shared.librarySorting(sortingFilter)
     Column(Modifier.fillMaxWidth()) {
-        if (showsRows) {
+        // Phones and tablets show this title in the bar above.
+        if (showsTitle && selectedFilter == null) {
+            LensTitle(stringResource(Res.string.filter_library), Modifier.padding(top = 20.dp, bottom = 8.dp))
+        }
+        if (rowColumns > 0) {
             val rows = LensLibraryRows.filterNot { (filter, _) -> filter == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts }
-            rows.forEachIndexed { index, (filter, icon) ->
-                LensLibraryRow(
-                    icon = icon,
-                    label = text.lensLabel(filter),
-                    showDivider = index < rows.lastIndex,
-                    onClick = { onFilterChange(filter) },
-                )
+            val lines = rows.chunked(rowColumns)
+            lines.forEachIndexed { index, line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    line.forEach { (filter, icon) ->
+                        LensLibraryRow(
+                            icon = icon,
+                            label = text.lensLabel(filter),
+                            modifier = Modifier.weight(1f),
+                            showDivider = index < lines.lastIndex || rowColumns > 1,
+                            onClick = { onFilterChange(filter) },
+                        )
+                    }
+                    repeat(rowColumns - line.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
             Spacer(Modifier.height(20.dp))
         }
         if (selectedFilter != null) {
+            if (showsTitle) Spacer(Modifier.height(20.dp))
             LensLibraryBack(text.lensLabel(selectedFilter)) { onFilterChange(null) }
             if (selectedFilter == LibraryFilter.ALBUMS || selectedFilter == LibraryFilter.ARTISTS) {
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1573,6 +1588,7 @@ internal fun dispatchLibraryItemClick(
 /** Fixed columns fill a compact-width grid; wider grids keep the same cell size and add columns instead. */
 private data class LibraryGridCells(
     private val columns: Int,
+    private val tileWidth: Dp,
 ) : GridCells {
     override fun Density.calculateCrossAxisCellSizes(
         availableSize: Int,
@@ -1582,7 +1598,7 @@ private data class LibraryGridCells(
             if (availableSize.toDp().widthBreakpoint == AdaptiveWidthBreakpoint.COMPACT) {
                 GridCells.Fixed(columns)
             } else {
-                GridCells.Adaptive((360f / columns).dp)
+                GridCells.Adaptive(tileWidth)
             }
         return with(cells) { calculateCrossAxisCellSizes(availableSize, spacing) }
     }

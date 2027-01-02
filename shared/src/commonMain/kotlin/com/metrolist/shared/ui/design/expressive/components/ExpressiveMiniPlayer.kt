@@ -87,6 +87,7 @@ import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.design.lens.lensGlassBorder
 import com.metrolist.shared.ui.design.lens.lensGlassColor
+import com.metrolist.shared.ui.design.lens.lensGlassElevation
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
@@ -229,7 +230,7 @@ fun ExpressiveMiniPlayer(
         cornerRadius = playerHeight / 2,
         expressive = !lens,
         color = containerColor,
-        elevation = if (lens) 8.dp else 3.dp,
+        elevation = if (lens) lensGlassElevation() else 3.dp,
         border = if (lens) lensGlassBorder() else null,
     ) {
         Box(Modifier.fillMaxWidth().height(playerHeight)) {
