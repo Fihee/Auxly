@@ -534,6 +534,7 @@ fun LibraryScreen(
             } else {
                 LibraryContent(
                     presentation = viewModel.shared.presentation,
+                    pinDao = database.speedDialDao(),
                     text = libraryContentText(),
                     items = uiState.items,
                     albumItems = uiState.albums,

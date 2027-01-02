@@ -22,6 +22,8 @@ object LensIcons {
     val Heart by lazy { lensIcon("Heart", HEART) }
     val HeartFilled by lazy { lensIcon("HeartFilled", HEART, filled = true) }
     val Download by lazy { lensIcon("Download", "M12 4v11M7 11l5 5 5-5M5 20h14") }
+    val Check by lazy { lensIcon("Check", "M5 12.5l4.5 4.5L19 7") }
+    val Reorder by lazy { lensIcon("Reorder", "M3 7h18M3 12h18M3 17h18") }
     val Play by lazy { lensIcon("Play", "M7 4.5v15l12-7.5z", filled = true) }
     val Shuffle by lazy { lensIcon("Shuffle", "M3 7h4l9 10h5M3 17h4l2.5-2.8M13 9.5L16 7h5M18 4l3 3-3 3M18 14l3 3-3 3") }
 }

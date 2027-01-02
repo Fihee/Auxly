@@ -261,6 +261,7 @@ import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
 import com.metrolist.shared.ui.design.lens.LensHomeActions
+import com.metrolist.shared.ui.design.lens.LensLibraryActions
 import com.metrolist.shared.ui.design.lens.LensLibraryTitle
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LocalLensArt
@@ -1051,59 +1052,62 @@ fun MobileApp(
                         )
                     }
                 }
-                Box {
-                    IconButton(
-                        modifier =
-                            Modifier.navigationPopupSource().then(
-                                if (usesLensLook) Modifier.padding(end = 14.dp).size(44.dp) else Modifier,
-                            ),
-                        onClick = { showAccountMenu = true },
-                        colors = if (usesLensLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        if (authManager.isLoggedIn && authManager.accountThumbnail.isNotBlank()) {
-                            AsyncImage(
-                                url = authManager.accountThumbnail,
-                                modifier = Modifier.size(32.dp).clip(CircleShape),
-                                contentDescription = stringResource(Res.string.account),
-                            )
-                        } else {
-                            Icon(
-                                if (usesLensLook) LensIcons.Person else MetrolistIcons.Outlined.AccountCircle,
-                                contentDescription = stringResource(Res.string.account),
-                                modifier = Modifier.size(24.dp),
+                val account: @Composable () -> Unit = {
+                    Box {
+                        IconButton(
+                            modifier =
+                                Modifier.navigationPopupSource().then(
+                                    if (usesLensLook) Modifier.padding(end = 14.dp).size(44.dp) else Modifier,
+                                ),
+                            onClick = { showAccountMenu = true },
+                            colors = if (usesLensLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            if (authManager.isLoggedIn && authManager.accountThumbnail.isNotBlank()) {
+                                AsyncImage(
+                                    url = authManager.accountThumbnail,
+                                    modifier = Modifier.size(32.dp).clip(CircleShape),
+                                    contentDescription = stringResource(Res.string.account),
+                                )
+                            } else {
+                                Icon(
+                                    if (usesLensLook) LensIcons.Person else MetrolistIcons.Outlined.AccountCircle,
+                                    contentDescription = stringResource(Res.string.account),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        if (showAccountMenu) {
+                            AccountPopupDialog(
+                                isSignedIn = authManager.isLoggedIn,
+                                accountName = authManager.accountName,
+                                accountSubtitle =
+                                    authManager.accountChannelHandle.ifBlank { authManager.accountEmail },
+                                accountImageUrl = authManager.accountThumbnail,
+                                onDismiss = { showAccountMenu = false },
+                                onSignIn = { open(MobileRoute.Login(isSwitchingChannel = false)) },
+                                onTokenLogin = { open(MobileRoute.TokenLogin) },
+                                onSwitchChannel = { open(MobileRoute.Login(isSwitchingChannel = true)) },
+                                onNavigateToHistory = { open(MobileRoute.History) },
+                                onNavigateToStatistics = { open(MobileRoute.Statistics) },
+                                onNavigateToIntegrations = { open(MobileRoute.Integrations) },
+                                onNavigateToSettings = { open(MobileRoute.Settings()) },
+                                onLogout = { complete ->
+                                    scope.launch {
+                                        account.logout()
+                                        appRevision++
+                                        homeViewModel.refresh {}
+                                        libraryViewModel.refresh()
+                                        complete()
+                                    }
+                                },
+                                showStatistics = true,
+                                showIntegrations = true,
                             )
                         }
                     }
-                    if (showAccountMenu) {
-                        AccountPopupDialog(
-                            isSignedIn = authManager.isLoggedIn,
-                            accountName = authManager.accountName,
-                            accountSubtitle =
-                                authManager.accountChannelHandle.ifBlank { authManager.accountEmail },
-                            accountImageUrl = authManager.accountThumbnail,
-                            onDismiss = { showAccountMenu = false },
-                            onSignIn = { open(MobileRoute.Login(isSwitchingChannel = false)) },
-                            onTokenLogin = { open(MobileRoute.TokenLogin) },
-                            onSwitchChannel = { open(MobileRoute.Login(isSwitchingChannel = true)) },
-                            onNavigateToHistory = { open(MobileRoute.History) },
-                            onNavigateToStatistics = { open(MobileRoute.Statistics) },
-                            onNavigateToIntegrations = { open(MobileRoute.Integrations) },
-                            onNavigateToSettings = { open(MobileRoute.Settings()) },
-                            onLogout = { complete ->
-                                scope.launch {
-                                    account.logout()
-                                    appRevision++
-                                    homeViewModel.refresh {}
-                                    libraryViewModel.refresh()
-                                    complete()
-                                }
-                            },
-                            showStatistics = true,
-                            showIntegrations = true,
-                        )
-                    }
                 }
+                if (usesLensLook && selectedTab == MobileRoute.Library) LensLibraryActions(account) else account()
             }
             AdaptiveNavigationScaffold(
                 modifier =
