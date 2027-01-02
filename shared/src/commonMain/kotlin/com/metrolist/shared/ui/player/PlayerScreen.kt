@@ -3073,6 +3073,8 @@ fun PlayerScreen(
                                                                             boundsTransform = albumArtBoundsTransform,
                                                                             clipInOverlayDuringTransition = OverlayClip(albumArtShape),
                                                                         ).aspectRatio(1f)
+                                                                        .fullPlayerCover(PlayerArtworkCornerRadius)
+                                                                        .hiddenDuringCoverFlight()
                                                                         .clip(albumArtShape),
                                                             ) {
                                                                 CrossfadeArtwork(
