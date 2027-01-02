@@ -2,7 +2,6 @@
 
 package com.metrolist.shared.ui.screens
 
-import com.metrolist.shared.ui.components.RetryButton
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,6 +74,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GenreCard
 import com.metrolist.shared.ui.components.PageBarButton
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.SectionTitle
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem

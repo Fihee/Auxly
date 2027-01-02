@@ -7,8 +7,6 @@
 
 package com.metrolist.shared.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import com.metrolist.shared.ui.design.lens.LensCoverCard
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
@@ -16,6 +14,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -153,6 +152,7 @@ import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.components.visibleRecommendations
 import com.metrolist.shared.ui.design.lens.LensBrowse
 import com.metrolist.shared.ui.design.lens.LensBrowseRow
+import com.metrolist.shared.ui.design.lens.LensCoverCard
 import com.metrolist.shared.ui.design.lens.LensDivider
 import com.metrolist.shared.ui.design.lens.LensEmptyMessage
 import com.metrolist.shared.ui.design.lens.LensSectionHeading

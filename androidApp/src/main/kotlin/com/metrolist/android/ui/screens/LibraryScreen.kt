@@ -278,6 +278,15 @@ fun LibraryScreen(
             mutableStateOf(selectedFilter.takeUnless { it == LibraryFilter.PODCASTS })
         }
 
+    // The title above the Library leads back to all of it.
+    val savedFilter = Settings.shared.libraryFilter
+    LaunchedEffect(savedFilter) {
+        if (savedFilter == LibraryFilterType.ALL) {
+            selectedFilter = null
+            lastRegularLibraryFilter = null
+        }
+    }
+
     BackHandler(enabled = rootActive && selectedFilter != null) {
         selectedFilter = null
         lastRegularLibraryFilter = null
@@ -506,7 +515,8 @@ fun LibraryScreen(
                     listState = podcastListState,
                     header = {
                         ChipShelf(
-                            options = listOf(LibraryFilter.PODCASTS),
+                            // The title above already says Podcasts in the Lens look.
+                            options = if (usesLensLook()) emptyList() else listOf(LibraryFilter.PODCASTS),
                             selectedOption = selectedFilter,
                             onSelectionChange = onFilterChange,
                             label = { text.filterLabels.getValue(it) },

@@ -1,7 +1,5 @@
 package com.metrolist.shared.ui.components
 
-import com.metrolist.shared.ui.design.lens.LensSegments
-import com.metrolist.shared.ui.design.lens.LensSegment
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.chip_content_description
+import com.metrolist.shared.ui.design.lens.LensSegment
+import com.metrolist.shared.ui.design.lens.LensSegments
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.carouselScroll

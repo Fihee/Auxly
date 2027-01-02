@@ -68,7 +68,10 @@ internal fun LensSearchField(
             BasicTextField(
                 state = state,
                 modifier = Modifier.weight(1f).semantics { contentDescription = placeholder }.then(fieldModifier),
-                textStyle = MaterialTheme.typography.bodyLarge.merge(textStyle).copy(color = scheme.onSurface),
+                textStyle =
+                    MaterialTheme.typography.bodyLarge
+                        .merge(textStyle)
+                        .copy(color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

@@ -5,8 +5,6 @@
 
 package com.metrolist.shared.ui.components
 
-import com.metrolist.shared.ui.design.lens.usesLensLook
-import com.metrolist.shared.ui.design.lens.LensSpinner
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -39,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.ui.components.sliders.rememberWavePhase
+import com.metrolist.shared.ui.design.lens.LensSpinner
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import org.jetbrains.compose.resources.stringResource

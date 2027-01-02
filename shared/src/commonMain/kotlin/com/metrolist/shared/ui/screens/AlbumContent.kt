@@ -2,7 +2,6 @@
 
 package com.metrolist.shared.ui.screens
 
-import com.metrolist.shared.ui.design.lens.LensCoverPage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -68,6 +67,7 @@ import com.metrolist.shared.ui.components.collectionSectionStyle
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
+import com.metrolist.shared.ui.design.lens.LensCoverPage
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.AdaptivePanes

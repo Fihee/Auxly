@@ -1,10 +1,5 @@
 package com.metrolist.shared.ui.design.lens
 
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
-import com.metrolist.shared.settings.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,19 +15,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.metrolist.shared.settings.Settings
 
 /** The cover colors of the page around, so nested content does not paint them again. */
 private val LocalLensCover = compositionLocalOf<LensCover?> { null }
@@ -110,7 +110,17 @@ fun Modifier.lensCoverBar(scrolled: () -> Boolean): Modifier {
 private fun ColorScheme.overCover(highContrast: Boolean): ColorScheme {
     val ink = if (surface.luminance() < 0.5f) Color.White else Color.Black
     val dark = ink == Color.White
-    val muted = ink.copy(alpha = if (highContrast) 1f else if (dark) 0.72f else 0.66f)
+    val muted =
+        ink.copy(
+            alpha =
+                if (highContrast) {
+                    1f
+                } else if (dark) {
+                    0.72f
+                } else {
+                    0.66f
+                },
+        )
     val veil = ink.copy(alpha = if (dark) 0.14f else 0.08f)
     return copy(
         // The accent belongs to the app, not to this cover, and would fight its colors.

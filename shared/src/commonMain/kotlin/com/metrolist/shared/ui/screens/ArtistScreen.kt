@@ -2,12 +2,6 @@
 
 package com.metrolist.shared.ui.screens
 
-import com.metrolist.shared.ui.design.lens.lensGlass
-import com.metrolist.shared.ui.design.lens.LensTintedPage
-import com.metrolist.shared.ui.components.RetryButton
-import com.metrolist.shared.ui.design.lens.usesLensLook
-import com.metrolist.shared.ui.design.lens.LensCapsule
-import com.metrolist.shared.ui.design.lens.LensArtistActions
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -179,6 +173,7 @@ import com.metrolist.shared.ui.components.LikedBadge
 import com.metrolist.shared.ui.components.ListItemTitle
 import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.SectionTitle
 import com.metrolist.shared.ui.components.SubscribeConfetti
 import com.metrolist.shared.ui.components.VideoShelf
@@ -195,6 +190,11 @@ import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberCurrentSongArtworkRotation
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.components.squareArtworkSlot
+import com.metrolist.shared.ui.design.lens.LensArtistActions
+import com.metrolist.shared.ui.design.lens.LensCapsule
+import com.metrolist.shared.ui.design.lens.LensTintedPage
+import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
@@ -768,8 +768,7 @@ private fun ArtistTopAppBarOverlay(
                 } else {
                     Modifier.drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
                 },
-            )
-            .focusProperties { if (isTv) down = contentFocusRequester }
+            ).focusProperties { if (isTv) down = contentFocusRequester }
     TopAppBar(
         title = {
             Text(

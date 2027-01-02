@@ -1,6 +1,5 @@
 package com.metrolist.shared.ui.design.lens
 
-import com.metrolist.shared.ui.navigation.navigationPopupSource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +37,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.playlist_direction_ascending
 import com.metrolist.shared.generated.resources.playlist_direction_descending
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
@@ -132,7 +132,12 @@ fun LensFloatingButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.size(52.dp).navigationPopupSource(CircleShape).tvFocusHighlight(CircleShape).lensGlass(CircleShape),
+        modifier =
+            modifier
+                .size(52.dp)
+                .navigationPopupSource(CircleShape)
+                .tvFocusHighlight(CircleShape)
+                .lensGlass(CircleShape),
         shape = CircleShape,
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,

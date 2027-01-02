@@ -2,9 +2,6 @@
 
 package com.metrolist.shared.ui.screens
 
-import com.metrolist.shared.ui.design.lens.lensItemMotion
-import com.metrolist.shared.ui.design.lens.LensSegments
-import com.metrolist.shared.ui.design.lens.LensSegment
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -156,10 +153,14 @@ import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.menuAnchorSemantics
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.design.lens.LensActionButton
+import com.metrolist.shared.ui.design.lens.LensEmptyMessage
 import com.metrolist.shared.ui.design.lens.LensLibraryBack
 import com.metrolist.shared.ui.design.lens.LensLibraryRow
+import com.metrolist.shared.ui.design.lens.LensSegment
+import com.metrolist.shared.ui.design.lens.LensSegments
 import com.metrolist.shared.ui.design.lens.LensSortRow
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.lensItemMotion
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -726,7 +727,7 @@ fun LibraryContent(
                                             ContainedLoadingIndicator(label = text.loading)
                                         }
                                     } else {
-                                        Text(
+                                        val message =
                                             when {
                                                 searchQuery.isNotBlank() -> {
                                                     text.searchNoResults
@@ -743,10 +744,20 @@ fun LibraryContent(
                                                 else -> {
                                                     text.empty
                                                 }
-                                            },
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                        )
+                                            }
+                                        if (lens) {
+                                            LensEmptyMessage(
+                                                icon = if (searchQuery.isNotBlank()) MetrolistIcons.Default.Search else MetrolistIcons.Outlined.LibraryMusic,
+                                                title = message,
+                                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                            )
+                                        } else {
+                                            Text(
+                                                message,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1062,8 +1073,10 @@ private fun LensLibraryHeader(
             Spacer(Modifier.height(20.dp))
         }
         if (selectedFilter != null) {
-            if (showsTitle) Spacer(Modifier.height(20.dp))
-            LensLibraryBack(text.lensLabel(selectedFilter)) { onFilterChange(null) }
+            if (showsTitle) {
+                Spacer(Modifier.height(20.dp))
+                LensLibraryBack(text.lensLabel(selectedFilter)) { onFilterChange(null) }
+            }
             if (selectedFilter == LibraryFilter.ALBUMS || selectedFilter == LibraryFilter.ARTISTS) {
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LibrarySourceChips(selectedFilter)

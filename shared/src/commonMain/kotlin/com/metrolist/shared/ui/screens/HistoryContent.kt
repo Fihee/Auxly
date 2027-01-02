@@ -2,14 +2,6 @@
 
 package com.metrolist.shared.ui.screens
 
-import com.metrolist.shared.ui.design.lens.lensItemMotion
-import com.metrolist.shared.ui.components.RetryButton
-import com.metrolist.shared.ui.design.lens.usesLensLook
-import com.metrolist.shared.ui.design.lens.SelectionCheckbox
-import com.metrolist.shared.ui.design.lens.LensCapsule
-import com.metrolist.shared.ui.design.lens.LensEmptyMessage
-import com.metrolist.shared.ui.design.lens.LensDivider
-import com.metrolist.shared.ui.design.lens.LensSectionHeading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -122,8 +114,16 @@ import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.isAiLabeled
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.LensCapsule
+import com.metrolist.shared.ui.design.lens.LensDivider
+import com.metrolist.shared.ui.design.lens.LensEmptyMessage
+import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
+import com.metrolist.shared.ui.design.lens.lensItemMotion
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.MediaMenuSheet
 import com.metrolist.shared.ui.menu.historySelectionMenuModel

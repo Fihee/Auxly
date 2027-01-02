@@ -4,8 +4,6 @@
 
 package com.metrolist.shared.ui.mobile
 
-import com.metrolist.shared.ui.components.RetryButton
-import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -124,6 +122,7 @@ import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.SongListItem
 import com.metrolist.shared.ui.components.SongSelectionControls
@@ -133,6 +132,7 @@ import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.topPlaylistOrderControlsText
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.SpeedDialPinMenuItem
@@ -250,6 +250,12 @@ internal fun MobileLibrary(
                 }
             },
         )
+    }
+
+    // The title above the Library leads back to all of it.
+    val savedFilter = Settings.shared.libraryFilter
+    LaunchedEffect(savedFilter) {
+        if (savedFilter == LibraryFilterType.ALL) selectedFilter = null
     }
 
     NavigationBackHandler(enabled = selectedFilter != null && !isSearchOpen) {
@@ -973,7 +979,10 @@ internal fun MobileSongCollectionScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selection.active) {
                             val occurrenceKey = displayedRows[index].second
-                            SelectionCheckbox(checked = selection.isSelected(occurrenceKey), onCheckedChange = { selection.toggle(occurrenceKey) })
+                            SelectionCheckbox(
+                                checked = selection.isSelected(occurrenceKey),
+                                onCheckedChange = { selection.toggle(occurrenceKey) },
+                            )
                         } else {
                             IconButton(
                                 modifier = Modifier.navigationPopupSource(),

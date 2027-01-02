@@ -2,6 +2,7 @@
 
 package com.metrolist.android.ui
 
+import com.metrolist.shared.ui.design.lens.LensLibraryTitle
 import android.app.SearchManager
 import android.content.Intent
 import android.content.res.Configuration
@@ -1665,7 +1666,7 @@ fun MetrolistApp(
 
                                                                 Screen.Library -> {
                                                                     if (usesLensLook) {
-                                                                        LensTitle(stringResource(Res.string.filter_library))
+                                                                        LensLibraryTitle()
                                                                     } else {
                                                                         TopBarTitle(stringResource(Res.string.filter_library))
                                                                     }

@@ -2,8 +2,6 @@
 
 package com.metrolist.shared.ui.mobile
 
-import com.metrolist.shared.ui.components.RetryButton
-import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -96,8 +94,10 @@ import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.PlaybackController
@@ -939,7 +939,10 @@ internal fun MobilePlaylistScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selection.active) {
                             val occurrenceKey = displayedRows[index].second
-                            SelectionCheckbox(checked = selection.isSelected(occurrenceKey), onCheckedChange = { selection.toggle(occurrenceKey) })
+                            SelectionCheckbox(
+                                checked = selection.isSelected(occurrenceKey),
+                                onCheckedChange = { selection.toggle(occurrenceKey) },
+                            )
                         } else {
                             IconButton(
                                 modifier = Modifier.navigationPopupSource(),
