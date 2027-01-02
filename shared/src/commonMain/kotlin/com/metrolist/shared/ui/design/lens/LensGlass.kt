@@ -36,6 +36,7 @@ fun usesLensTvLook(): Boolean = Settings.shared.usesLensLook && LocalIsTv.curren
  * @param tint A color the glass takes on, for a selected or main action. Its alpha says how strongly.
  * @param highlighted Brighter glass, for a selected or focused part.
  * @param dark Whether the glass is dark with light text on it. The player decides by its cover, not by the theme.
+ * @param blur How soft the content behind the glass gets. Glass with a lot of text on it needs more than a bar.
  * @param light How far a touch lights the glass up, from 0 to 1. Only drawing reads it, so it can change on every frame.
  */
 @Composable
@@ -46,6 +47,7 @@ fun Modifier.lensGlass(
     backdrop: LensBackdrop? = LocalLensBackdrop.current,
     light: () -> Float = NoLight,
     dark: Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
+    blur: Dp = LensGlassBlur,
 ): Modifier {
     val scheme = MaterialTheme.colorScheme
     val base =
@@ -73,7 +75,7 @@ fun Modifier.lensGlass(
                 dark = dark,
             )
         }
-    return this then LensGlassElement(shape, colors, backdrop, light)
+    return this then LensGlassElement(shape, colors, backdrop, blur, light)
 }
 
 /** The room beside the tab bar and the mini player, as measured in Apple Music. */

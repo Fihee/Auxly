@@ -62,7 +62,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.bottom_sheet_pane_title
 import com.metrolist.shared.generated.resources.dismiss
 import com.metrolist.shared.generated.resources.expand
-import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensPopupGlass
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.blockInput
@@ -204,7 +204,7 @@ fun ModalBottomSheet(
                                             Modifier
                                                 .windowInsetsPadding(contentWindowInsets().only(WindowInsetsSides.Bottom))
                                                 .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
-                                                .lensGlass(LensSheetShape, lensTint)
+                                                .lensPopupGlass(LensSheetShape, lensTint)
                                         } else {
                                             Modifier
                                         },

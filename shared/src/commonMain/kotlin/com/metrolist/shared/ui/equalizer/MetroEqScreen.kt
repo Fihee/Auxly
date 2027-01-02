@@ -62,7 +62,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -815,7 +814,7 @@ private fun EqualizerGraph(
                         response.forEach { (position, db) -> area.lineTo(left + position.toFloat() * width, y(db)) }
                         area.lineTo(left + width, top + height)
                         area.close()
-                        drawPath(area, Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.38f), lineColor.copy(alpha = 0f)), top, top + height))
+                        drawPath(area, lineColor.copy(alpha = 0.16f))
                     }
                     response.zipWithNext().forEach { (start, end) ->
                         drawLine(

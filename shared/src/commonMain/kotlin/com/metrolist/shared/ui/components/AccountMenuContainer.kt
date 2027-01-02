@@ -21,7 +21,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensPopupGlass
 import com.metrolist.shared.ui.design.lens.usesLensLook
 
 internal class AccountMenuDismissal {
@@ -59,7 +59,7 @@ internal fun AccountMenuContainer(
             .popupMotion()
             .then(
                 if (lens) {
-                    Modifier.lensGlass(LensAccountShape).clip(LensAccountShape)
+                    Modifier.lensPopupGlass(LensAccountShape).clip(LensAccountShape)
                 } else {
                     Modifier.shadow(6.dp, shape).background(color, shape)
                 },

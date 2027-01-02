@@ -2,7 +2,6 @@
 
 package com.metrolist.shared.ui.components
 
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
@@ -10,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.retry
+import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.design.lens.LensCapsule
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import org.jetbrains.compose.resources.stringResource
