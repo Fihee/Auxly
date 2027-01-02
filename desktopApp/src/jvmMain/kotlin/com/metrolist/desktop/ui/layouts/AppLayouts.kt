@@ -80,6 +80,8 @@ import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.content.LibraryState
 import com.metrolist.desktop.state.content.SearchState
 import com.metrolist.desktop.state.playback.PlayerState
+import com.metrolist.desktop.ui.components.paneEnter
+import com.metrolist.desktop.ui.components.paneExit
 import com.metrolist.desktop.ui.components.AddToPlaylistDialog
 import com.metrolist.desktop.ui.components.CustomTitleBar
 import com.metrolist.desktop.ui.components.DesktopLyricsContent
@@ -567,27 +569,35 @@ private fun ColumnScope.MainLayoutContent(
                     AnimatedVisibility(
                         visible = isQueueOpen,
                         enter =
-                            expandHorizontally(
-                                expandFrom = Alignment.End,
-                                animationSpec =
-                                    spatialMotion(
-                                        spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow,
+                            if (usesLensLook()) {
+                                paneEnter()
+                            } else {
+                                expandHorizontally(
+                                    expandFrom = Alignment.End,
+                                    animationSpec =
+                                        spatialMotion(
+                                            spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMediumLow,
+                                            ),
                                         ),
-                                    ),
-                            ) + fadeIn(animationSpec = tween(200)),
+                                ) + fadeIn(animationSpec = tween(200))
+                            },
                         exit =
-                            shrinkHorizontally(
-                                shrinkTowards = Alignment.End,
-                                animationSpec =
-                                    spatialMotion(
-                                        spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMedium,
+                            if (usesLensLook()) {
+                                paneExit()
+                            } else {
+                                shrinkHorizontally(
+                                    shrinkTowards = Alignment.End,
+                                    animationSpec =
+                                        spatialMotion(
+                                            spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMedium,
+                                            ),
                                         ),
-                                    ),
-                            ) + fadeOut(animationSpec = tween(150)),
+                                ) + fadeOut(animationSpec = tween(150))
+                            },
                     ) {
                         Row(modifier = Modifier.fillMaxHeight()) {
                             PaneResizeHandle(
@@ -605,27 +615,35 @@ private fun ColumnScope.MainLayoutContent(
                     AnimatedVisibility(
                         visible = isLyricsOpen,
                         enter =
-                            expandHorizontally(
-                                expandFrom = Alignment.End,
-                                animationSpec =
-                                    spatialMotion(
-                                        spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow,
+                            if (usesLensLook()) {
+                                paneEnter()
+                            } else {
+                                expandHorizontally(
+                                    expandFrom = Alignment.End,
+                                    animationSpec =
+                                        spatialMotion(
+                                            spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMediumLow,
+                                            ),
                                         ),
-                                    ),
-                            ) + fadeIn(animationSpec = tween(200)),
+                                ) + fadeIn(animationSpec = tween(200))
+                            },
                         exit =
-                            shrinkHorizontally(
-                                shrinkTowards = Alignment.End,
-                                animationSpec =
-                                    spatialMotion(
-                                        spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMedium,
+                            if (usesLensLook()) {
+                                paneExit()
+                            } else {
+                                shrinkHorizontally(
+                                    shrinkTowards = Alignment.End,
+                                    animationSpec =
+                                        spatialMotion(
+                                            spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMedium,
+                                            ),
                                         ),
-                                    ),
-                            ) + fadeOut(animationSpec = tween(150)),
+                                ) + fadeOut(animationSpec = tween(150))
+                            },
                     ) {
                         Row(modifier = Modifier.fillMaxHeight()) {
                             PaneResizeHandle(

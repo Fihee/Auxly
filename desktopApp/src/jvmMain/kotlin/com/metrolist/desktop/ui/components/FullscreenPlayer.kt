@@ -450,23 +450,31 @@ fun FullscreenPlayerView(
                     visible = queueDrawerOpen,
                     modifier = Modifier.fillMaxHeight(),
                     enter =
-                        expandHorizontally(
-                            expandFrom = Alignment.End,
-                            animationSpec = spatialMotion(spring(dampingRatio = 0.82f, stiffness = 380f)),
-                        ) +
-                            slideInHorizontally(
-                                initialOffsetX = { it },
+                        if (usesLensLook()) {
+                            paneEnter()
+                        } else {
+                            expandHorizontally(
+                                expandFrom = Alignment.End,
                                 animationSpec = spatialMotion(spring(dampingRatio = 0.82f, stiffness = 380f)),
-                            ) + fadeIn(),
+                            ) +
+                                slideInHorizontally(
+                                    initialOffsetX = { it },
+                                    animationSpec = spatialMotion(spring(dampingRatio = 0.82f, stiffness = 380f)),
+                                ) + fadeIn()
+                        },
                     exit =
-                        shrinkHorizontally(
-                            shrinkTowards = Alignment.End,
-                            animationSpec = spatialMotion(spring(dampingRatio = 0.88f, stiffness = 450f)),
-                        ) +
-                            slideOutHorizontally(
-                                targetOffsetX = { it },
+                        if (usesLensLook()) {
+                            paneExit()
+                        } else {
+                            shrinkHorizontally(
+                                shrinkTowards = Alignment.End,
                                 animationSpec = spatialMotion(spring(dampingRatio = 0.88f, stiffness = 450f)),
-                            ) + fadeOut(),
+                            ) +
+                                slideOutHorizontally(
+                                    targetOffsetX = { it },
+                                    animationSpec = spatialMotion(spring(dampingRatio = 0.88f, stiffness = 450f)),
+                                ) + fadeOut()
+                        },
                 ) {
                     DesktopQueueContent(
                         onDismiss = { UiState.showPersistentPlayerDrawer = false },

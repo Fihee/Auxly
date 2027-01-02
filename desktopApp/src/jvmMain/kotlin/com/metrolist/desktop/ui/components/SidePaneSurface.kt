@@ -5,6 +5,20 @@
 
 package com.metrolist.desktop.ui.components
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.IntSize
+import com.metrolist.shared.ui.theme.LensMotion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,3 +67,19 @@ internal fun SidePaneSurface(
         }
     }
 }
+
+/** With the Lens look a pane grows out of its button on the player bar, in the lower corner. */
+internal fun paneEnter(): EnterTransition =
+    expandHorizontally(LensMotion.morph(IntSize.VisibilityThreshold), expandFrom = Alignment.End, clip = false) +
+        scaleIn(LensMotion.morph(), PANE_START_SCALE, PaneOrigin) +
+        fadeIn(tween(PANE_FADE_IN))
+
+internal fun paneExit(): ExitTransition =
+    shrinkHorizontally(LensMotion.morph(IntSize.VisibilityThreshold), shrinkTowards = Alignment.End, clip = false) +
+        scaleOut(LensMotion.morph(), PANE_START_SCALE, PaneOrigin) +
+        fadeOut(tween(PANE_FADE_OUT))
+
+private val PaneOrigin = TransformOrigin(0.8f, 1f)
+private const val PANE_START_SCALE = 0.7f
+private const val PANE_FADE_IN = 180
+private const val PANE_FADE_OUT = 140

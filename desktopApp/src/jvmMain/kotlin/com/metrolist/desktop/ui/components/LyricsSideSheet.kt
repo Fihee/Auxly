@@ -87,15 +87,23 @@ fun LyricsDrawer(
         visible = drawerOpen,
         modifier = modifier.fillMaxHeight(),
         enter =
-            expandHorizontally(
-                expandFrom = Alignment.End,
-                animationSpec = spatialMotion(tween(durationMillis = 280, easing = EaseOutCubic)),
-            ) + fadeIn(animationSpec = tween(200)),
+            if (usesLensLook()) {
+                paneEnter()
+            } else {
+                expandHorizontally(
+                    expandFrom = Alignment.End,
+                    animationSpec = spatialMotion(tween(durationMillis = 280, easing = EaseOutCubic)),
+                ) + fadeIn(animationSpec = tween(200))
+            },
         exit =
-            shrinkHorizontally(
-                shrinkTowards = Alignment.End,
-                animationSpec = spatialMotion(tween(durationMillis = 250, easing = EaseOutCubic)),
-            ) + fadeOut(animationSpec = tween(150)),
+            if (usesLensLook()) {
+                paneExit()
+            } else {
+                shrinkHorizontally(
+                    shrinkTowards = Alignment.End,
+                    animationSpec = spatialMotion(tween(durationMillis = 250, easing = EaseOutCubic)),
+                ) + fadeOut(animationSpec = tween(150))
+            },
     ) {
         DesktopLyricsContent(
             onClose = onClose,

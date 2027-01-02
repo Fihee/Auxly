@@ -1,16 +1,24 @@
 package com.metrolist.shared.ui.navigation
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.metrolist.shared.ui.design.lens.LensHighlight
+import com.metrolist.shared.ui.design.lens.lensHighlight
+import com.metrolist.shared.ui.design.lens.lensHighlightItem
+import com.metrolist.shared.ui.design.lens.lensHoverFill
+import com.metrolist.shared.ui.design.lens.rememberLensHighlight
+import com.metrolist.shared.ui.design.lens.rememberLensHover
 import kotlinx.coroutines.flow.map
 import com.metrolist.shared.generated.resources.playlists
 import com.metrolist.shared.db.entities.Playlist
 import com.metrolist.shared.db.MusicDatabase
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,9 +70,16 @@ val LensSidebarWidth = 232.dp
 val LensSidebarCompactWidth = 64.dp
 
 private val SidebarShape = RoundedCornerShape(24.dp)
-private val SidebarItemShape = RoundedCornerShape(14.dp)
+private val SidebarItemShape = CircleShape
 private val SidebarItemHeight = 40.dp
 private val LocalLensSidebarCompact = staticCompositionLocalOf { false }
+private val LocalSidebarSelection = staticCompositionLocalOf<SidebarSelection?> { null }
+
+/** The chosen row, so that one highlight can slide between the rows. */
+private class SidebarSelection {
+    var row by mutableStateOf<Any?>(null)
+    lateinit var highlight: LensHighlight<Any>
+}
 
 /** The floating glass sidebar of the Lens look, with [footer] held at its lower edge. */
 @Composable
@@ -74,13 +89,16 @@ fun LensSidebarPane(
     footer: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    CompositionLocalProvider(LocalLensSidebarCompact provides compact) {
+    val selection = remember { SidebarSelection() }
+    selection.highlight = rememberLensHighlight(lifts = false) { selection.row }
+    CompositionLocalProvider(LocalLensSidebarCompact provides compact, LocalSidebarSelection provides selection) {
         Column(
             modifier
                 .width(if (compact) LensSidebarCompactWidth else LensSidebarWidth)
                 .fillMaxHeight()
                 .lensGlass(SidebarShape)
-                .clip(SidebarShape),
+                .clip(SidebarShape)
+                .lensHighlight(selection.highlight, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
         ) {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -167,26 +185,22 @@ private fun LensSidebarItem(
 ) {
     val compact = LocalLensSidebarCompact.current
     val interactionSource = remember { MutableInteractionSource() }
-    val hovered by interactionSource.collectIsHoveredAsState()
+    val hover = rememberLensHover(interactionSource)
+    val selection = LocalSidebarSelection.current
+    val row = remember { Any() }
+    DisposableEffect(selected, selection) {
+        if (selected) selection?.row = row
+        onDispose { if (selection?.row === row) selection.row = null }
+    }
     val onSurface = MaterialTheme.colorScheme.onSurface
-    val background by animateColorAsState(
-        onSurface.copy(
-            alpha =
-                when {
-                    selected -> 0.16f
-                    hovered -> 0.08f
-                    else -> 0f
-                },
-        ),
-        label = "sidebarItem",
-    )
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .focusOutline(SidebarItemShape)
                 .clip(SidebarItemShape)
-                .background(background)
+                .then(if (selection != null) Modifier.lensHighlightItem(selection.highlight, row) else Modifier)
+                .lensHoverFill(hover, onSurface.copy(alpha = 0.08f), SidebarItemShape)
                 .hoverable(interactionSource)
                 .then(modifier)
                 .selectable(
