@@ -33,10 +33,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -89,7 +91,7 @@ fun CollapsingTopAppBar(
                     .clipToBounds(),
             content = {
                 CompositionLocalProvider(LocalContentColor provides colors.navigationIconContentColor) {
-                    Box(Modifier.padding(start = 4.dp)) { navigationIcon() }
+                    Box(Modifier.padding(start = if (usesLensLook()) 8.dp else 4.dp)) { navigationIcon() }
                 }
                 Box {
                     if (title != null) {
@@ -115,6 +117,7 @@ fun CollapsingTopAppBar(
             val navigation = measurables[0].measure(controlsConstraints)
             val actionsPlaceable = measurables[2].measure(controlsConstraints)
             val inset = 16.dp.roundToPx()
+            val controlGap = 8.dp.roundToPx()
             val titleHeight =
                 measurables[1]
                     .minIntrinsicHeight((constraints.maxWidth - 2 * inset).coerceAtLeast(0))
@@ -139,7 +142,8 @@ fun CollapsingTopAppBar(
                     } else {
                         1f
                     }
-                return (inset + (maxOf(inset, controlWidth) - inset) * progress).roundToInt()
+                val gap = if (controlWidth > 0) controlGap else 0
+                return (inset + (maxOf(inset, controlWidth + gap) - inset) * progress).roundToInt()
             }
 
             val titleStart = titleInset(navigation.width, navigation.height)
@@ -173,7 +177,7 @@ private fun CollapsingTopAppBarTitle(
         text = title,
         color = color,
         style = lerp(MaterialTheme.typography.displaySmall, MaterialTheme.typography.titleLarge, fraction),
-        fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight,
+        fontWeight = if (usesLensLook()) FontWeight.Bold else MaterialTheme.typography.titleLargeEmphasized.fontWeight,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.semantics { heading() },

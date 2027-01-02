@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
@@ -249,7 +250,9 @@ fun AppContentHost(
 
                 Screen.Library, Screen.Statistics, Screen.ListenTogether -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxSize()) {
+                        // The Jam page colors its whole background and limits its own content.
+                        val maxWidth = if (destination == Screen.ListenTogether) Dp.Unspecified else ContentMaxWidth
+                        Box(Modifier.widthIn(max = maxWidth).fillMaxSize()) {
                             when (destination) {
                                 Screen.Library -> {
                                     LibraryScreen(

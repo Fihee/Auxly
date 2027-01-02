@@ -70,10 +70,11 @@ internal fun <T : Any> ProviderLoginDialog(
 internal fun ProviderBrowserWindow(
     title: String,
     onDismissRequest: () -> Unit,
+    showTitle: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     if (signInBlockedByOfflineMode(onDismissRequest)) return
-    ProviderLoginWindow(title, onDismissRequest) {
+    ProviderLoginWindow(title, onDismissRequest, showTitle) {
         val webKitAvailable = rememberLinuxWebKitAvailable(waylandHostSupported = true)
         if (webKitAvailable == null) {
             WebViewAvailabilityLoading()
@@ -155,6 +156,7 @@ private fun buildProviderBrowserUserAgent(): String {
 internal fun ProviderLoginWindow(
     title: String,
     onDismissRequest: () -> Unit,
+    showTitle: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Dialog(
@@ -172,11 +174,13 @@ internal fun ProviderLoginWindow(
             tonalElevation = 6.dp,
         ) {
             Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-                )
+                if (showTitle) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                    )
+                }
                 Box(Modifier.weight(1f)) { content() }
             }
         }

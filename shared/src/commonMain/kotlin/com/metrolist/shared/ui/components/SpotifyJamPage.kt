@@ -4,24 +4,22 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,15 +33,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.deviceconnect.SpotifyJamCommand
 import com.metrolist.shared.deviceconnect.SpotifyJamController
 import com.metrolist.shared.deviceconnect.SpotifyJamError
@@ -53,12 +50,10 @@ import com.metrolist.shared.deviceconnect.SpotifyJamTrack
 import com.metrolist.shared.deviceconnect.SpotifyJams
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add_to_queue
-import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.jam_connecting
 import com.metrolist.shared.generated.resources.jam_error_ended
 import com.metrolist.shared.generated.resources.jam_error_removed
 import com.metrolist.shared.generated.resources.jam_join
-import com.metrolist.shared.generated.resources.jam_leave
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
@@ -75,13 +70,14 @@ import com.metrolist.shared.generated.resources.spotify_jam_error_unreachable
 import com.metrolist.shared.generated.resources.spotify_jam_no_results
 import com.metrolist.shared.generated.resources.spotify_jam_search
 import com.metrolist.shared.generated.resources.spotify_jam_sign_out
-import com.metrolist.shared.generated.resources.spotify_jam_title
 import com.metrolist.shared.generated.resources.spotify_jam_waiting
 import com.metrolist.shared.generated.resources.spotify_jam_warning
 import com.metrolist.shared.generated.resources.spotify_jam_warning_accept
 import com.metrolist.shared.generated.resources.spotify_jam_warning_scope
 import com.metrolist.shared.generated.resources.up_next
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.LensGlassCard
+import com.metrolist.shared.ui.design.lens.LensPill
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -109,61 +105,55 @@ fun SpotifyJamHost(
     if (state.step == SpotifyJamStep.SIGN_IN) login(controller::signIn, controller::leave)
 }
 
+/** The title and the button that leaves are part of the jam page around it. */
 @Composable
 internal fun SpotifyJamPage(
     controller: SpotifyJamController,
     state: SpotifyJamState,
-    cardColor: Color,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         when (state.step) {
-            SpotifyJamStep.IDLE -> {
-                Unit
-            }
+            SpotifyJamStep.IDLE -> {}
 
             SpotifyJamStep.WARNING -> {
-                JamCard(cardColor) {
-                    SpotifyJamHeading()
+                SpotifyJamCard {
                     Text(stringResource(Res.string.spotify_jam_warning), color = MaterialTheme.colorScheme.error)
                     JamNote(stringResource(Res.string.spotify_jam_warning_scope))
-                    Button(
-                        onClick = controller::acceptWarning,
-                        modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.spotify_jam_warning_accept)) }
-                    CancelButton(controller)
+                    LensPill(onClick = controller::acceptWarning, prominent = true, large = true) {
+                        Text(stringResource(Res.string.spotify_jam_warning_accept))
+                    }
                 }
             }
 
             SpotifyJamStep.CONFIRM_ACCOUNT -> {
-                JamCard(cardColor) {
-                    SpotifyJamHeading()
+                SpotifyJamCard {
                     Text(stringResource(Res.string.spotify_jam_account, state.accountName), style = MaterialTheme.typography.titleMedium)
                     JamNote(stringResource(Res.string.spotify_jam_account_question))
-                    Button(
-                        onClick = controller::confirmAccount,
-                        modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.jam_join)) }
-                    StopButton(Res.string.spotify_jam_sign_out, controller::signOut)
+                    LensPill(onClick = controller::confirmAccount, prominent = true, large = true) {
+                        Text(stringResource(Res.string.jam_join))
+                    }
+                    SignOutButton(controller)
                 }
             }
 
             SpotifyJamStep.SIGN_IN, SpotifyJamStep.CONNECTING -> {
-                JamCard(cardColor) {
-                    SpotifyJamHeading()
-                    JamNote(stringResource(Res.string.jam_connecting))
+                SpotifyJamCard {
+                    Text(stringResource(Res.string.jam_connecting), style = MaterialTheme.typography.titleMedium)
                     LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-                    CancelButton(controller)
                 }
             }
 
             SpotifyJamStep.JOINED -> {
-                PlaybackCard(controller, state, cardColor)
-                SearchCard(controller, cardColor)
-                UpcomingCard(state.upcoming, cardColor)
-                StopButton(Res.string.jam_leave, controller::leave)
-                StopButton(Res.string.spotify_jam_sign_out, controller::signOut)
+                JamColumns(
+                    first = { Player(controller, state) },
+                    second = {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            SearchCard(controller)
+                            UpcomingCard(state.upcoming)
+                            SignOutButton(controller)
+                        }
+                    },
+                )
             }
         }
     }
@@ -185,53 +175,60 @@ internal fun SpotifyJamProblem(
         }
     JamProblem(stringResource(message)) {
         if (error == SpotifyJamError.UNREACHABLE || error == SpotifyJamError.SIGN_IN_EXPIRED) {
-            Button(onClick = controller::retry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+            LensPill(onClick = controller::retry, prominent = true) { Text(stringResource(Res.string.retry)) }
         }
-        if (error == SpotifyJamError.NOT_ALLOWED) StopButton(Res.string.spotify_jam_sign_out, controller::signOut)
+        if (error == SpotifyJamError.NOT_ALLOWED) SignOutButton(controller)
     }
 }
 
 @Composable
-private fun SpotifyJamHeading() = JamHeading(MetrolistIcons.Outlined.Group, stringResource(Res.string.spotify_jam_title))
-
-@Composable
-private fun CancelButton(controller: SpotifyJamController) {
-    TextButton(onClick = controller::leave, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-        Text(stringResource(Res.string.cancel))
+private fun SpotifyJamCard(content: @Composable ColumnScope.() -> Unit) {
+    LensGlassCard(contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
 @Composable
-private fun PlaybackCard(
+private fun SignOutButton(controller: SpotifyJamController) {
+    LensPill(onClick = controller::signOut, large = true) { Text(stringResource(Res.string.spotify_jam_sign_out)) }
+}
+
+@Composable
+private fun Player(
     controller: SpotifyJamController,
     state: SpotifyJamState,
-    color: Color,
 ) {
-    JamCard(color) {
-        SpotifyJamHeading()
-        if (state.members.isNotEmpty()) JamNote(state.members.joinToString(", "))
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         val current = state.current
-        if (current == null) JamNote(stringResource(Res.string.spotify_jam_waiting)) else TrackRow(current, 64.dp)
-        Row(
-            Modifier.fillMaxWidth(),
-            Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-            Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { controller.send(SpotifyJamCommand.PREVIOUS) }, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.Rounded.SkipPrevious, stringResource(Res.string.previous))
+        if (current == null) {
+            JamNote(stringResource(Res.string.spotify_jam_waiting))
+        } else {
+            AsyncImage(
+                current.artwork,
+                Modifier.widthIn(max = 270.dp).fillMaxWidth().aspectRatio(1f),
+                shape = RoundedCornerShape(22.dp),
+            )
+            Text(
+                current.title,
+                Modifier.padding(top = 14.dp),
+                fontSize = 23.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            JamNote(current.artist)
+        }
+        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            JamPlayerButton(MetrolistIcons.Rounded.FastRewind, stringResource(Res.string.previous)) {
+                controller.send(SpotifyJamCommand.PREVIOUS)
             }
-            FilledIconButton(
-                onClick = { controller.send(if (state.isPlaying) SpotifyJamCommand.PAUSE else SpotifyJamCommand.PLAY) },
-                modifier = Modifier.size(56.dp),
-                shapes = IconButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    if (state.isPlaying) MetrolistIcons.Filled.Pause else MetrolistIcons.Filled.PlayArrow,
-                    stringResource(if (state.isPlaying) Res.string.pause else Res.string.play),
-                )
-            }
-            IconButton(onClick = { controller.send(SpotifyJamCommand.NEXT) }, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.Rounded.SkipNext, stringResource(Res.string.next))
+            JamPlayerButton(
+                if (state.isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
+                stringResource(if (state.isPlaying) Res.string.pause else Res.string.play),
+            ) { controller.send(if (state.isPlaying) SpotifyJamCommand.PAUSE else SpotifyJamCommand.PLAY) }
+            JamPlayerButton(MetrolistIcons.Rounded.FastForward, stringResource(Res.string.next)) {
+                controller.send(SpotifyJamCommand.NEXT)
             }
         }
         if (state.commandFailed) {
@@ -240,16 +237,15 @@ private fun PlaybackCard(
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
             )
         }
+        if (state.members.isNotEmpty()) JamNote(state.members.joinToString(", "), textAlign = TextAlign.Center)
     }
 }
 
 @Composable
-private fun SearchCard(
-    controller: SpotifyJamController,
-    color: Color,
-) {
+private fun SearchCard(controller: SpotifyJamController) {
     val scope = rememberCoroutineScope()
     val query = rememberTextFieldState()
     var results by remember { mutableStateOf<List<SpotifyJamTrack>?>(null) }
@@ -272,22 +268,27 @@ private fun SearchCard(
                 }
         }
     }
-    JamCard(color) {
+    SpotifyJamCard {
         OutlinedTextField(
             state = query,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(Res.string.spotify_jam_search)) },
+            placeholder = { Text(stringResource(Res.string.spotify_jam_search)) },
             lineLimits = TextFieldLineLimits.SingleLine,
+            shape = RoundedCornerShape(14.dp),
         )
         val found = results
         if (found != null && found.isEmpty()) JamNote(stringResource(Res.string.spotify_jam_no_results))
         found?.distinctBy { it.uri }?.forEach { track ->
             key(track.uri) {
                 TrackRow(track) {
-                    TextButton(
-                        enabled = track.uri !in added,
-                        onClick = { val _ = scope.launch { if (controller.addToQueue(track)) added += track.uri } },
-                        shapes = ButtonDefaults.shapes(),
+                    LensPill(
+                        onClick = {
+                            if (track.uri !in
+                                added
+                            ) {
+                                val _ = scope.launch { if (controller.addToQueue(track)) added += track.uri }
+                            }
+                        },
                     ) { Text(stringResource(if (track.uri in added) Res.string.spotify_jam_added else Res.string.add_to_queue)) }
                 }
             }
@@ -296,27 +297,19 @@ private fun SearchCard(
 }
 
 @Composable
-private fun UpcomingCard(
-    tracks: List<SpotifyJamTrack>,
-    color: Color,
-) {
-    if (tracks.isEmpty()) return
-    JamCard(color) {
-        Text(
-            stringResource(Res.string.up_next),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
-        // Tracks whose name is still loading would only show an empty row.
-        tracks.filter { it.title.isNotEmpty() }.forEach { TrackRow(it) }
+private fun UpcomingCard(tracks: List<SpotifyJamTrack>) {
+    // Tracks whose name is still loading would only show an empty row.
+    val named = tracks.filter { it.title.isNotEmpty() }
+    if (named.isEmpty()) return
+    Column {
+        JamSection(stringResource(Res.string.up_next))
+        SpotifyJamCard { named.forEach { TrackRow(it) } }
     }
 }
 
 @Composable
 private fun TrackRow(
     track: SpotifyJamTrack,
-    coverSize: Dp = 44.dp,
     action: @Composable () -> Unit = {},
 ) {
     Row(
@@ -324,9 +317,15 @@ private fun TrackRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(track.artwork, Modifier.size(coverSize), shape = RoundedCornerShape(8.dp))
+        AsyncImage(track.artwork, Modifier.size(44.dp), shape = RoundedCornerShape(8.dp))
         Column(Modifier.weight(1f)) {
-            Text(track.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                track.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 track.artist,
                 style = MaterialTheme.typography.bodyMedium,

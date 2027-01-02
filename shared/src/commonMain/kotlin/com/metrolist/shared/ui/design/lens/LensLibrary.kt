@@ -99,7 +99,7 @@ internal fun LensLibraryBack(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         LensActionButton(
-            MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+            MetrolistIcons.AutoMirrored.Filled.KeyboardArrowLeft,
             stringResource(Res.string.back),
             onBack,
             Modifier.graphicsLayer { translationX = -6.dp.toPx() },

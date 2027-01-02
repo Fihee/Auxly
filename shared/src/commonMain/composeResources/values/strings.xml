@@ -548,8 +548,8 @@
     <!-- Translators: Supporting text beneath the auto load more option in the settings. -->
     <string name="auto_load_more_desc">Automatically add similar songs to radio and mix queues when they near the end</string>
     <string name="classic_recommendations">Classic recommendations</string>
-    <string name="classic_recommendations_desc">Build Quick picks from your own listening history and play your personal YouTube up next in order, like Metrolist 13</string>
-    <string name="classic_recommendations_desc_desktop">Play your personal YouTube up next in order, like Metrolist 13</string>
+    <string name="classic_recommendations_desc">Build Quick picks from your own listening history and play your personal YouTube up next in order</string>
+    <string name="classic_recommendations_desc_desktop">Play your personal YouTube up next in order</string>
     <!-- Translators: Desktop setting for the speakers or headphones that play the music. -->
     <string name="audio_output_device">Audio output device</string>
     <!-- Translators: Player button that opens the list of speakers and headphones to play on. -->
@@ -807,7 +807,7 @@
     <!-- Translators: Label for sponsor developer in the About screen. -->
     <string name="sponsor_developer">Sponsor developer</string>
     <string name="support_prompt_title">Enjoying the app?</string>
-    <string name="support_prompt_message">Support Metrolist's development by supporting the developers behind it. Tap someone to open their support page.</string>
+    <string name="support_prompt_message">Auxly is built on Metrolist. Support the developers behind Metrolist. Tap someone to open their support page.</string>
     <string name="support_prompt_never_show">Never show this again</string>
     <!-- Translators: Label for credits collaborator; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for discord in the multiple app screens. -->
@@ -850,7 +850,7 @@
     <!-- Translators: Label for button1 text default; retained for translation compatibility but not currently referenced by app code. -->
     <string name="discord_button1_text_default">Listen on YouTube Music</string>
     <!-- Translators: Label for button2 text default; retained for translation compatibility but not currently referenced by app code. -->
-    <string name="discord_button2_text_default">Visit Metrolist</string>
+    <string name="discord_button2_text_default">Visit Auxly</string>
     <!-- Translators: Progress or status message for authorizing in the Discord integration. -->
     <string name="discord_status_authorizing">Authorizing…</string>
     <!-- Translators: Label for not initialized in the Discord integration. -->
@@ -923,7 +923,7 @@
     <string name="settings_playback">Playback</string>
     <!-- Translators: Supporting text beneath the player audio option in the settings. -->
     <string name="settings_player_audio_description">Audio, transitions, queue</string>
-    <!-- Translators: Heading for loudness normalization, MetroEQ and crossfade in the Player settings. -->
+    <!-- Translators: Heading for loudness normalization, Auxly EQ and crossfade in the Player settings. -->
     <string name="settings_sound">Sound</string>
     <!-- Translators: Supporting text beneath the track transition fade option in the settings. -->
     <string name="track_transition_fade_desc">Fade smoothly between the current and next track</string>
@@ -1108,7 +1108,7 @@
     <!-- Translators: Name of an alternate app icon in the icon picker. -->
     <string name="app_icon_leap_light">Leap Light</string>
     <!-- Translators: Name of an alternate app icon in the icon picker. -->
-    <string name="app_icon_metromallow">Metromallow</string>
+    <string name="app_icon_metromallow">Auxmallow</string>
     <string name="app_icon_neural_aero">Neural Aero</string>
     <string name="app_icon_neural_synth">Neural Synth</string>
     <!-- Translators: Name of an alternate app icon in the icon picker. -->
@@ -1927,7 +1927,7 @@
     <string name="no_profiles">No equalizer profiles</string>
     <!-- Translators: Button in the equalizer dialog that opens the profile import options. -->
     <string name="import_profile">Import profile</string>
-    <string name="edit_in_metroeq">Edit in MetroEQ</string>
+    <string name="edit_in_metroeq">Edit in Auxly EQ</string>
     <!-- Translators: Button in the equalizer dialog that opens Android's built-in equalizer. -->
     <string name="system_equalizer">System equalizer</string>
     <!-- Translators: Import option that searches the AutoEQ headphone database. AutoEQ is a project name. -->
@@ -4914,7 +4914,7 @@
     <!-- Translators: Imperative action label for sign in before spotify import; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Error message about unknown; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for filename in the Backup & Restore. -->
-    <string name="backup_filename_prefix" translatable="false">metrolist-backup</string>
+    <string name="backup_filename_prefix" translatable="false">auxly-backup</string>
     <!-- Translators: Imperative action label for create backup countdown in the Backup & Restore. %1$d is the seconds remaining before backup creation. -->
     <string name="create_backup_countdown">Create backup (%1$d)</string>
 
@@ -5816,7 +5816,7 @@
     <string name="import_error_playlist_tracks_unavailable">Could not load the playlist's tracks from %1$s. Export the playlist and paste the track list.</string>
     <string name="import_error_album_tracks_unavailable">Could not load the album's tracks from %1$s. Export the album and paste the track list.</string>
 <string name="audio_boost">Preamp</string>
-<string name="equalizer_usage_warning">The Metrolist team assumes no responsibility for your use of MetroEQ.</string>
+<string name="equalizer_usage_warning">The Auxly team assumes no responsibility for your use of Auxly EQ.</string>
 <string name="playlist_cover_updated">Playlist cover updated</string>
 <string name="login">Login</string>
 <string name="app_version">App version</string>
@@ -5867,7 +5867,7 @@
 <string name="metroeq_custom_profile">Custom profile</string>
 <string name="metroeq_peak_reduction">Peak protection: %1$s dB</string>
 <string name="metroeq_preset_vocal">Vocals</string>
-<string name="metroeq">MetroEQ</string>
+<string name="metroeq">Auxly EQ</string>
 <string name="metroeq_preset_rock">Rock</string>
 <string name="metroeq_save_as">Save as</string>
 <string name="metroeq_preset_bass">Bass boost</string>
@@ -6512,14 +6512,16 @@
     <!-- Translators: A jam is a shared listening session where one device plays and friends nearby control the queue. -->
     <string name="jam_title">Jam</string>
     <string name="jam_open">Start or join a jam</string>
-    <string name="jam_start_description">Music plays on this device. Friends on the same Wi-Fi join, and everyone controls the queue.</string>
+    <string name="jam_together">We're together</string>
+    <string name="jam_together_description">Music plays on this device. Everyone on your Wi-Fi controls the queue from their own phone.</string>
     <string name="jam_join_title">Join a jam</string>
-    <string name="jam_join_description">Control the music on a friend's device. Both devices must be on the same Wi-Fi.</string>
     <string name="jam_searching">Jams on this Wi-Fi appear here</string>
     <string name="jam_your_jam">Your jam</string>
     <string name="jam_playing_here">Music plays on this device</string>
-    <string name="jam_scan_to_join">Friends on the same Wi-Fi scan this to join</string>
-    <string name="jam_people">In this jam</string>
+    <string name="jam_scan_title">Scan to join</string>
+    <string name="jam_scan_open">Friends on the same Wi-Fi join right away.</string>
+    <string name="jam_scan_ask">Friends on the same Wi-Fi join once you accept them.</string>
+    <string name="jam_person_here">In the jam</string>
     <string name="jam_remove">Remove</string>
     <!-- Screen reader label. %1$s is the name of a device. -->
     <string name="jam_remove_device">Remove %1$s</string>
@@ -6529,8 +6531,9 @@
     <string name="jam_guests_control">Everyone controls the queue</string>
     <string name="jam_guests_control_description">When this is off, friends can only add songs to your jam</string>
     <!-- %1$s is the name of the device that plays the music. -->
-    <string name="jam_joined">Music plays on %1$s. Songs you play are added to its queue.</string>
-    <string name="jam_in_a_jam">You're in a jam</string>
+    <string name="jam_playing_on">Music plays on %1$s</string>
+    <string name="jam_guest_help">Play any song and it joins the queue. You can also pause, skip, reorder and remove songs, unless the host turned that off.</string>
+    <string name="jam_guest_title">In a jam</string>
     <string name="jam_waiting_for_host">Waiting for the host to let you in</string>
     <string name="jam_error_refused">The host did not let you in.</string>
     <string name="jam_error_removed">The host removed you from this jam.</string>
@@ -6542,7 +6545,7 @@
     <!-- Translators: Question shown after the user opens a jam link. -->
     <string name="jam_join_question">Join this jam? Music on this device pauses while you control the host's music.</string>
     <!-- Translators: Heading above the jams that other devices on this network are hosting. -->
-    <string name="jam_nearby">Jams on this Wi-Fi</string>
+    <string name="jam_nearby_row">Jam on your Wi-Fi</string>
     <!-- Translators: %1$s is a number that both people can compare on their screens. -->
     <string name="jam_request_code">Code: %1$s</string>
     <!-- Translators: %1$s is the name of the device that asks to join. -->
@@ -6609,8 +6612,8 @@
     <string name="phone_mic_error_unreachable">The speaker could not be reached. Check that both devices are on the same Wi-Fi, then scan the code again.</string>
     <string name="phone_mic_error_busy">Another phone is already the microphone.</string>
     <string name="phone_mic_error_ended">The microphone was disconnected.</string>
-    <string name="apple_music_jam_title">Apple Music jam (experimental)</string>
-    <string name="apple_music_jam_hint">The host needs Apple Music open and should accept you right away. If you see “SharePlay Ended”, open the jam again. If that does not help, sign in to Apple Music first.</string>
+    <string name="apple_music_jam_title">Apple Music jam</string>
+    <string name="apple_music_jam_hint">Experimental. The host needs Apple Music open and should accept you right away. If you see “SharePlay Ended”, open the jam again. If that does not help, sign in to Apple Music first.</string>
     <string name="apple_music_jam_reopen">Open jam again</string>
     <string name="apple_music_jam_load_failed">Apple Music could not be opened. Check your internet connection and try again.</string>
     <string name="spotify_jam_setting">Join Spotify Jams (experimental)</string>
@@ -6618,7 +6621,8 @@
     <!-- %1$s is the name of another music app. -->
     <string name="spotify_jam_found">This is a jam from %1$s.</string>
     <string name="spotify_jam_join_here">Join here (experimental)</string>
-    <string name="spotify_jam_title">Spotify Jam (experimental)</string>
+    <string name="spotify_jam_title">Spotify Jam</string>
+    <string name="spotify_jam_subtitle">Experimental. Music plays on the host's device.</string>
     <string name="spotify_jam_warning">Spotify does not allow other apps to join its Jams, so it could ban the account you sign in with. Use only a spare account that you can afford to lose, never your main one.</string>
     <string name="spotify_jam_warning_scope">You sign in on Spotify's own page. This app keeps the session in secure storage until you remove the account. The music plays on the host's device, not on this one.</string>
     <string name="spotify_jam_warning_accept">I understand, sign in</string>
