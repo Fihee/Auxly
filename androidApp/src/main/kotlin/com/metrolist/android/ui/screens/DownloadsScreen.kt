@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,8 +72,13 @@ import com.metrolist.shared.generated.resources.queued
 import com.metrolist.shared.generated.resources.remove
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.see_all
+import com.metrolist.shared.model.displayThumbnailUrl
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.LensEmptyMessage
+import com.metrolist.shared.ui.design.lens.LensProgressLine
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.StorageConfirmationDialog
 import com.metrolist.shared.ui.theme.slideMotion
@@ -145,6 +152,16 @@ fun DownloadsScreen(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DownloadsEmptyState(modifier: Modifier = Modifier) {
+    if (usesLensLook()) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            LensEmptyMessage(
+                icon = MetrolistIcons.Outlined.Download,
+                title = stringResource(Res.string.downloads_empty),
+                description = stringResource(Res.string.downloads_empty_hint),
+            )
+        }
+        return
+    }
     var appeared by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { appeared = true }
     val scale by animateFloatAsState(
@@ -218,7 +235,7 @@ internal fun DownloadQueuePanel(
     val waitingCount = pending.size - failedCount
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.medium,
+        shape = if (usesLensLook()) RoundedCornerShape(22.dp) else MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
@@ -276,11 +293,15 @@ private fun DownloadQueueRow(
     modifier: Modifier = Modifier,
 ) {
     val songId = request.song.id
+    val lens = usesLensLook()
     Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (lens) {
+            AsyncImage(request.song.displayThumbnailUrl, Modifier.padding(end = 12.dp).size(48.dp).clip(RoundedCornerShape(8.dp)))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 request.song.title,
-                style = MaterialTheme.typography.bodyMedium,
+                style = if (lens) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
                 maxLines = if (Settings.shared.multilineSongTitles) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -324,7 +345,9 @@ private fun DownloadQueueRow(
                 overflow = TextOverflow.Ellipsis,
             )
             if (request.state == DownloadQueueState.RUNNING) {
-                if (progress == null) {
+                if (lens) {
+                    LensProgressLine(progress, Modifier.padding(top = 4.dp))
+                } else if (progress == null) {
                     LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 } else {
                     LinearWavyProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())

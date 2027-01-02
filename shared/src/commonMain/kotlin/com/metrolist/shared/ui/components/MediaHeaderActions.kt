@@ -78,6 +78,10 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.clear_search
 import com.metrolist.shared.generated.resources.search_songs
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.design.lens.LensActionButton
+import com.metrolist.shared.ui.design.lens.LensSearchField
+import com.metrolist.shared.ui.design.lens.LensSearchFieldButton
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.theme.dimmed
@@ -133,9 +137,14 @@ fun InlineSearchRow(
                 ) {
                     Box(Modifier.weight(1f)) { orderControls?.invoke() }
                     if (onSearchToggle != null) {
+                        val buttonModifier = Modifier.focusRequester(searchButtonFocus).tvFocusHighlight(CircleShape)
+                        if (usesLensLook()) {
+                            LensActionButton(MetrolistIcons.Default.Search, placeholder, onSearchToggle, buttonModifier)
+                            return@Row
+                        }
                         FilledTonalIconButton(
                             onClick = onSearchToggle,
-                            modifier = Modifier.focusRequester(searchButtonFocus).tvFocusHighlight(CircleShape),
+                            modifier = buttonModifier,
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(MetrolistIcons.Default.Search, placeholder)
@@ -271,6 +280,36 @@ fun CompactSearchBar(
         snapshotFlow { textFieldState.text.toString() }.collect { text ->
             if (text != latestValue) latestOnValueChange(text)
         }
+    }
+
+    if (usesLensLook()) {
+        LensSearchField(
+            state = textFieldState,
+            placeholder = placeholder,
+            onSearch = {
+                onSearch?.invoke()
+                focusManager.clearFocus()
+            },
+            modifier = modifier,
+            fieldModifier =
+                Modifier
+                    .retainPlaybackKeyFocus()
+                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
+            height = 44.dp,
+            trailing =
+                if (query.isNotEmpty() || onClose != null) {
+                    {
+                        LensSearchFieldButton(
+                            icon = MetrolistIcons.Default.Close,
+                            contentDescription = stringResource(Res.string.clear_search),
+                            onClick = { if (query.isNotEmpty()) onQueryChange("") else onClose?.invoke() },
+                        )
+                    }
+                } else {
+                    null
+                },
+        )
+        return
     }
 
     Surface(

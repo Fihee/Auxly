@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -115,8 +114,16 @@ import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.isAiLabeled
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.LensCapsule
+import com.metrolist.shared.ui.design.lens.LensDivider
+import com.metrolist.shared.ui.design.lens.LensEmptyMessage
+import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
+import com.metrolist.shared.ui.design.lens.lensItemMotion
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.MediaMenuSheet
 import com.metrolist.shared.ui.menu.historySelectionMenuModel
@@ -265,7 +272,12 @@ fun HistoryContent(
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        scrolledContainerColor =
+                            if (usesLensLook()) {
+                                MaterialTheme.colorScheme.surface
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            },
                     ),
                 scrollBehavior = scrollBehavior,
             )
@@ -287,7 +299,7 @@ fun HistoryContent(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(error, color = MaterialTheme.colorScheme.error)
-                        Button(onClick = onRefresh, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+                        RetryButton(onClick = onRefresh)
                     }
                 }
 
@@ -358,6 +370,10 @@ fun HistoryContent(
                             grouped.forEach { (header, sectionEntries) ->
                                 if (header.isNotEmpty()) {
                                     item(key = "header_$header", contentType = "header") {
+                                        if (usesLensLook()) {
+                                            LensSectionHeading(header, Modifier.padding(top = 20.dp, bottom = 4.dp))
+                                            return@item
+                                        }
                                         Text(
                                             header,
                                             style = MaterialTheme.typography.labelLarge,
@@ -380,6 +396,7 @@ fun HistoryContent(
                                             else -> HistoryEntryGroupPosition.MIDDLE
                                         }
                                     HistoryEntryRow(
+                                        modifier = if (usesLensLook()) lensItemMotion() else Modifier,
                                         title = entry.title,
                                         artists = entry.artists,
                                         album = entry.album,
@@ -409,6 +426,7 @@ fun HistoryContent(
                                         deleteText = stringResource(Res.string.delete),
                                         isAiLabeled = isAiLabeled(entry.songId),
                                     )
+                                    if (usesLensLook() && index < sectionEntries.lastIndex) LensDivider(Modifier.padding(start = 60.dp))
                                 }
                             }
                             if (onLoadMore != null) {
@@ -544,6 +562,17 @@ fun HistoryContent(
 
 @Composable
 private fun EmptyHistory(onRefresh: (() -> Unit)?) {
+    if (usesLensLook()) {
+        Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        ) {
+            LensEmptyMessage(MetrolistIcons.Outlined.History, stringResource(Res.string.history_empty))
+            if (onRefresh != null) LensCapsule(stringResource(Res.string.history_refresh), onRefresh)
+        }
+        return
+    }
     Column(
         Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -698,7 +727,7 @@ private fun RemoteDeleteOption(
 ) {
     if (canDeleteRemote) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked, onCheckedChange)
+            SelectionCheckbox(checked, onCheckedChange)
             Spacer(Modifier.width(MdSpacing.xxs))
             Text(stringResource(Res.string.history_also_delete_from_youtube))
         }

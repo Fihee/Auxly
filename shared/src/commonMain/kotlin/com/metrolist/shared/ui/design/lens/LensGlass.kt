@@ -84,7 +84,7 @@ private val NoLight = { 0f }
 @Composable
 fun lensGlassColor(): Color {
     val scheme = MaterialTheme.colorScheme
-    return if (scheme.surface.luminance() < 0.5f) scheme.surfaceContainerHigh else scheme.surface
+    return if (scheme.surface.luminance() < 0.5f) scheme.surfaceContainerHigh.compositeOver(scheme.surface) else scheme.surface
 }
 
 /** The light that catches the upper edge of the glass and fades toward the lower one. */

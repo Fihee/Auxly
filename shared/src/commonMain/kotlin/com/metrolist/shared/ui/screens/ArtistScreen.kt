@@ -91,6 +91,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.translate
@@ -172,6 +173,7 @@ import com.metrolist.shared.ui.components.LikedBadge
 import com.metrolist.shared.ui.components.ListItemTitle
 import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.SectionTitle
 import com.metrolist.shared.ui.components.SubscribeConfetti
 import com.metrolist.shared.ui.components.VideoShelf
@@ -186,7 +188,13 @@ import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.loadingShimmer
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberCurrentSongArtworkRotation
+import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.components.squareArtworkSlot
+import com.metrolist.shared.ui.design.lens.LensArtistActions
+import com.metrolist.shared.ui.design.lens.LensCapsule
+import com.metrolist.shared.ui.design.lens.LensTintedPage
+import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
@@ -273,54 +281,56 @@ fun ArtistScreen(
         }
     val state = listState ?: rememberLazyListState()
     Box(modifier.fillMaxSize()) {
-        ArtistScreenLayout(
-            isLoading = isLoading,
-            hasContent = artist != null,
-            errorMessage = errorMessage,
-            onRefresh = onRefresh,
-            onBackClick = onBackClick,
-        ) {
-            ArtistScreenContent(
-                artist = artist ?: initialArtist,
-                isPlaceholder = artist == null,
-                currentSongId = currentSongId,
-                isPlaying = isPlaying,
-                onItemsVisible = onItemsVisible,
-                sections = sections,
-                sectionBrowseIds = sectionBrowseIds,
-                loadableSections = loadableSections,
-                sectionContinuation = sectionContinuation,
-                onItemClick = onItemClick,
-                onVideoItemClick = onVideoItemClick,
-                onAlbumArtworkClick = onAlbumArtworkClick,
-                onItemLongClick = onItemLongClick,
-                songContainer = songContainer,
-                onSectionClick = onSectionClick,
-                onVideoSectionClick = onVideoSectionClick,
-                onPlayItem = onPlayItem,
-                isSongLiked = isSongLiked,
-                onLikeSong = onLikeSong,
+        LensTintedPage((artist ?: initialArtist).let { it.thumbnail ?: it.banner }) {
+            ArtistScreenLayout(
+                isLoading = isLoading,
+                hasContent = artist != null,
+                errorMessage = errorMessage,
+                onRefresh = onRefresh,
                 onBackClick = onBackClick,
-                onMenuClick = onMenuClick,
-                onPlayAllClick = onPlayAllClick,
-                onShuffleClick = onShuffleClick,
-                onMixClick = onMixClick,
-                onRefreshClick = onRefreshClick,
-                listState = state,
-                contentPadding = contentPadding,
-                headerWindowInsets = headerWindowInsets,
-                isSubscribed = isSubscribed,
-                subscribeSuccessCount = subscribeSuccessCount,
-                showSubscribe = showSubscribe && !ArtistEntity.isUnlinkedId(artistId),
-                onSubscribeClick = onSubscribeClick,
-                onUnblockClick = onUnblockClick,
-                description = description,
-                aboutImageUrl = aboutImageUrl,
-                artistLogoUrl = artistLogoUrl,
-                onAboutClick = onAboutClick,
-                headerVideoLayer = headerVideoLayer,
-                onAppBarVisibleChange = onAppBarVisibleChange,
-            )
+            ) {
+                ArtistScreenContent(
+                    artist = artist ?: initialArtist,
+                    isPlaceholder = artist == null,
+                    currentSongId = currentSongId,
+                    isPlaying = isPlaying,
+                    onItemsVisible = onItemsVisible,
+                    sections = sections,
+                    sectionBrowseIds = sectionBrowseIds,
+                    loadableSections = loadableSections,
+                    sectionContinuation = sectionContinuation,
+                    onItemClick = onItemClick,
+                    onVideoItemClick = onVideoItemClick,
+                    onAlbumArtworkClick = onAlbumArtworkClick,
+                    onItemLongClick = onItemLongClick,
+                    songContainer = songContainer,
+                    onSectionClick = onSectionClick,
+                    onVideoSectionClick = onVideoSectionClick,
+                    onPlayItem = onPlayItem,
+                    isSongLiked = isSongLiked,
+                    onLikeSong = onLikeSong,
+                    onBackClick = onBackClick,
+                    onMenuClick = onMenuClick,
+                    onPlayAllClick = onPlayAllClick,
+                    onShuffleClick = onShuffleClick,
+                    onMixClick = onMixClick,
+                    onRefreshClick = onRefreshClick,
+                    listState = state,
+                    contentPadding = contentPadding,
+                    headerWindowInsets = headerWindowInsets,
+                    isSubscribed = isSubscribed,
+                    subscribeSuccessCount = subscribeSuccessCount,
+                    showSubscribe = showSubscribe && !ArtistEntity.isUnlinkedId(artistId),
+                    onSubscribeClick = onSubscribeClick,
+                    onUnblockClick = onUnblockClick,
+                    description = description,
+                    aboutImageUrl = aboutImageUrl,
+                    artistLogoUrl = artistLogoUrl,
+                    onAboutClick = onAboutClick,
+                    headerVideoLayer = headerVideoLayer,
+                    onAppBarVisibleChange = onAppBarVisibleChange,
+                )
+            }
         }
         overlay()
     }
@@ -366,7 +376,7 @@ private fun ArtistScreenLayout(
                     ) {
                         Text(stringResource(Res.string.error_occurred), color = MaterialTheme.colorScheme.error)
                         Text(errorMessage?.takeIf(String::isNotBlank) ?: stringResource(Res.string.error_unknown))
-                        Button(onClick = onRefresh, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+                        RetryButton(onClick = onRefresh)
                     }
                 }
 
@@ -747,12 +757,18 @@ private fun ArtistTopAppBarOverlay(
     LaunchedEffect(showAppBar) { onAppBarVisibleChange(showAppBar) }
     val progress by animateFloatAsState(if (showAppBar) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
     val surface = MaterialTheme.colorScheme.surface
-    val iconColor = lerp(Color.White, MaterialTheme.colorScheme.onSurface, progress)
+    val lens = usesLensLook()
+    val iconColor = if (lens) MaterialTheme.colorScheme.onSurface else lerp(Color.White, MaterialTheme.colorScheme.onSurface, progress)
     // The list starts behind this bar, so D-pad focus search never treats it as below.
     val buttonModifier =
         Modifier
-            .drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
-            .focusProperties { if (isTv) down = contentFocusRequester }
+            .then(
+                if (lens) {
+                    Modifier.padding(horizontal = 4.dp).size(44.dp).lensGlass(CircleShape)
+                } else {
+                    Modifier.drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
+                },
+            ).focusProperties { if (isTv) down = contentFocusRequester }
     TopAppBar(
         title = {
             Text(
@@ -1182,6 +1198,20 @@ private fun ArtistHeader(
                         onClick = onUnblockClick ?: {},
                         horizontalPadding = 20.dp,
                         enabled = actionsEnabled && onUnblockClick != null,
+                    )
+                } else if (usesLensLook()) {
+                    LensArtistActions(
+                        isSubscribed = isSubscribed,
+                        showSubscribe = showSubscribe,
+                        enabled = actionsEnabled,
+                        onPhoto = pillContent,
+                        behindPhotoText = if (isLightSurface) MaterialTheme.colorScheme.surface else Color.Black,
+                        onPlay = onPlayAllClick,
+                        onShuffle = onShuffleClick,
+                        onRadio = onMixClick,
+                        onSubscribe = onSubscribeClick,
+                        modifier = Modifier.weight(1f, fill = false),
+                        subscribeOverlay = { SubscribeConfetti(subscribeSuccessCount, it) },
                     )
                 } else {
                     val pillPadding = if (useCompactControls) PaddingValues(horizontal = 12.dp) else ButtonDefaults.ContentPadding
@@ -1659,10 +1689,12 @@ private fun ArtistSectionContent(
             AlbumArtworkSource(release, token) {
                 onAlbumArtworkClick?.invoke(release, token) ?: onItemClick(release)
             }
+        val lens = usesLensLook()
         Surface(
             modifier = if (isWide) Modifier.padding(horizontal = 24.dp).fillMaxWidth() else artistCardModifier(false),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = if (lens) RectangleShape else MaterialTheme.shapes.large,
+            color = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Row(
                 modifier =
@@ -1677,7 +1709,7 @@ private fun ArtistSectionContent(
                             },
                             onLongClick = { onItemLongClick(release) },
                             onLongClickLabel = menuLabel,
-                        ).padding(16.dp),
+                        ).padding(if (lens) 0.dp else 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 AsyncImage(
@@ -1703,10 +1735,17 @@ private fun ArtistSectionContent(
                     Spacer(Modifier.weight(1f))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = if (isWide) Arrangement.Start else Arrangement.End,
+                        horizontalArrangement = if (isWide || lens) Arrangement.Start else Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (onPlayItem != null) {
+                        if (onPlayItem != null && lens) {
+                            LensCapsule(
+                                label = stringResource(Res.string.play),
+                                onClick = { onPlayItem(release) },
+                                leadingIcon = MetrolistIcons.Filled.PlayArrow,
+                                contentColor = MaterialTheme.colorScheme.primary,
+                            )
+                        } else if (onPlayItem != null) {
                             Button(onClick = { onPlayItem(release) }, shapes = ButtonDefaults.shapes()) {
                                 Icon(MetrolistIcons.Filled.PlayArrow, null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -1772,7 +1811,7 @@ private fun ArtistSectionContent(
         }
     } else if (!isVideo && isSongShelf) {
         if (isTopTracks) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = if (isWide) horizontalPadding else songRowHorizontalPadding())) {
                 ArtistSongRows(
                     songs = remember(items) { items.take(5) },
                     isWide = isWide,
@@ -1794,7 +1833,7 @@ private fun ArtistSectionContent(
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.heightIn(min = 56.dp * songRows).carouselScroll(pagerState, flingBehavior),
-                contentPadding = PaddingValues(horizontal = horizontalPadding),
+                contentPadding = PaddingValues(horizontal = if (isWide) horizontalPadding else songRowHorizontalPadding()),
                 pageSpacing = if (isWide) horizontalPadding else 8.dp,
                 flingBehavior = flingBehavior,
                 verticalAlignment = Alignment.Top,

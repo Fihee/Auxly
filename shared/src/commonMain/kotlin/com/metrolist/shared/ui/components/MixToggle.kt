@@ -15,11 +15,15 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.beta_tag
 import com.metrolist.shared.generated.resources.mixing_enable
+import com.metrolist.shared.ui.design.lens.LensCapsule
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -36,6 +40,17 @@ internal fun MixToggle(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (usesLensLook()) {
+        val summary = if (checked) analysisSummary() else null
+        LensCapsule(
+            label = listOfNotNull(mixingTitle(), summary).joinToString(" · "),
+            onClick = { onCheckedChange(!checked) },
+            modifier = modifier.semantics { selected = checked },
+            leadingIcon = MetrolistIcons.Outlined.Tune,
+            selected = checked,
+        )
+        return
+    }
     val height = ButtonDefaults.MinHeight
     ToggleButton(
         checked = checked,

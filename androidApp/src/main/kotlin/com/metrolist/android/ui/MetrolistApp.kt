@@ -342,6 +342,7 @@ import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
+import com.metrolist.shared.ui.design.lens.LensLibraryTitle
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTvAmbience
 import com.metrolist.shared.ui.design.lens.LensTvAmbientBackground
@@ -1715,7 +1716,9 @@ fun MetrolistApp(
                                                                 }
 
                                                                 Screen.Library -> {
-                                                                    if (usesLensLook || usesLensTvLook) {
+                                                                    if (usesLensLook) {
+                                                                        LensLibraryTitle()
+                                                                    } else if (usesLensTvLook) {
                                                                         LensTitle(stringResource(Res.string.filter_library))
                                                                     } else {
                                                                         TopBarTitle(stringResource(Res.string.filter_library))

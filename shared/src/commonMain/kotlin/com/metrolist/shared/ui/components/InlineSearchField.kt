@@ -27,6 +27,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.clear_search
+import com.metrolist.shared.ui.design.lens.LensSearchField
+import com.metrolist.shared.ui.design.lens.LensSearchFieldButton
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,6 +61,28 @@ fun InlineSearchField(
                     latestOnQueryChange(text)
                 }
             }
+    }
+
+    if (usesLensLook()) {
+        LensSearchField(
+            state = textFieldState,
+            placeholder = placeholder,
+            onSearch = { if (onSearch != null) onSearch(textFieldState.text.toString()) else focusManager.clearFocus() },
+            modifier = modifier,
+            trailing =
+                if (query.isNotEmpty()) {
+                    {
+                        LensSearchFieldButton(
+                            icon = MetrolistIcons.Default.Close,
+                            contentDescription = stringResource(Res.string.clear_search),
+                            onClick = { onQueryChange("") },
+                        )
+                    }
+                } else {
+                    null
+                },
+        )
+        return
     }
 
     val colors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
