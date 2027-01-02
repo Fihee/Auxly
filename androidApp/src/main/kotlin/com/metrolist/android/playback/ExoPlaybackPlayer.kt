@@ -1498,6 +1498,8 @@ class ExoPlaybackPlayer(
         activeAudioSource?.updatePlaybackPosition(target)
         activeVideoSource?.updatePlaybackPosition(target)
         exo.seekTo(target)
+        // A song that ended, such as at the sleep timer's stop, can play again and has to end again.
+        lastEofInstance = 0L
         // A waiting Mix replacement reads the real player clock as soon as the seek is published.
         _currentPosition.value = target
         maybeRecoverAudioOutput(userAction = AudioOutputUserAction.SEEK)
