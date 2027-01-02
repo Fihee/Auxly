@@ -1,5 +1,14 @@
 # Home scrolling and player gestures, exercised on the low-end benchmark device.
 # AGP expands these source-level rules and R8 rewrites them for the release DEX.
+# The Lens look and its long song lists.
+HSPLcom/metrolist/shared/ui/design/lens/**->**(**)**
+HSPLcom/metrolist/shared/ui/components/SongRowActionsKt**->**(**)**
+HSPLcom/metrolist/shared/ui/components/GroupedListItemKt**->**(**)**
+HSPLcom/metrolist/shared/ui/components/SwipeGestureHandlerKt**->**(**)**
+HSPLcom/metrolist/shared/ui/components/YTItemCardsKt**->**(**)**
+HSPLcom/metrolist/shared/ui/screens/PlaylistContentKt**->**(**)**
+HSPLcom/metrolist/android/ui/screens/PlaylistScreenKt**->**(**)**
+HSPLme/saket/swipe/**->**(**)**
 # Cold start holds the splash screen until App startup, settings, Koin and the theme are ready.
 HSPLcom/metrolist/android/App**->**(**)**
 HSPLcom/metrolist/android/MainActivity**->**(**)**

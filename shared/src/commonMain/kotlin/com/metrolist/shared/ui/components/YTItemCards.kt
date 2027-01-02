@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -134,7 +131,6 @@ import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.navigationPageSource
-import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberAlbumArtworkSource
 import com.metrolist.shared.ui.theme.gridCellInset
 import com.metrolist.shared.ui.theme.gridCellShape
@@ -492,13 +488,7 @@ fun SongListItem(
         if (trailingContent != null) {
             trailingContent()
         } else {
-            IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    MetrolistIcons.Default.MoreVert,
-                    contentDescription = stringResource(Res.string.more_options),
-                    tint = if (isCurrent) contentColor else LocalContentColor.current,
-                )
-            }
+            RowMenuButton(onShowMenu, tint = if (isCurrent) contentColor else Color.Unspecified)
         }
     }
 }
@@ -1042,13 +1032,7 @@ fun YTListItem(
         } else if (lensPhone && item is SongItem && onShowMenu != null) {
             SongRowActions(item, onShowMenu)
         } else if (onShowMenu != null) {
-            IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    MetrolistIcons.Default.MoreVert,
-                    contentDescription = stringResource(Res.string.more_options),
-                    tint = if (currentSong) contentColor else LocalContentColor.current,
-                )
-            }
+            RowMenuButton(onShowMenu, tint = if (currentSong) contentColor else Color.Unspecified)
         }
     }
 }

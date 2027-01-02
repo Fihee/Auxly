@@ -139,6 +139,7 @@ import com.metrolist.shared.ui.components.LocalSwipeRowColor
 import com.metrolist.shared.ui.components.PlaylistCoverImage
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.RowMenuButton
 import com.metrolist.shared.ui.components.SongThumbnailPlayingIndicator
 import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTListItem
@@ -2001,13 +2002,7 @@ private fun TopResultItem(
             }
         }
 
-        IconButton(modifier = Modifier.navigationPopupSource(), onClick = onMenuClick, shapes = IconButtonDefaults.shapes()) {
-            Icon(
-                imageVector = MetrolistIcons.Default.MoreVert,
-                contentDescription = stringResource(Res.string.more_options),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        RowMenuButton(onMenuClick, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

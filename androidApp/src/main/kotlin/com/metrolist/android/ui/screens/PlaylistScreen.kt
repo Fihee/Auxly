@@ -711,13 +711,12 @@ fun PlaylistScreen(
                         .maxOrNull()
                         ?: -1
                 if (lastVisibleSongIndex < 0) return@snapshotFlow emptyList<String>()
-                presentation.songs
-                    .asSequence()
-                    .drop((lastVisibleSongIndex + 1).coerceAtLeast(0))
-                    .take(artworkLookahead)
+                val songs = presentation.songs
+                val next = (lastVisibleSongIndex + 1).coerceAtMost(songs.size)
+                songs
+                    .subList(next, (next + artworkLookahead).coerceAtMost(songs.size))
                     .mapNotNull { it.previewThumbnailUrl }
                     .distinct()
-                    .toList()
             }.distinctUntilChanged()
                 .collect(requests::update)
         } finally {

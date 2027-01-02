@@ -2,7 +2,7 @@ import sys
 from lib import *
 import statistics as st
 d = Dev(); HZ = 16.7
-LISTS = ["PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i", "PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj", "PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI", "PLDIoUOhQQPlXr63I_vwF9GD8sAKh77dWU", "PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG", "PLgzTt0k8mXzEk586ze4BjvDXR7c-TUSnx"]
+LISTS = ["PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj", "PLirAqAtl_h2r5g8xGajEwdXd3x1sZh8hC", "PL3-sRm8xAzY9gpXTMGVHJWy_FMD67NBed", "PLO7-VO1D0_6NYoMAN0XncJu2tvibirSmN", "PLH6pfBXQXHEC2uDmDy5oi3tHW6X8kZ2Jo"]
 def fs(reset=False):
     o = d.sh(f"dumpsys gfxinfo {P} framestats"); d.sh(f"dumpsys gfxinfo {P} reset")
     rows = []
@@ -28,7 +28,7 @@ def fling(n, down=True, gap=.55):
     rows = []
     for i in range(n):
         a, b = (.8, .25) if down else (.25, .8)
-        d.sh(f"input swipe {int(d.w*.45)} {int(d.h*a)} {int(d.w*.45)} {int(d.h*b)} 70"); time.sleep(gap)
+        d.sh(f"input swipe {int(d.w*.45)} {int(d.h*a)} {int(d.w*.45)} {int(d.h*b)} 110"); time.sleep(gap)
         rows += fs()
     return rows
 def first(): return [n["t"] for n in d.nodes() if n["t"]][:40]
@@ -37,34 +37,38 @@ def openlist(pl, wait=12):
 best = None
 def session(kind, apk, prof):
     global best
-    d.sh(f"pm uninstall {P}"); d.setup(apk); time.sleep(5); d.tap("Never show this again|Not now|Skip", t=2)
+    d.sh(f"pm uninstall {P}"); print("INSTALL", kind, subprocess.run(["adb", "install", "-g", apk], capture_output=True, text=True).stdout.strip()[-60:])
+    x = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><boolean name="completed_v1" value="true" /></map>\n'
+    open("/tmp/ob.xml", "w").write(x); D = f"/data/data/{P}"
+    subprocess.run(["adb", "push", "/tmp/ob.xml", "/data/local/tmp/ob.xml"], capture_output=True)
+    print(d.sh(f"mkdir -p {D}/shared_prefs; cp /data/local/tmp/ob.xml {D}/shared_prefs/metrolist_onboarding.xml; chown -R $(stat -c %u:%g {D}) {D}/shared_prefs; chmod 771 {D}/shared_prefs; chmod 660 {D}/shared_prefs/*; restorecon -R {D}"))
+    d.start(12); d.tap("Never show this again|Not now|Skip", t=2)
     if best is None:
         found = []
         for pl in LISTS:
-            openlist(pl); t = first(); c = [int(m.group(1).replace(",", "")) for x in t for m in [re.search(r"([\d,]+) (?:songs|tracks)", x)] if m]
-            print("LIST", pl, c, t[:14], flush=True); found.append((max(c or [0]), pl))
-        best = max(found)[1]; print("BEST", best); d.shot("list")
-        d.sh(f"run-as {P} rm -rf cache")
-    openlist(best); fs(); d.shot(kind + "-top", False)
-    rep(kind + " first swipes (1st page, new covers)", fling(3)); rep(kind + " next swipes (loading pages)", fling(14))
-    d.shot(kind + "-deep"); print("TEXT", first()[:8])
-    rep(kind + " back up (covers known)", fling(14, False)); rep(kind + " down again", fling(14))
-    openlist(best, 8); fs(); rep(kind + " reopened", fling(14))
+            openlist(pl); t = first(); c = [int(m.group(1).replace(",", "")) for x in t for m in [re.search(r"([\d,]+) (?:songs|tracks) •", x)] if m]
+            print("LIST", pl, c, [x[:60] for x in t[:4]], flush=True); found.append((max(c or [0]), pl))
+        best = max(found)[1]; print("BEST", best)
+    for k in (1, 2):
+        d.sh(f"am force-stop {P}; rm -rf {D}/cache/*"); openlist(best, 14); fs()
+        if k == 1: d.shot(kind + "-top")
+        rep(f"{kind} #{k} down, new covers", fling(16)); print("TEXT", first()[:3], d.media()["state"])
+        rep(f"{kind} #{k} up, known covers", fling(16, False)); rep(f"{kind} #{k} down again", fling(16))
     if prof:
-        for cached in (0, 1):
-            d.sh(f"am force-stop {P}")
-            if not cached: d.sh(f"run-as {P} rm -rf cache")
-            openlist(best, 9); pid = d.sh(f"pidof {P}")
-            pr = subprocess.Popen(["adb", "shell", f"cd /data/local/tmp; simpleperf record -e cpu-clock -f 1000 -g -t {pid} --duration 11 -o /data/local/tmp/p.data"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            time.sleep(1); fling(12, gap=.3); print("PERF", pr.communicate()[0][-400:])
-            for a in ("--children", ""):
-                o = d.sh(f"cd /data/local/tmp; simpleperf report -i p.data {a} --sort symbol --percent-limit 0.4 2>&1", 300)
-                ls = [l for l in o.splitlines() if "%" in l]
-                print(f"PROFILE cached={cached} {a}", len(ls))
-                for l in ls[:420 if a else 60]: print("PF", l.strip()[:230])
+        d.sh(f"am force-stop {P}; rm -rf {D}/cache/*"); openlist(best, 14); pid = d.sh(f"pidof {P}")
+        pr = subprocess.Popen(["adb", "shell", f"cd /data/local/tmp; simpleperf record -e cpu-clock -f 1000 -g -t {pid} --duration 11 -o p.data"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        time.sleep(1); fling(12, gap=.3); print("PERF", pr.communicate()[0][-200:])
+        o = d.sh("cd /data/local/tmp; simpleperf report -i p.data --children --sort symbol --percent-limit 0.3 2>&1", 300)
+        ls = [l for l in o.splitlines() if "%" in l]; print("PROFILE", len(ls))
+        for l in ls:
+            if not re.search("art::|lambda|Synthetic|_JNI", l): print("PF", l.strip()[:200])
 d.sh("cmd uimode night yes"); subprocess.run(["adb", "root"]); time.sleep(5)
 ap = os.environ["GITHUB_WORKSPACE"] + "/apk/"
-session("debug", ap + "debug.apk", True)
-session("release", ap + "release.apk", False)
-print("COMPILE", d.sh(f"cmd package compile -m speed-profile -f {P}", 200)); openlist(best, 8); fs(); rep("release after Android optimised it", fling(14))
+session("old release", ap + "base/release.apk", False)
+session("new release", ap + "release.apk", False)
+session("old debug", ap + "base/debug.apk", False)
+session("new debug", ap + "debug.apk", True)
+for n, a in (("old", "base/"), ("new", "")):
+    session(n + " release again", ap + a + "release.apk", False)
+    print("COMPILE", d.sh(f"cmd package compile -m speed-profile -f {P}", 200)); openlist(best, 10); fs(); rep(n + " release, optimised by Android", fling(16)); rep(n + " release, optimised, up", fling(16, False))
 o = d.sh("logcat -d -b crash | tail -40"); print("CRASH", o[-1500:] if P in o else "none")

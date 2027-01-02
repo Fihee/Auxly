@@ -5,6 +5,7 @@ on:
     paths: ['.github/phone-check/**', '.github/workflows/phone-check.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: phone-check-${{ github.sha }}
   cancel-in-progress: true
@@ -44,7 +45,7 @@ jobs:
   try:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 58
     strategy:
       fail-fast: false
       matrix:
@@ -58,7 +59,13 @@ jobs:
         with:
           name: phone-check-apk
           path: apk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: phone-check-apk
+          path: apk/base
+          run-id: 53298197673
+          github-token: ${{ github.token }}
       # Findings are in the log. The job stays green so that a finding sends no failure email.
       - continue-on-error: true
-        timeout-minutes: 42
+        timeout-minutes: 48
         run: bash .github/phone-check/boot.sh ${{ matrix.job }}

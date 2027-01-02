@@ -3,8 +3,10 @@ package com.metrolist.shared.ui.design.lens
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -15,6 +17,10 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlurEffect
@@ -39,12 +45,21 @@ fun <T> LensSwap(
     contentKey: (T) -> Any? = { it },
     content: @Composable (T) -> Unit,
 ) {
+    val first = remember { target }
+    var hasChanged by remember { mutableStateOf(false) }
+    if (contentKey(target) != contentKey(first)) hasChanged = true
+    // Long lists hold one per row, and most never change while they are on screen, so the animation waits for a change.
+    if (!hasChanged) {
+        Box(modifier, contentAlignment = Alignment.Center) { content(target) }
+        return
+    }
+    val state = remember { MutableTransitionState(first) }
+    state.targetState = target
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val calm = Settings.shared.usesCompatibilityMode
     val blurs = !calm && supportsNativeBlur() && Settings.shared.allowsLiveBlur
     val startScale = if (calm) 1f else SWAP_SCALE
-    AnimatedContent(
-        targetState = target,
+    rememberTransition(state, label = "lensSwap").AnimatedContent(
         modifier = modifier,
         transitionSpec = {
             (fadeIn(effects) + scaleIn(LensMotion.morph(), startScale))
@@ -53,7 +68,6 @@ fun <T> LensSwap(
         },
         contentAlignment = Alignment.Center,
         contentKey = contentKey,
-        label = "lensSwap",
     ) { state ->
         if (blurs) {
             val blur = transition.animateFloat({ effects }, label = "lensSwapBlur") { if (it == EnterExitState.Visible) 0f else 1f }

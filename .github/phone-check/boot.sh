@@ -21,9 +21,9 @@ ready() { for w in $(seq 70); do sleep 5; [ "$(timeout 10 adb -s $1 shell getpro
 adb start-server; boot a 5554; [[ $JOB = jam || $JOB = together || $JOB = mic ]] && { sleep 5; boot b 5556; ready emulator-5556; }; ready emulator-5554
 for s in $(adb devices | grep -o '^emulator-[0-9]*'); do
   adb -s $s shell 'settings put global hide_error_dialogs 1'
-  if [ $JOB = tablet ]; then adb -s $s shell 'wm size 1280x800; wm density 160'; else adb -s $s shell 'wm size 720x1600; wm density 280'; fi
+  if [ $JOB = tablet ]; then adb -s $s shell 'wm size 1280x800; wm density 160'; else adb -s $s shell 'wm size 360x800; wm density 140'; fi
 done
 sleep 40
-cd .github/phone-check; timeout 2100 /tmp/v/bin/python run.py $JOB "$GITHUB_WORKSPACE/apk/auxly.apk"
+cd .github/phone-check; timeout 2600 /tmp/v/bin/python run.py $JOB "$GITHUB_WORKSPACE/apk/auxly.apk"
 echo "EXIT $?"; tail -5 /tmp/a.log
 exit 0
