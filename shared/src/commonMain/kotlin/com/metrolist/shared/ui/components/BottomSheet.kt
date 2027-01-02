@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
+import com.metrolist.shared.ui.player.GLASS_HANDOVER_PROGRESS
 import com.metrolist.shared.ui.player.LocalPlayerArtworkHandoff
 import com.metrolist.shared.ui.player.PlayerArtworkHandoff
 import com.metrolist.shared.ui.utils.CONTENT_BACKDROP_TINT_ALPHA
@@ -408,7 +409,12 @@ fun BottomSheet(
                     if (morphCollapsedContainer) {
                         val color = if (style != null) lerp(style.color.copy(alpha = 1f), expandedColor, progress) else expandedColor
                         val backdrop = style?.backdrop
-                        drawOutline(outline, color)
+                        drawOutline(
+                            outline,
+                            color,
+                            alpha =
+                                if (style?.glass == true) (progress / GLASS_HANDOVER_PROGRESS).coerceIn(0f, 1f) else 1f,
+                        )
                         // Turn opaque early in the expansion, so the blur never has to cover a large part of the screen.
                         if (backdrop != null && bounds != null && progress < BACKDROP_MAX_PROGRESS) {
                             drawContentBackdrop(backdrop, container.coordinates, playerSheetBounds(bounds, size, progress))

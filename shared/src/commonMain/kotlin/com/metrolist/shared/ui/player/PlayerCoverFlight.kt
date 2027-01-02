@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Dp
@@ -27,6 +28,9 @@ import kotlin.math.roundToInt
 
 /** The flying cover is in place here. The player's own cover then shows under it while it fades out. */
 private const val LANDING_PROGRESS = 0.85f
+
+/** The container has taken over from the mini player's glass here, while the two are still about the same size. */
+internal const val GLASS_HANDOVER_PROGRESS = 0.05f
 
 /** The flying cover is gone here. It lies over the title, so it must not linger. */
 private const val LANDED_PROGRESS = 0.9f
@@ -123,6 +127,13 @@ internal class PlayerCoverFlight {
 internal fun Modifier.miniPlayerCover(cornerRadius: Dp): Modifier {
     val flight = LocalPlayerArtworkHandoff.current?.flight ?: return this
     return onPlaced { flight.placeSmall(it, cornerRadius) }.drawWithContent { if (!flight.hasLeft()) drawContent() }
+}
+
+/** Hands the mini player's glass over to the growing container, whose edge would otherwise show beside that of the glass. */
+@Composable
+internal fun Modifier.fadesAsPlayerOpens(): Modifier {
+    val flight = LocalPlayerArtworkHandoff.current?.flight ?: return this
+    return graphicsLayer { alpha = (1f - flight.progress() / GLASS_HANDOVER_PROGRESS).coerceIn(0f, 1f) }
 }
 
 /** Marks the full player's cover, where the flight ends. Pass [bounds] when the cover is drawn into a larger element. */

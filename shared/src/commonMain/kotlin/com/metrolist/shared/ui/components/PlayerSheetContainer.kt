@@ -54,6 +54,8 @@ internal data class PlayerSheetContainerStyle(
     val elevation: Dp,
     val border: BorderStroke?,
     val backdrop: ContentBackdrop? = null,
+    /** The collapsed content draws its own glass, so the sheet only turns solid as it opens. */
+    val glass: Boolean = false,
 ) {
     fun shape(progress: Float): Shape {
         val clamped = progress.coerceIn(0f, 1f)
@@ -79,6 +81,7 @@ fun PlayerSheetSurface(
     elevation: Dp,
     border: BorderStroke? = null,
     expressive: Boolean = false,
+    glass: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -87,8 +90,8 @@ fun PlayerSheetSurface(
     // A shadow would show through the translucent container.
     val visibleElevation = if (backdrop == null) elevation else 0.dp
     val style =
-        remember(color, cornerRadius, expressive, visibleElevation, border, backdrop) {
-            PlayerSheetContainerStyle(color, cornerRadius, expressive, visibleElevation, border, backdrop)
+        remember(color, cornerRadius, expressive, visibleElevation, border, backdrop, glass) {
+            PlayerSheetContainerStyle(color, cornerRadius, expressive, visibleElevation, border, backdrop, glass)
         }
     SideEffect { container?.style = style }
     val shape = remember(style) { style.shape(0f) }
@@ -108,7 +111,7 @@ fun PlayerSheetSurface(
                 }
             },
         )
-    val surfaceColor = if (container == null && backdrop == null) color else Color.Transparent
+    val surfaceColor = if (container == null && backdrop == null && !glass) color else Color.Transparent
     val surfaceElevation = if (container == null) visibleElevation else 0.dp
     val surfaceBorder = if (container == null) border else null
     if (onClick == null) {
