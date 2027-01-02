@@ -67,7 +67,15 @@ internal fun LensWindow(
     ) {
         Row(Modifier.fillMaxSize().background(surface)) {
             sidebar?.invoke(
-                if (sidebarIsAttached()) Modifier else Modifier.padding(start = WindowMargin, top = DesktopTitleBarHeight, bottom = WindowMargin),
+                if (sidebarIsAttached()) {
+                    Modifier
+                } else {
+                    Modifier.padding(
+                        start = WindowMargin,
+                        top = DesktopTitleBarHeight,
+                        bottom = WindowMargin,
+                    )
+                },
             )
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 titleBar()

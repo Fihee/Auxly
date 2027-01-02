@@ -34,8 +34,8 @@ import com.metrolist.shared.generated.resources.n_song
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.albumTotalDuration
-import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.menu.artistLinksText
 import com.metrolist.shared.ui.navigation.AlbumArtworkRole
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource

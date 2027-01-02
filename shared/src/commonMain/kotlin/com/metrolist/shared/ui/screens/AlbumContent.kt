@@ -51,11 +51,11 @@ import com.metrolist.shared.generated.resources.recommended
 import com.metrolist.shared.generated.resources.search_no_results
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.PlaylistSongSort
-import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.model.filterForPlaylistSearch
 import com.metrolist.shared.model.sortedForPlaylist
+import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.AlbumHeader
 import com.metrolist.shared.ui.components.CollectionHeaderHorizontalPadding

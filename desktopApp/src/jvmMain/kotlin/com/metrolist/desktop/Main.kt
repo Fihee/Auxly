@@ -181,12 +181,12 @@ import com.metrolist.desktop.window.findRenderApi
 import com.metrolist.desktop.window.findSkiaLayer
 import com.metrolist.desktop.window.jna.User32Extend
 import com.metrolist.desktop.window.jna.primaryDisplayAdapterName
+import com.metrolist.desktop.window.jna.structure.isWindows11OrLater
 import com.metrolist.desktop.window.restoreWindowPosition
 import com.metrolist.desktop.window.runOnDesktopUiThread
 import com.metrolist.desktop.window.setWindowPlacement
 import com.metrolist.desktop.youtube.DesktopPageBoundTokenHost
 import com.metrolist.desktop.youtube.DesktopPageBoundTokenRuntime
-import com.metrolist.desktop.window.jna.structure.isWindows11OrLater
 import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.auth.YouTubeSessionState

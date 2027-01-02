@@ -36,11 +36,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -51,6 +50,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.db.MusicDatabase
@@ -93,6 +93,7 @@ private val SidebarShape = RoundedCornerShape(24.dp)
 private val SidebarItemCorner = 12.dp
 private val SidebarItemShape = RoundedCornerShape(SidebarItemCorner)
 private val SidebarItemHeight = 40.dp
+
 private fun Modifier.attachedPane(
     color: Color,
     edge: Color,
@@ -141,8 +142,7 @@ fun LensSidebarPane(
                     } else {
                         Modifier.lensGlass(SidebarShape, tint = lensPaneTint(), backdrop = backdrop).clip(SidebarShape)
                     },
-                )
-                .lensHighlight(selection.highlight, scheme.onSurface.copy(alpha = if (isDark) 0.16f else 0.08f), SidebarItemCorner),
+                ).lensHighlight(selection.highlight, scheme.onSurface.copy(alpha = if (isDark) 0.16f else 0.08f), SidebarItemCorner),
         ) {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),

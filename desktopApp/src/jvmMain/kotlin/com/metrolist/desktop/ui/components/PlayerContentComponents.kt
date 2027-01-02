@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -241,8 +242,12 @@ fun FullscreenArtwork(
         Box(modifier, content = overlay)
         return
     }
+    val movingArtBehind = LocalMovingArtBehindPlayer.current
     Box(
-        modifier = modifier.desktopPlayerArtwork(currentTrack?.id),
+        modifier =
+            modifier
+                .desktopPlayerArtwork(currentTrack?.id)
+                .then(if (movingArtBehind != null) Modifier.graphicsLayer { alpha = 1f - movingArtBehind() } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         var hasAnimatedFrame by remember(PlayerState.animatedCoverUrl) { mutableStateOf(false) }
@@ -282,7 +287,7 @@ fun FullscreenArtwork(
         }
         AnimatedCover(
             // A blend shows both still covers, so the animated one makes room and stops decoding.
-            url = PlayerState.animatedCoverUrl.takeIf { nextArtworkUrl == null },
+            url = PlayerState.animatedCoverUrl.takeIf { nextArtworkUrl == null && movingArtBehind == null },
             active = PlayerState.isPlaying && !UiState.videoFullscreenObscuresPlayer,
             modifier = Modifier.fillMaxSize().clip(shape),
             contentScale = ContentScale.Crop,

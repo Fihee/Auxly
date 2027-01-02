@@ -350,6 +350,7 @@ fun FullscreenPlayerView(
                             FullscreenContentLayout(
                                 currentTrack = currentTrack,
                                 availableHeight = maxHeight,
+                                topInset = with(LocalDensity.current) { captionInsets.getTop(this).toDp() },
                                 isWide = isWide,
                                 bleedsArtwork = bleedsArtwork,
                                 lyricsFraction = lyricsFraction,

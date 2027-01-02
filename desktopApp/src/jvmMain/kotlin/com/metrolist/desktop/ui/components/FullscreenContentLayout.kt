@@ -88,6 +88,7 @@ import org.jetbrains.compose.resources.stringResource
 fun FullscreenContentLayout(
     currentTrack: SongItem?,
     availableHeight: Dp,
+    topInset: Dp,
     isWide: Boolean,
     bleedsArtwork: Boolean,
     lyricsFraction: Float,
@@ -142,73 +143,76 @@ fun FullscreenContentLayout(
                     }
                 }
             } else if (isWide) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    Box(
-                        modifier = Modifier.weight(1f).fillMaxHeight().padding(end = 40.dp * scale * lyricsFraction),
-                        contentAlignment = Alignment.Center,
+                val player = @Composable {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
                     ) {
-                        if (isLens) {
-                            LensPlayerContent(
-                                currentTrack = currentTrack,
-                                availableHeight = (availableHeight - LensCornerButtonsHeight - 40.dp).coerceAtLeast(0.dp),
-                                toggleWindowFullscreen = toggleWindowFullscreen,
-                                modifier =
-                                    Modifier
-                                        .padding(top = 40.dp, bottom = LensCornerButtonsHeight)
-                                        .verticalScrollWithDrag(rememberScrollState()),
-                            )
-                        } else {
-                            PlayerCoreContent(
-                                currentTrack = currentTrack,
-                                availableHeight = availableHeight,
-                                scale = scale,
-                                sideBySideFraction = 1f - lyricsFraction,
-                                toggleWindowFullscreen = toggleWindowFullscreen,
-                            )
-                        }
-                    }
-
-                    if (lyricsFraction > 0.001f) {
-                        val lyricsScale = fullscreenPlayerScale(lyricsPaneWidth, availableHeight)
                         Box(
-                            modifier =
-                                Modifier
-                                    .weight(lyricsFraction)
-                                    .fillMaxHeight()
-                                    .clipToBounds()
-                                    .graphicsLayer {
-                                        alpha = (lyricsFraction * 1.5f).coerceIn(0f, 1f)
-                                        translationX = (1f - lyricsFraction) * 120.dp.toPx()
-                                    },
-                            contentAlignment = Alignment.CenterStart,
+                            modifier = Modifier.weight(1f).fillMaxHeight().padding(end = 40.dp * scale * lyricsFraction),
+                            contentAlignment = Alignment.Center,
                         ) {
+                            if (isLens) {
+                                LensPlayerContent(
+                                    currentTrack = currentTrack,
+                                    availableHeight = (availableHeight - LensCornerButtonsHeight - 40.dp).coerceAtLeast(0.dp),
+                                    toggleWindowFullscreen = toggleWindowFullscreen,
+                                    modifier =
+                                        Modifier
+                                            .padding(top = 40.dp, bottom = LensCornerButtonsHeight)
+                                            .verticalScrollWithDrag(rememberScrollState()),
+                                )
+                            } else {
+                                PlayerCoreContent(
+                                    currentTrack = currentTrack,
+                                    availableHeight = availableHeight,
+                                    scale = scale,
+                                    sideBySideFraction = 1f - lyricsFraction,
+                                    toggleWindowFullscreen = toggleWindowFullscreen,
+                                )
+                            }
+                        }
+
+                        if (lyricsFraction > 0.001f) {
+                            val lyricsScale = fullscreenPlayerScale(lyricsPaneWidth, availableHeight)
                             Box(
                                 modifier =
                                     Modifier
+                                        .weight(lyricsFraction)
                                         .fillMaxHeight()
-                                        .wrapContentWidth(align = Alignment.Start, unbounded = true)
-                                        .width(minOf(lyricsPaneWidth, 800.dp * lyricsScale))
-                                        .padding(
-                                            top = 78.dp * lyricsScale,
-                                            bottom = maxOf(62.dp * lyricsScale, if (isLens) LensCornerButtonsHeight else 0.dp),
-                                            start = 50.dp * lyricsScale,
-                                            end =
-                                                50.dp * lyricsScale,
-                                        ),
+                                        .clipToBounds()
+                                        .graphicsLayer {
+                                            alpha = (lyricsFraction * 1.5f).coerceIn(0f, 1f)
+                                            translationX = (1f - lyricsFraction) * 120.dp.toPx()
+                                        },
+                                contentAlignment = Alignment.CenterStart,
                             ) {
-                                LyricsSection(textSizeMultiplier = 1.45f * lyricsScale.coerceAtLeast(0.8f))
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxHeight()
+                                            .wrapContentWidth(align = Alignment.Start, unbounded = true)
+                                            .width(minOf(lyricsPaneWidth, 800.dp * lyricsScale))
+                                            .padding(
+                                                top = 78.dp * lyricsScale,
+                                                bottom = maxOf(62.dp * lyricsScale, if (isLens) LensCornerButtonsHeight else 0.dp),
+                                                start = 50.dp * lyricsScale,
+                                                end =
+                                                    50.dp * lyricsScale,
+                                            ),
+                                ) {
+                                    LyricsSection(textSizeMultiplier = 1.45f * lyricsScale.coerceAtLeast(0.8f))
+                                }
                             }
                         }
                     }
+                    if (isLens) {
+                        LensCornerButtons(
+                            color = playerContentColor(),
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 16.dp),
+                        )
+                    }
                 }
-                if (isLens) {
-                    LensCornerButtons(
-                        color = playerContentColor(),
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 16.dp),
-                    )
-                }
+                if (isLens) LensMovingArt(lyricsFraction, topInset, player) else player()
             } else {
                 val viewport = remember { LayoutBoundsHolder() }
                 Column(
