@@ -747,7 +747,12 @@ fun LibraryContent(
                                             }
                                         if (lens) {
                                             LensEmptyMessage(
-                                                icon = if (searchQuery.isNotBlank()) MetrolistIcons.Default.Search else MetrolistIcons.Outlined.LibraryMusic,
+                                                icon =
+                                                    if (searchQuery.isNotBlank()) {
+                                                        MetrolistIcons.Default.Search
+                                                    } else {
+                                                        MetrolistIcons.Outlined.LibraryMusic
+                                                    },
                                                 title = message,
                                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                             )

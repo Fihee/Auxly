@@ -21,16 +21,29 @@ import com.metrolist.shared.settings.Settings
 import org.jetbrains.compose.resources.DrawableResource
 
 fun libraryCover(identifier: String?): DrawableResource? {
-    val lens = Settings.shared.usesLensLook
-    return when (identifier?.let { BuiltinPlaylist.fromId(it.removePrefix("local:"))?.icon } ?: identifier) {
-        AUTO_PLAYLIST_ICON_LIKED -> if (lens) Res.drawable.lens_cover_liked else Res.drawable.library_cover_liked
-        AUTO_PLAYLIST_ICON_DOWNLOADED -> if (lens) Res.drawable.lens_cover_downloaded else Res.drawable.library_cover_downloaded
-        AUTO_PLAYLIST_ICON_TOP100 -> if (lens) Res.drawable.lens_cover_top100 else Res.drawable.library_cover_top100
-        AUTO_PLAYLIST_ICON_CACHED -> if (lens) Res.drawable.lens_cover_cached else Res.drawable.library_cover_cached
-        AUTO_PLAYLIST_ICON_UPLOADED -> if (lens) Res.drawable.lens_cover_uploaded else Res.drawable.library_cover_uploaded
-        "auto_playlist_icon_podcasts" -> if (lens) Res.drawable.lens_cover_podcasts else Res.drawable.library_cover_podcasts
-        "auto_playlist_icon_episodes" -> if (lens) Res.drawable.lens_cover_episodes_for_later else Res.drawable.library_cover_episodes_for_later
-        else -> null
+    val icon = identifier?.let { BuiltinPlaylist.fromId(it.removePrefix("local:"))?.icon } ?: identifier
+    return if (Settings.shared.usesLensLook) {
+        when (icon) {
+            AUTO_PLAYLIST_ICON_LIKED -> Res.drawable.lens_cover_liked
+            AUTO_PLAYLIST_ICON_DOWNLOADED -> Res.drawable.lens_cover_downloaded
+            AUTO_PLAYLIST_ICON_TOP100 -> Res.drawable.lens_cover_top100
+            AUTO_PLAYLIST_ICON_CACHED -> Res.drawable.lens_cover_cached
+            AUTO_PLAYLIST_ICON_UPLOADED -> Res.drawable.lens_cover_uploaded
+            "auto_playlist_icon_podcasts" -> Res.drawable.lens_cover_podcasts
+            "auto_playlist_icon_episodes" -> Res.drawable.lens_cover_episodes_for_later
+            else -> null
+        }
+    } else {
+        when (icon) {
+            AUTO_PLAYLIST_ICON_LIKED -> Res.drawable.library_cover_liked
+            AUTO_PLAYLIST_ICON_DOWNLOADED -> Res.drawable.library_cover_downloaded
+            AUTO_PLAYLIST_ICON_TOP100 -> Res.drawable.library_cover_top100
+            AUTO_PLAYLIST_ICON_CACHED -> Res.drawable.library_cover_cached
+            AUTO_PLAYLIST_ICON_UPLOADED -> Res.drawable.library_cover_uploaded
+            "auto_playlist_icon_podcasts" -> Res.drawable.library_cover_podcasts
+            "auto_playlist_icon_episodes" -> Res.drawable.library_cover_episodes_for_later
+            else -> null
+        }
     }
 }
 
