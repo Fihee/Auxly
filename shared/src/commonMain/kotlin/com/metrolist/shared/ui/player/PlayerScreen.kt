@@ -279,6 +279,7 @@ import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sheetBackContent
 import com.metrolist.shared.ui.components.usesAdaptiveMonochromePlayerControls
+import com.metrolist.shared.ui.design.lens.onLensBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -315,6 +316,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
+/** Keeps the song titles of the queue readable on a bright cover. */
+private const val QUEUE_COVER_DIM = 0.25f
 private const val ARTWORK_TRACK_CHANGE_TIMEOUT_MS = 5_000L
 internal const val ACTIVE_LYRICS_FADE_OUT_MS = 200
 
@@ -3720,9 +3723,12 @@ fun PlayerScreen(
                                     }
                                 },
                             ) {
-                                MaterialTheme(colorScheme = playerAppColorScheme) {
+                                val lensQueue = playerType == PlayerType.LENS && !isTv
+                                val queueShowsCover = lensQueue && usesArtworkBackdrop && currentSong?.displayThumbnail != null
+                                val queueColorScheme = if (queueShowsCover) playerColorScheme.onLensBackdrop() else playerAppColorScheme
+                                MaterialTheme(colorScheme = queueColorScheme) {
                                     val queueBackdropIsDark =
-                                        rememberUpdatedState(playerAppColorScheme.surfaceContainerLow.luminance() < 0.5f)
+                                        rememberUpdatedState(queueShowsCover || playerAppColorScheme.surfaceContainerLow.luminance() < 0.5f)
                                     CompositionLocalProvider(
                                         LocalPlayerAppColorScheme provides playerAppColorScheme,
                                         LocalPlayerBackdropIsDark provides queueBackdropIsDark,
@@ -3731,8 +3737,19 @@ fun PlayerScreen(
                                             modifier =
                                                 Modifier.fillMaxSize().blockInput(!queueSheetState.acceptsInput),
                                             shape = TopRoundedSurfaceShape(QueueSheetCornerRadius),
-                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                            color = if (queueShowsCover) Color.Black else MaterialTheme.colorScheme.surfaceContainerLow,
                                         ) {
+                                            if (queueShowsCover && playerContentState.isVisible) {
+                                                LyricsPlayerBackground(
+                                                    playerBackground = playerBackground,
+                                                    thumbnailUrl = currentSong?.displayThumbnail,
+                                                    backgroundColor = backgroundColor,
+                                                    gradientColorStops = gradientColorStops,
+                                                    alpha = 1f,
+                                                    artworkCrossfade = artworkCrossfade,
+                                                )
+                                                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = QUEUE_COVER_DIM)))
+                                            }
                                             Column(modifier = Modifier.fillMaxSize().sheetBackContent()) {
                                                 QueueSheetDragHandle(
                                                     modifier =
@@ -3769,6 +3786,32 @@ fun PlayerScreen(
                                                                 queueSheetState.preUpPostDownNestedScrollConnection,
                                                             backHandlerEnabled = isPlayerBackHandlerEnabled && queueHandlesBack,
                                                             handleDismissalBack = false,
+                                                            playerControls =
+                                                                if (lensQueue && !isListenTogetherGuest) {
+                                                                    {
+                                                                        LensQueueControls(
+                                                                            seekBar = {
+                                                                                PlayerProgressSlider(
+                                                                                    viewModel = viewModel,
+                                                                                    duration = duration,
+                                                                                    isPlaying = isPlaying,
+                                                                                    textBackgroundColor = queueColorScheme.onSurface,
+                                                                                    canSeek = true,
+                                                                                    isCasting = castState.isConnected,
+                                                                                    songId = currentSong?.id,
+                                                                                    isLive =
+                                                                                        uiState.isLive || playbackResource?.isLive == true,
+                                                                                )
+                                                                            },
+                                                                            isPlaying = isPlaying,
+                                                                            isLoading = isPlayerLoading && contentActive,
+                                                                            transport = transport,
+                                                                            bottomPadding = navigationBarBottomPadding,
+                                                                        )
+                                                                    }
+                                                                } else {
+                                                                    null
+                                                                },
                                                         )
                                                     }
                                                 }

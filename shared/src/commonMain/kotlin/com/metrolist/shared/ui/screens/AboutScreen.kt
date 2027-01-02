@@ -30,8 +30,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -88,7 +86,9 @@ import com.metrolist.shared.generated.resources.stands_with_palestine
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -188,11 +188,8 @@ fun AboutScreen(
                 CollapsingTopAppBar(
                     title = text.title,
                     navigationIcon = {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(
-                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(Res.string.back),
-                            )
+                        PageBarButton(onClick = onNavigateBack) {
+                            Icon(pageBackIcon(), stringResource(Res.string.back))
                         }
                     },
                     colors =

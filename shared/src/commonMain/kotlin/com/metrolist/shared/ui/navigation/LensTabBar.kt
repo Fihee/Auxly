@@ -22,7 +22,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +33,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.components.focusOutline
-import com.metrolist.shared.ui.design.lens.lensGlassBorder
-import com.metrolist.shared.ui.design.lens.lensGlassColor
+import com.metrolist.shared.ui.design.lens.LensBarSideGap
+import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.theme.spatialMotion
 
 private val LensTabBarHeight = 62.dp
@@ -75,16 +75,18 @@ internal fun <T> LensTabBar(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = lensTabBarBottomGap()),
+                .padding(start = LensBarSideGap, end = LensBarSideGap, top = 2.dp, bottom = lensTabBarBottomGap()),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            modifier = Modifier.widthIn(max = LensTabBarMaxWidth).fillMaxWidth().height(LensTabBarHeight),
-            shape = CircleShape,
-            color = lensGlassColor(),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            border = lensGlassBorder(),
-            shadowElevation = 8.dp,
+        Box(
+            modifier =
+                Modifier
+                    .widthIn(max = LensTabBarMaxWidth)
+                    .fillMaxWidth()
+                    .height(LensTabBarHeight)
+                    .lensGlass(CircleShape)
+                    // The bar itself takes the touches that miss a tab.
+                    .pointerInput(Unit) {},
         ) {
             Row(
                 modifier =
