@@ -231,6 +231,8 @@ def menu(item, i, after):
     key('DPAD_CENTER', wait=4); after()
 def page(i, n):
     r = dump(); shot(n); f = focused(r); print('  focus', name(f), '|', screen(r)); return f
+def f_leave():
+    player(); key('BACK', wait=2.5); shot('player-left'); a = name(focused(dump())); key('DPAD_UP', wait=1.5); b = name(focused(dump())); result('leave-player', not a.startswith('nothing') and a != b, a + ' then ' + b)
 def f_timer():
     def a():
         page('f34', 'sleep-timer'); key('DPAD_RIGHT'); print('  ', name(focused(dump()))); key('DPAD_DOWN', 'DPAD_DOWN'); print('  ', name(focused(dump()))); key('DPAD_CENTER', wait=1.5); print('  after OK', name(focused(dump()))); st = go('Start', 8); shot('sleep-timer-start')
@@ -309,7 +311,7 @@ def f_playlist():
 def f_speed():
     print(sh('dumpsys meminfo %s | grep -E "TOTAL PSS|Native Heap  |Graphics:"' % P)[:400])
 PARTS = dict(home=(('home', f_tvhome), ('back', f_tvback), ('all', f_tvall), ('pages', f_tvpages), ), player=(('f45', f_play), ('f22', f_lyrics), ('f07', f_karaoke), ('f47', f_jam), ('queue', f_queue)),
-             menus=(('f45', f_play), ('menu', f_menu), ('f34', f_timer), ('f15', f_eq), ('f35', f_together), ('offline', f_offline)),
+             menus=(('f45', f_play), ('menu', f_menu), ('leave', f_leave), ('f34', f_timer), ('f15', f_eq), ('f35', f_together), ('offline', f_offline)),
              pages=(('search', f_search), ('f37', f_recognize), ('f16', f_crossfade), ('f32', f_playlist), ('f38', f_backup), ('f23', f_romanize), ('f12', f_theme)))
 
 print(adb('install', '-r', '-g', sys.argv[2], t=300))
