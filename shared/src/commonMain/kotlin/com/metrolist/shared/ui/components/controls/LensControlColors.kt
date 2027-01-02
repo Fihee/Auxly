@@ -26,10 +26,14 @@ internal val LocalDialogActionRole = staticCompositionLocalOf<DialogActionRole?>
 @ReadOnlyComposable
 fun lensFill(strong: Boolean = false): Color {
     val dark = MaterialTheme.colorScheme.onSurface.luminance() > 0.5f
-    val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    val alpha = if (dark) 0.2f else 0.115f
+    val ink = if (dark) DarkFillInk else LightFillInk
+    val alpha = if (dark) 0.2f else 0.11f
     return ink.copy(alpha = if (strong) alpha * 1.8f else alpha)
 }
+
+/** They turn into the cool gray of the Lens design, #1E2029 on black and #ECEEF4 on white. */
+private val DarkFillInk = Color(0xFF96A0CD)
+private val LightFillInk = Color(0xFF52649B)
 
 /** [usual] in the Material look and the quiet fill in the Lens look. */
 @Composable

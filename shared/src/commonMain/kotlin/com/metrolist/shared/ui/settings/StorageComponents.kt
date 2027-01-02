@@ -261,7 +261,7 @@ fun StorageSettingRow(
     StorageTile(isFirst, isLast, onClick, enabled, checked) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (usesLensLook()) FontWeight.Medium else null)
                 if (subtitle != null) {
                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -285,7 +285,7 @@ fun StorageSliderRow(
 ) {
     StorageTile(isFirst, isLast) {
         Column {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (usesLensLook()) FontWeight.Medium else null)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             key(value, revision) {
                 var draft by remember { mutableStateOf(value) }
