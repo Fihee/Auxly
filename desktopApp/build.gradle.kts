@@ -939,9 +939,9 @@ compose.desktop {
     }
 }
 
+// Without a saved archive HotSpot records one, and on Windows each class then takes about 5 ms to load.
 val cdsCache =
     when (platform) {
-        // Without a saved archive HotSpot records one, and on Windows each class then takes about 5 ms to load.
         "win" -> null
         "mac" -> "\$HOME/Library/Caches/com.metrolist.desktop"
         else -> "\$METROLIST_CDS_CACHE"
