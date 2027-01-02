@@ -215,6 +215,31 @@ def hunt2(d): hunt(d, 2)
 def hunt3(d): hunt(d, 4)
 
 
+def again(d, direct=False):
+    """After the sleep timer stopped a song, the same song is played to its end once more."""
+    import_songs(d, False); print(play_downloads(d)); time.sleep(20); d.sh("logcat -c")
+    d.tap("Queue"); d.tap("Sleep timer.*"); d.tap("End of song"); d.tap("Start"); time.sleep(2); d.key("BACK"); d.player()
+    d.tap("More options"); d.scroll_to("Sleep timer.*", 6); d.shot("menu-timer"); d.key("BACK"); d.player(); d.seek(.93); step("first end", lambda: watch(d, 7))
+    def second():
+        if not direct: d.seek(.9)
+        d.key("MEDIA_PLAY"); r = watch(d, 14); d.shot("second-end"); record(6, "second-end"); return r
+    step("second end", second); log(d, "EVT", 200)
+
+
+def again2(d): again(d, True)
+
+
+def mic(d, g):
+    """Pairs two phones as speaker and microphone."""
+    import_songs(d, False); print(play_downloads(d)); d.key("MEDIA_PLAY")
+    def window(x): settings_page(x, "Player and audio"); x.scroll_to("Use a phone as the microphone|Phone mic", 14); x.tap("Use a phone as the microphone|Phone mic", last=True); x.shot("mic-window")
+    step("speaker", lambda: (window(d), d.tap("Play on this device"), time.sleep(4))); d.shot("speaker-code")
+    def pair():
+        d.tap("Copy link", wait=1); L = d.d.clipboard or ""; print("LINK", L[:18]); g.sh(f"pm grant {P} android.permission.RECORD_AUDIO"); g.open(L, 5); g.shot("mic-invite"); g.tap("Use this phone as the microphone"); time.sleep(5); g.shot("mic-connecting"); time.sleep(10)
+    step("pair", pair); g.shot("mic-connected"); d.shot("speaker-connected"); log(d, "[Vv]oice_?[Ss]tream|PhoneMic|UnsatisfiedLink", 20); log(g, "[Vv]oice_?[Ss]tream|PhoneMic|UnsatisfiedLink", 20)
+    step("mute", lambda: g.tap("Mute", t=3)); step("stop", lambda: g.tap("Stop microphone", t=3)); time.sleep(3); d.shot("speaker-after"); g.shot("mic-after")
+
+
 def romaji(d):
     import_songs(d, False); print(play_downloads(d, "アイドル")); d.tap("Lyrics"); time.sleep(12); d.shot("before"); d.key("MEDIA_PAUSE")
     d.key("HOME"); d.start(3); d.key("BACK"); d.key("BACK"); d.start(3); d.tap("Profile"); d.tap("Settings"); d.scroll_to("Lyrics"); d.tap("Lyrics"); d.scroll_to("Romanization"); d.tap("Romanization", last=True); d.tap("Show romanization"); d.shot("switched")
@@ -270,10 +295,10 @@ def together(d, g):
     step("second room", again)
 
 
-a = Dev(tag="a" if job in ("jam", "together") else "")
+a = Dev(tag="a" if job in ("jam", "together", "mic") else "")
 try:
     if job not in ("onboarding", "misc", "together"): make_songs()
-    if job in ("jam", "together"):
+    if job in ("jam", "together", "mic"):
         b = Dev("emulator-5556", "b"); a.setup(apk); b.setup(apk); globals()[job](a, b); b.crashes()
     else:
         a.setup(apk, onboard=job != "onboarding"); globals()[job](a)

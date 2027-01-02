@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [hunt, hunt1, hunt2, hunt3]
+        job: [again, again2, real, voice, offline, misc, tablet, edges, jam, together, mic, romaji, endings]
     name: Try ${{ matrix.job }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

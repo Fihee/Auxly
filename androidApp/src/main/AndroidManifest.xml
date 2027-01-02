@@ -186,6 +186,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="metrolist" android:host="listen-together" />
                 <data android:scheme="metrolist" android:host="jam" />
+                <data android:scheme="metrolist" android:host="mic" />
             </intent-filter>
 
             <intent-filter android:autoVerify="true">

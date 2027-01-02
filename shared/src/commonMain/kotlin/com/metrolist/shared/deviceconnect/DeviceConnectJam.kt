@@ -221,4 +221,4 @@ private const val JAM_HEADER_BYTES = 4
 private const val MAX_JAM_ADDRESSES = 4
 
 @OptIn(ExperimentalEncodingApi::class)
-private val jamBase64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
+internal val jamBase64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)

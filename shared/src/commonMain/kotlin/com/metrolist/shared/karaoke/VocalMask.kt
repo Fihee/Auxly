@@ -80,7 +80,7 @@ class VocalMask(
 
     internal companion object {
         // Change it with the model or the bands, so that masks saved by an older version are not used.
-        private const val FORMAT = 0x41554D41534B0001L
+        private const val FORMAT = 0x41554D41534B0002L
         private const val HEADER_BYTES = 24
 
         /** Null when [bytes] are not a mask of this version. */

@@ -19,13 +19,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.automatic
+import com.metrolist.shared.generated.resources.phone_mic_description
+import com.metrolist.shared.generated.resources.phone_mic_open
+import com.metrolist.shared.generated.resources.phone_mic_source
+import com.metrolist.shared.generated.resources.phone_mic_source_built_in
+import com.metrolist.shared.generated.resources.phone_mic_source_desc
+import com.metrolist.shared.generated.resources.phone_mic_source_headset
 import com.metrolist.shared.karaoke.Karaoke
+import com.metrolist.shared.karaoke.mic.PhoneMicWindow
+import com.metrolist.shared.karaoke.mic.canBePhoneMic
 import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.settings.KeepScreenOnMode
 import com.metrolist.shared.settings.LoudnessLevel
 import com.metrolist.shared.settings.MusicVideoQuality
+import com.metrolist.shared.settings.PhoneMicSource
 import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.PhoneMicControl
 import com.metrolist.shared.ui.components.mixingTitle
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.utils.formatPlaybackPitch
@@ -316,6 +328,38 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 steps = 19,
                 enabled = Karaoke.enabled,
             ) { Karaoke.vocalLevel = (it * 20).roundToInt() / 20f }
+            action(
+                id = "phoneMic",
+                title = stringResource(Res.string.phone_mic_open),
+                description = stringResource(Res.string.phone_mic_description),
+            ) { PhoneMicWindow.open() }
+            if (canBePhoneMic && !LocalIsTv.current) {
+                val microphones =
+                    listOf(
+                        SettingsChoice(PhoneMicSource.AUTOMATIC.name, stringResource(Res.string.automatic)),
+                        SettingsChoice(PhoneMicSource.BUILT_IN.name, stringResource(Res.string.phone_mic_source_built_in)),
+                        SettingsChoice(PhoneMicSource.HEADSET.name, stringResource(Res.string.phone_mic_source_headset)),
+                    )
+                choice(
+                    id = "phoneMicSource",
+                    title = stringResource(Res.string.phone_mic_source),
+                    description = stringResource(Res.string.phone_mic_source_desc),
+                    valueLabel = microphones.first { it.id == settings.phoneMicSource.name }.label,
+                    choices = microphones,
+                    selectedChoiceId = settings.phoneMicSource.name,
+                ) { settings.phoneMicSource = PhoneMicSource.valueOf(it) }
+                PhoneMicControl.entries.forEach { control ->
+                    inlineSlider(
+                        id = control.settingId,
+                        title = stringResource(control.label),
+                        valueLabel = control.valueLabel(),
+                        value = control.value,
+                        defaultValue = control.defaultValue,
+                        range = control.range,
+                        steps = control.steps,
+                    ) { control.value = it }
+                }
+            }
             switch(
                 id = "crossfadeEnabled",
                 title = stringResource(Res.string.crossfade),

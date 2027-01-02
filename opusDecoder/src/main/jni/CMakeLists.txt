@@ -42,7 +42,7 @@ if(OPUS_FIXED_POINT)
   target_compile_options(opus PRIVATE -UOPUS_ARM_PRESUME_NEON)
 endif()
 
-add_library(opusV2JNI SHARED opus_jni.cc)
+add_library(opusV2JNI SHARED opus_jni.cc voice_stream.c)
 
 set_target_properties(opusV2JNI PROPERTIES
                       CXX_VISIBILITY_PRESET hidden
@@ -58,4 +58,4 @@ target_link_options(opusV2JNI PRIVATE
                     -Wl,--build-id=sha1
                     -s)
 
-target_link_libraries(opusV2JNI PRIVATE opus log)
+target_link_libraries(opusV2JNI PRIVATE opus log dl)

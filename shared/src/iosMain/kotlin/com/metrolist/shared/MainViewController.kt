@@ -113,6 +113,7 @@ import com.metrolist.shared.ui.mobile.rememberIosLyricsFilePicker
 import com.metrolist.shared.ui.mobile.rememberIosOutputPicker
 import com.metrolist.shared.ui.mobile.rememberVoiceOverEnabled
 import com.metrolist.shared.ui.mobile.scanIosJamCode
+import com.metrolist.shared.ui.mobile.withIosMicrophone
 import com.metrolist.shared.ui.onboarding.IosOnboarding
 import com.metrolist.shared.ui.settings.BackupRestorePage
 import com.metrolist.shared.ui.settings.BackupRestoreStatus
@@ -693,6 +694,7 @@ private fun MetrolistIOSContent() {
                     listenTogetherManager = listenTogetherManager,
                     deviceConnectManager = deviceConnectManager,
                     jamScanner = { onCode, onUnavailable -> scanIosJamCode(presenter, onCode, onUnavailable) },
+                    withMicrophone = ::withIosMicrophone,
                     playerServices = playerServices,
                     lyricsShareAction = { iosLyricsShareAction(it, presenter) },
                     lyricsFilePicker = { onPicked -> rememberIosLyricsFilePicker(presenter, onPicked) },

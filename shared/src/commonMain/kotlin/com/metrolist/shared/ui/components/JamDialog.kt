@@ -85,6 +85,7 @@ import com.metrolist.shared.generated.resources.jam_share_hint
 import com.metrolist.shared.generated.resources.jam_start
 import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.jam_waiting
+import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.ui.utils.setText
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
@@ -92,8 +93,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Runs an action once the app may use the local network, or reports that the user refused. */
-typealias LocalNetworkAccess = (action: () -> Unit, onDenied: () -> Unit) -> Unit
+/** Runs an action once the app has a permission, or reports that the user refused. */
+typealias PermissionAccess = (action: () -> Unit, onDenied: () -> Unit) -> Unit
 
 /** Opens the camera and passes on the text of the scanned code. */
 typealias JamScanner = (onCode: (String) -> Unit, onUnavailable: () -> Unit) -> Unit
@@ -106,7 +107,7 @@ fun JamDialogHost(
     manager: DeviceConnectManager,
     platformContext: Any?,
     scan: JamScanner? = null,
-    withLocalNetwork: LocalNetworkAccess = { action, _ -> action() },
+    withLocalNetwork: PermissionAccess = { action, _ -> action() },
 ) {
     val jam by manager.jam.collectAsState()
     // Someone who asks to join needs an answer, wherever the host is in the app.
@@ -131,7 +132,7 @@ private fun JamDialog(
     manager: DeviceConnectManager,
     platformContext: Any?,
     scan: JamScanner?,
-    withLocalNetwork: LocalNetworkAccess,
+    withLocalNetwork: PermissionAccess,
 ) {
     val scope = rememberCoroutineScope()
     val jam by manager.jam.collectAsState()
@@ -149,11 +150,16 @@ private fun JamDialog(
         )
     }
 
-    fun join(link: String) =
+    fun join(link: String) {
+        if (PhoneMicWindow.offer(link)) {
+            JamWindow.close()
+            return
+        }
         run {
             JamWindow.clearInvite()
             manager.joinJam(link, platformContext)
         }
+    }
 
     val page =
         when {

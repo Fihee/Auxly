@@ -2,6 +2,7 @@ package com.metrolist.shared.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -11,6 +12,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
@@ -21,10 +23,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -38,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +57,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -62,16 +69,24 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -83,12 +98,17 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.album_art
 import com.metrolist.shared.generated.resources.edit
-import com.metrolist.shared.generated.resources.listen_together
+import com.metrolist.shared.generated.resources.jam_title
+import com.metrolist.shared.generated.resources.karaoke
+import com.metrolist.shared.generated.resources.karaoke_vocal_level
+import com.metrolist.shared.generated.resources.karaoke_vocal_level_value
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
+import com.metrolist.shared.generated.resources.percent_symbol
+import com.metrolist.shared.generated.resources.phone_mic
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.previous
 import com.metrolist.shared.generated.resources.queue
@@ -98,6 +118,9 @@ import com.metrolist.shared.generated.resources.switch_to_video
 import com.metrolist.shared.generated.resources.unknown
 import com.metrolist.shared.generated.resources.unknown_artist
 import com.metrolist.shared.generated.resources.unlike
+import com.metrolist.shared.karaoke.Karaoke
+import com.metrolist.shared.karaoke.mic.PhoneMic
+import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.model.RepeatMode
 import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.settings.PlayerType
@@ -114,6 +137,7 @@ import com.metrolist.shared.ui.tv.requestFocusWhenReady
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 private const val CONTROLS_TIMEOUT_MS = 7_000L
 
@@ -156,7 +180,7 @@ internal fun LensTvPlayer(
     onLyricsOffsetChange: (Int) -> Unit,
     onDoneLyricsOffset: () -> Unit,
     onToggleLike: () -> Unit,
-    onOpenJam: (() -> Unit)?,
+    onOpenJam: () -> Unit,
     onEditQueue: () -> Unit,
     onShowLyricsMenu: () -> Unit,
     onShowPlayerMenu: () -> Unit,
@@ -449,7 +473,7 @@ private fun LensTvInfo(
     onControlsHeightChange: (Int) -> Unit,
     onToggleLike: () -> Unit,
     onOpenQueue: () -> Unit,
-    onOpenJam: (() -> Unit)?,
+    onOpenJam: () -> Unit,
     showVideoButton: Boolean,
     isVideoModeActive: Boolean,
     isVideoModeResolving: Boolean,
@@ -460,6 +484,9 @@ private fun LensTvInfo(
 ) {
     val session = LocalPlayerSession.current
     val showLyrics = uiState.isLyricsVisible
+    val karaokeButtonFocusRequester = remember { FocusRequester() }
+    val phoneMic by PhoneMic.state.collectAsState()
+    val showKaraoke = !isCasting && !LocalPlayerPlatform.current.isDeviceConnectActive()
     val isLoading by viewModel.isPlaybackLoading.collectWhilePlayerActive()
     var focusedLabel by remember { mutableStateOf<String?>(null) }
     val onFocusLabel: (String, Boolean) -> Unit = { label, focused ->
@@ -616,6 +643,31 @@ private fun LensTvInfo(
                     onFocusLabel = onFocusLabel,
                     onClick = { viewModel.setLyricsVisible(!showLyrics) },
                 )
+                if (showKaraoke) {
+                    LensTvButton(
+                        icon = SingerMicrophone,
+                        label = stringResource(Res.string.karaoke),
+                        color = color,
+                        selected = Karaoke.enabled,
+                        loading = Karaoke.enabled && Karaoke.isPreparing && LocalPlayerContentActive.current,
+                        onFocusLabel = onFocusLabel,
+                        onClick = {
+                            Karaoke.enabled = !Karaoke.enabled
+                            if (Karaoke.enabled) viewModel.setLyricsVisible(true)
+                        },
+                        modifier = Modifier.focusRequester(karaokeButtonFocusRequester),
+                    )
+                }
+                if (showKaraoke && Karaoke.enabled) {
+                    LensTvButton(
+                        icon = MetrolistIcons.Outlined.PhoneMic,
+                        label = stringResource(Res.string.phone_mic),
+                        color = color,
+                        selected = phoneMic.connectedTo != null,
+                        onFocusLabel = onFocusLabel,
+                        onClick = PhoneMicWindow::open,
+                    )
+                }
                 LensTvButton(
                     icon = MetrolistIcons.AutoMirrored.Filled.QueueMusic,
                     label = stringResource(Res.string.queue),
@@ -624,10 +676,10 @@ private fun LensTvInfo(
                     onClick = onOpenQueue,
                     modifier = Modifier.focusRequester(queueButtonFocusRequester),
                 )
-                if (onOpenJam != null && !showLyrics) {
+                if (!showLyrics) {
                     LensTvButton(
                         icon = MetrolistIcons.Outlined.Group,
-                        label = stringResource(Res.string.listen_together),
+                        label = stringResource(Res.string.jam_title),
                         color = color,
                         onFocusLabel = onFocusLabel,
                         onClick = onOpenJam,
@@ -653,6 +705,20 @@ private fun LensTvInfo(
                     modifier = Modifier.navigationPopupSource(),
                 )
             }
+            AnimatedVisibility(
+                visible = showKaraoke && Karaoke.enabled,
+                enter = expandVertically(resizeMotion()) + fadeIn(),
+                exit = shrinkVertically(resizeMotion()) + fadeOut(),
+            ) {
+                LensTvVocalLevel(
+                    color = color,
+                    onFocusLabel = onFocusLabel,
+                    modifier =
+                        Modifier
+                            .padding(start = (TvButtonSize - TvButtonIconSize) / 2, top = 10.dp)
+                            .focusProperties { up = karaokeButtonFocusRequester },
+                )
+            }
             // Icons alone are hard to tell apart from a couch.
             Text(
                 text = focusedLabel.orEmpty(),
@@ -663,6 +729,89 @@ private fun LensTvInfo(
                 modifier = Modifier.padding(start = (TvButtonSize - TvButtonIconSize) / 2, top = 8.dp).heightIn(min = 20.dp),
             )
         }
+    }
+}
+
+/** How loud the singer stays during karaoke. Left and Right change it while it is focused. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LensTvVocalLevel(
+    color: Color,
+    onFocusLabel: (String, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(Res.string.karaoke_vocal_level)
+    val level = Karaoke.vocalLevel
+    val levelText =
+        stringResource(
+            Res.string.karaoke_vocal_level_value,
+            (level * 100).roundToInt(),
+            stringResource(Res.string.percent_symbol),
+        )
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    var focused by remember { mutableStateOf(false) }
+    val barHeight by animateDpAsState(if (focused) 18.dp else 8.dp, MaterialTheme.motionScheme.fastSpatialSpec())
+    val barAlpha by animateFloatAsState(if (focused) 1f else 0.72f, MaterialTheme.motionScheme.fastEffectsSpec())
+
+    fun step(steps: Int) {
+        Karaoke.vocalLevel = ((Karaoke.vocalLevel * LEVEL_STEPS).roundToInt() + steps) / LEVEL_STEPS
+    }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .height(28.dp)
+                .onFocusChanged {
+                    if (focused != it.isFocused) {
+                        focused = it.isFocused
+                        onFocusLabel(label, focused)
+                    }
+                }.onKeyEvent { event ->
+                    val direction =
+                        when (event.key) {
+                            Key.DirectionLeft -> -1
+                            Key.DirectionRight -> 1
+                            else -> return@onKeyEvent false
+                        }
+                    if (event.type == KeyEventType.KeyDown) step(if (rtl) -direction else direction)
+                    true
+                }.focusable()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = label
+                    stateDescription = levelText
+                    progressBarRangeInfo = ProgressBarRangeInfo(level, 0f..1f, LEVEL_STEPS.toInt() - 1)
+                    setProgress { target ->
+                        Karaoke.vocalLevel = (target * LEVEL_STEPS).roundToInt() / LEVEL_STEPS
+                        true
+                    }
+                },
+    ) {
+        Icon(SingerMicrophone, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(barHeight)
+                .clip(CircleShape)
+                .drawBehind {
+                    drawRect(color.copy(alpha = color.alpha * 0.28f))
+                    val filled = size.width * level
+                    drawRect(
+                        color = color.copy(alpha = color.alpha * barAlpha),
+                        topLeft = Offset(if (rtl) size.width - filled else 0f, 0f),
+                        size = Size(filled, size.height),
+                    )
+                },
+        )
+        Text(
+            text = levelText,
+            style = MaterialTheme.typography.labelLarge,
+            color = color,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.width(44.dp).clearAndSetSemantics { },
+        )
     }
 }
 

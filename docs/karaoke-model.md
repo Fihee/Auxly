@@ -1,6 +1,6 @@
 # Karaoke model
 
-Karaoke needs to know which part of a song is the singer. A neural network, `UVR_MDXNET_9482` from Ultimate Vocal Remover, finds the voice on the device. Android and desktop run `shared/src/jvmSharedMain/resources/karaoke/vocals.onnx` with ONNX Runtime. iOS builds a Core ML package from the files in `shared/src/iosMain/composeResources/files/karaoke/` and runs it on the Neural Engine where iOS allows it. The ONNX file is 6 MB and the Core ML one 12 MB. The [notices](../shared/src/commonMain/composeResources/files/licenses/karaoke/NOTICE.md) list the sources and licenses.
+Karaoke needs to know which part of a song is the singer. A neural network, `UVR_MDXNET_9482` from Ultimate Vocal Remover, finds the voice on the device. Android and desktop run `shared/src/jvmSharedMain/resources/karaoke/vocals.onnx` with ONNX Runtime. iOS builds a Core ML package from the files in `shared/src/iosMain/composeResources/files/karaoke/` and runs it on the Neural Engine where iOS allows it. Each takes 12 MB. The [notices](../shared/src/commonMain/composeResources/files/licenses/karaoke/NOTICE.md) list the sources and licenses.
 
 `KaraokeSeparation` works through the playing song in pieces of 2.6 to 2.8 seconds, up to 45 seconds ahead of the player, then prepares the first 15 seconds of the next song. The first 10 seconds ahead and the first 5 of the next song come first, so an early skip is ready too. Only those 10 seconds are urgent. On Android the rest runs as background work, which the system keeps on the low-power cores, unless a piece then takes more than 70% of its playing time. It uses the same complete local copy of a song as Mix, with the same mobile data setting. All of it runs on the device, so a downloaded song needs no connection. Nothing runs while karaoke is off. The model and masks stay in memory for a minute after that, so turning it on again continues at once.
 
@@ -13,13 +13,15 @@ The model expects 44.1 kHz. Songs at 48 kHz go in unchanged, which sounds 9% slo
 Nearly all the work is the model; the live filter takes under 1% of a core. The original model needs 56 billion multiplications per piece. Two changes lower that, and `convert.py` makes both:
 
 - It keeps the lowest 896 of 2,048 frequencies, up to 6.4 kHz. The layers that mix all frequencies get the average of what they lost instead. Above that range the voice's share follows the highest notes that the model hears.
-- On Android and desktop, all but the first and last layers run in 8 bits. Those hold the full detail of the song and lose too much otherwise.
+- It runs in 16-bit floats, which newer ARM processors calculate directly. Other processors, including all desktop ones from Intel and AMD, use 32 bits.
 
-With ONNX Runtime 1.22.0 on one Arm Neoverse N2 core, a piece of 2.8 seconds took 2.71 seconds of processor time with the original model and 1.13 with the lower frequencies alone. With 8 bits it took 0.40 when all but two layers use them and 0.74 when all but fourteen do. The app's model keeps eight layers in float and lies between those two; it was not timed itself. Phones have not been measured.
+With ONNX Runtime 1.22.0 on one Arm Neoverse N2 core, a piece of 2.8 seconds took 2.71 seconds of processor time with the original model, 1.13 with the lower frequencies alone and 0.75 with 16-bit floats too. Phones have not been measured.
+
+Running most layers in 8 bits is not worth it. With eight layers left in 32 bits, 41 of the 144 songs below kept at least 2 dB more of the voice than with the original model. Leaving fourteen in 32 bits took 0.74 seconds, so nothing was saved.
 
 ## Results
 
-On excerpts of [MUSDB18-7](https://zenodo.org/records/3270814), the app's own code lowered the voice by 18.0 dB and the music by 0.4 dB (median of 24 songs), against 18.1 and 0.4 with the original model. The signal-to-distortion ratio of the music fell from 13.0 to 12.3 dB. The filter used without a mask managed 11 dB and 2.2 dB. Some songs keep more of the voice.
+On excerpts of [MUSDB18-7](https://zenodo.org/records/3270814), the app's own code lowered the voice by 18.9 dB and the music by 0.5 dB (average of all 144 songs), against 19.3 and 0.5 with the original model. The signal-to-distortion ratio of the music fell from 12.9 to 12.3 dB. The filter used without a mask managed 11 dB and 2.2 dB on 24 of them. In 23 songs the voice stays at least 2 dB louder than with the original model, mostly because that one hears higher notes. Check a change on all songs, because the median of a few hides this.
 
 ## Converting the model
 
@@ -29,7 +31,7 @@ Download `UVR_MDXNET_9482.onnx` from Ultimate Vocal Remover's model repository, 
 python scripts/karaoke-model/convert.py UVR_MDXNET_9482.onnx shared/src songs
 ```
 
-`songs` holds short excerpts that set the averages and the 8-bit ranges. The app's files used 20 from MUSDB18-7 that are not among the 24 above.
+`songs` holds short excerpts that set the averages. The app's files used 20 from MUSDB18-7, which are among the 144 above.
 
 Change `COMPILED_MODEL` in `CoreMlVocalModel.kt` with the model, because iPhones keep the compiled copy, and `FORMAT` in `VocalMask.kt`, because every device keeps masks.
 
