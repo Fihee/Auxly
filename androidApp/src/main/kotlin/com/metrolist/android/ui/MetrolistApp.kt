@@ -1308,8 +1308,9 @@ fun MetrolistApp(
                         playerBottomSheetState.snapTo(0.dp)
                     }
 
+                    var playerHasFocus by remember { mutableStateOf(false) }
                     if (usesDirectionalNavigation) {
-                        // Back can close the player while nothing in it has the focus, and a remote can't start from nothing.
+                        // The closed player stays composed. Left there, the focus would be out of reach for a remote.
                         var wasExpanded by remember { mutableStateOf(false) }
                         LaunchedEffect(isPlayerExpandedOrExpanding) {
                             if (isPlayerExpandedOrExpanding) {
@@ -1317,7 +1318,7 @@ fun MetrolistApp(
                             } else if (wasExpanded) {
                                 wasExpanded = false
                                 delay(250.milliseconds)
-                                if (!tvAppHasFocusProvider()) {
+                                if (playerHasFocus) {
                                     val _ = runCatching { miniPlayerFocusRequester.requestFocus() }
                                 }
                             }
@@ -2162,52 +2163,54 @@ fun MetrolistApp(
                             },
                         ) {
                             val playerLifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
-                            PlayerScreen(
-                                isScreenVisible = playerLifecycleState.isAtLeast(Lifecycle.State.STARTED),
-                                showCollapseButton = usesDirectionalNavigation,
-                                supportsLandscapeLyricsExpansion = !usesDirectionalNavigation,
-                                supportsLandscapeOverlayControls = !usesDirectionalNavigation,
-                                viewModel = playerViewModel,
-                                bottomSheetState = playerBottomSheetState,
-                                requestPlayPauseFocus = focusPlayPauseOnPlayerExpand,
-                                onPlayPauseFocusRequested = { focusPlayPauseOnPlayerExpand = false },
-                                onLyricsVisibleChange = { lyricsVisible = it },
-                                onOpenLyricsSettings = { page ->
-                                    playerBottomSheetState.collapseSoft()
-                                    lyricsSettingsOpenId += 1
-                                    navigator.navigate(
-                                        Screen.SettingsPage(
-                                            page = page,
-                                            launchId = lyricsSettingsOpenId,
-                                        ),
-                                    )
-                                },
-                                onClose = {
-                                    playerBottomSheetState.collapseSoft()
-                                    if (usesDirectionalNavigation) {
-                                        coroutineScope.launch {
-                                            delay(250.milliseconds)
-                                            val _ = runCatching { miniPlayerFocusRequester.requestFocus() }
+                            Box(Modifier.onFocusChanged { playerHasFocus = it.hasFocus }, propagateMinConstraints = true) {
+                                PlayerScreen(
+                                    isScreenVisible = playerLifecycleState.isAtLeast(Lifecycle.State.STARTED),
+                                    showCollapseButton = usesDirectionalNavigation,
+                                    supportsLandscapeLyricsExpansion = !usesDirectionalNavigation,
+                                    supportsLandscapeOverlayControls = !usesDirectionalNavigation,
+                                    viewModel = playerViewModel,
+                                    bottomSheetState = playerBottomSheetState,
+                                    requestPlayPauseFocus = focusPlayPauseOnPlayerExpand,
+                                    onPlayPauseFocusRequested = { focusPlayPauseOnPlayerExpand = false },
+                                    onLyricsVisibleChange = { lyricsVisible = it },
+                                    onOpenLyricsSettings = { page ->
+                                        playerBottomSheetState.collapseSoft()
+                                        lyricsSettingsOpenId += 1
+                                        navigator.navigate(
+                                            Screen.SettingsPage(
+                                                page = page,
+                                                launchId = lyricsSettingsOpenId,
+                                            ),
+                                        )
+                                    },
+                                    onClose = {
+                                        playerBottomSheetState.collapseSoft()
+                                        if (usesDirectionalNavigation) {
+                                            coroutineScope.launch {
+                                                delay(250.milliseconds)
+                                                val _ = runCatching { miniPlayerFocusRequester.requestFocus() }
+                                            }
                                         }
-                                    }
-                                },
-                                onNavigateToAlbum = { albumId ->
-                                    playerBottomSheetState.collapseSoft()
-                                    navigator.navigate(Screen.Album(albumId))
-                                },
-                                onNavigateToArtist = { artistId ->
-                                    playerBottomSheetState.collapseSoft()
-                                    navigator.navigate(Screen.Artist(artistId))
-                                },
-                                onNavigateToListenTogether = {
-                                    playerBottomSheetState.collapseSoft()
-                                    navigator.navigate(Screen.ListenTogether)
-                                },
-                                onNavigateToIntegrations = {
-                                    playerBottomSheetState.collapseSoft()
-                                    navigator.navigate(Screen.Integrations)
-                                },
-                            )
+                                    },
+                                    onNavigateToAlbum = { albumId ->
+                                        playerBottomSheetState.collapseSoft()
+                                        navigator.navigate(Screen.Album(albumId))
+                                    },
+                                    onNavigateToArtist = { artistId ->
+                                        playerBottomSheetState.collapseSoft()
+                                        navigator.navigate(Screen.Artist(artistId))
+                                    },
+                                    onNavigateToListenTogether = {
+                                        playerBottomSheetState.collapseSoft()
+                                        navigator.navigate(Screen.ListenTogether)
+                                    },
+                                    onNavigateToIntegrations = {
+                                        playerBottomSheetState.collapseSoft()
+                                        navigator.navigate(Screen.Integrations)
+                                    },
+                                )
+                            }
                         }
                     }
 
