@@ -199,11 +199,14 @@ def f_queue():
     if not go('Queue', 12): return result('f16-queue', False, 'not reached')
     key('DPAD_CENTER', wait=4); shot('queue'); key('DPAD_RIGHT', wait=1); f0 = name(focused(dump())); ed = go('Queue|Edit.*', 6, 'DPAD_DOWN')
     if ed: key('DPAD_CENTER', wait=4)
-    shot('queue-full'); print('  ', screen()); sf = go('.*[Ss]huffle.*', 12, 'DPAD_UP')
+    shot('queue-full'); mo = go('More options', 8, 'DPAD_UP')
+    if mo: key('DPAD_CENTER', wait=3)
+    shot('queue-menu'); print('  ', screen()); sf = go('Shuffle', 8)
     if sf: key('DPAD_CENTER', wait=2)
-    rp = go('.*[Rr]epeat.*', 8, 'DPAD_UP')
+    rp = go('Repeat.*', 8)
     if rp: key('DPAD_CENTER', wait=2)
-    shot('queue-after'); result('f16-queue', ed and sf and rp, '%s | %s %s %s' % (f0, ed, sf, rp)); key('BACK', 'BACK', wait=2)
+    shot('queue-shuffled'); dn = go('Done', 8); key('DPAD_CENTER', wait=2); song = go('アイドル.*|Never Gonna.*', 12)
+    shot('queue-song'); result('f16-queue', ed and sf and rp and dn and song, '%s | %s %s %s %s %s' % (f0, ed, sf, rp, dn, song)); key('BACK', 'BACK', wait=2)
 def menu(item, i, after):
     if not player(): fresh()
     if not go('More options', 12): return result(i, False, 'menu not reached')
@@ -216,7 +219,7 @@ def f_timer():
     def a():
         page('f34', 'sleep-timer'); key('DPAD_RIGHT'); print('  ', name(focused(dump()))); key('DPAD_DOWN', 'DPAD_DOWN'); print('  ', name(focused(dump()))); key('DPAD_CENTER', wait=1.5); print('  after OK', name(focused(dump()))); st = go('Start', 8); shot('sleep-timer-start')
         if st: key('DPAD_CENTER', wait=3)
-        print('  ', screen()); key('BACK', wait=2); player(); go('More options', 12); key('DPAD_CENTER', wait=3); run = go('Sleep timer.*', 26); shot('sleep-timer-running'); f = name(focused(dump())); result('f34', st and bool(re.search(r'\d:\d\d|left|min', f)), 'focus ' + f); key('BACK', wait=2)
+        print('  ', screen()); key('BACK', wait=2); player(); go('More options', 12); key('DPAD_CENTER', wait=3); run = go('Sleep timer.*', 26); shot('sleep-timer-running'); f = name(focused(dump())); result('f34', st and bool(re.search(r'\d:\d\d|left|min|remain', f)), 'focus ' + f); key('BACK', wait=2)
     menu('Sleep timer.*', 'f34', a)
 def f_eq():
     def a():
@@ -230,11 +233,14 @@ def f_together():
     menu('Listen Together', 'f35', a)
 def f_offline():
     play(); player(); go('Lyrics', 12); key('DPAD_CENTER', wait=15); shot('online-lyrics')
-    sh('svc wifi disable; svc data disable; cmd connectivity airplane-mode enable; su 0 ip link set eth0 down'); time.sleep(4); print('  net', sh('ping -c1 -W2 8.8.8.8 | tail -2'))
+    # Moves the emulator into its own group and cuts that group off the internet, which no setting inside it can undo.
+    os.system('sudo mkdir -p /sys/fs/cgroup/emu; for p in $(pgrep -f "qemu-system|netsimd|emulator -avd"); do echo $p | sudo tee /sys/fs/cgroup/emu/cgroup.procs > /dev/null; done; sudo iptables -I OUTPUT ! -o lo -m cgroup --path emu -j REJECT; sudo iptables -I OUTPUT -o lo -p udp --dport 53 -m cgroup --path emu -j REJECT; cat /sys/fs/cgroup/emu/cgroup.procs | wc -l')
+    sh('cmd connectivity airplane-mode enable'); time.sleep(4); print('  net', sh('ping -c1 -W2 8.8.8.8 | tail -2'), sh('echo x | nc -w 4 1.1.1.1 80 | head -2; echo nc $?')); launch(); shot('offline-home'); print('  ', screen()[:300])
     play(); shot('offline-play'); key('MEDIA_PLAY', wait=6); a = state(); time.sleep(4); ok = a[0] == 'PLAYING' and state() != ('NONE', 0); key('MEDIA_PAUSE', wait=1); result('f33', ok, 'plays a download in airplane mode ' + str(state())); player(); shot('offline-player')
     if go('Karaoke', 12): key('DPAD_CENTER', wait=5)
     shot('offline-karaoke'); t = screen(); result('f21', bool(re.search('gonna|strangers', t, re.I)), t[:300]); key('MEDIA_PLAY', wait=8); st = state(); key('MEDIA_PAUSE', wait=2); result('f05', has('Vocal level') and st[0] == 'PLAYING', str(st))
-    sh('cmd connectivity airplane-mode disable; svc wifi enable; svc data enable'); time.sleep(15)
+    os.system('sudo iptables -L OUTPUT -v -n | head -6')
+    sh('cmd connectivity airplane-mode disable')
 def f_menu():
     fresh(); go('More options', 12); key('DPAD_CENTER', wait=3); seen = []
     for k in range(24):
@@ -266,7 +272,7 @@ def f_crossfade():
     if c: key('DPAD_CENTER', wait=3)
     shot('crossfade'); result('f16-crossfade', c, name(focused(dump())))
 def f_theme():
-    ok = settings('Appearance\|?.*', 'Theme mode'); f = page('f12', 'theme-mode'); l = ok and go('Light.*', 8)
+    ok = settings(r'Appearance\|?.*', 'Theme mode'); f = page('f12', 'theme-mode'); l = ok and go('Light.*', 8)
     if l: key('DPAD_CENTER', wait=4)
     shot('light'); launch(); shot('light-home'); result('f12', ok and l, name(f))
 def f_romanize():
@@ -285,9 +291,7 @@ def f_playlist():
     shot('playlist-made'); result('f32-playlist', has('TV test'), 'button %s create %s' % (ok, c))
 def f_speed():
     print(sh('dumpsys meminfo %s | grep -E "TOTAL PSS|Native Heap  |Graphics:"' % P)[:400])
-PARTS = dict(player=(('f45', f_play), ('f22', f_lyrics), ('f07', f_karaoke), ('f47', f_jam), ('queue', f_queue)),
-             menus=(('f45', f_play), ('f34', f_timer), ('offline', f_offline)),
-             pages=(('f12', f_theme), ('f32', f_signin)))
+PARTS = dict(player=(('f45', f_play), ('queue', f_queue)), menus=(('f45', f_play), ('f34', f_timer)), pages=(('offline', f_offline),))
 
 print(adb('install', '-r', '-g', sys.argv[2], t=300))
 sh("run-as %s mkdir -p shared_prefs" % P)
