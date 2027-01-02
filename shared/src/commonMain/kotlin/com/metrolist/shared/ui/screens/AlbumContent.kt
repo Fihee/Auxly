@@ -62,7 +62,6 @@ import com.metrolist.shared.ui.components.CollectionHeaderHorizontalPadding
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.GroupedListItem
 import com.metrolist.shared.ui.components.InlineSearchRow
-import com.metrolist.shared.ui.components.LensCoverTop
 import com.metrolist.shared.ui.components.OtherVersionItem
 import com.metrolist.shared.ui.components.PlaylistHeaderActions
 import com.metrolist.shared.ui.components.PlaylistOrderControls
@@ -70,12 +69,13 @@ import com.metrolist.shared.ui.components.ScrollableListBox
 import com.metrolist.shared.ui.components.SongListItem
 import com.metrolist.shared.ui.components.collectionFavoriteButton
 import com.metrolist.shared.ui.components.collectionSectionStyle
+import com.metrolist.shared.ui.components.lensCoverTop
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.plusTop
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
-import com.metrolist.shared.ui.design.lens.LensCollectionBarOverlap
 import com.metrolist.shared.ui.design.lens.LensPage
+import com.metrolist.shared.ui.design.lens.lensCollectionBarOverlap
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.menu.onSecondaryClick
@@ -237,8 +237,8 @@ fun AlbumContent(
     val lens = usesLensLook()
     val showsNavigation = onBackClick != null && !(selectionActive && selectionControls != null)
     // In Lens the cover starts beside the round buttons, unless something else comes first.
-    val besideButtons = if (showsNavigation) LensCoverTop else 0.dp
-    val belowButtons = besideButtons + LensCollectionBarOverlap
+    val besideButtons = if (showsNavigation) lensCoverTop() else 0.dp
+    val belowButtons = besideButtons + lensCollectionBarOverlap()
     val barBottom =
         with(LocalDensity.current) { if (lens) (contentPadding.calculateTopPadding() + belowButtons).toPx() else 0f }
     val showCollapsedTitle by remember(album.id, activeListState, headerIndex, barBottom) {

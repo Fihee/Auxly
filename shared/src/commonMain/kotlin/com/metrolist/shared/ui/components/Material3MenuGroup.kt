@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.controls.lensGroupRow
 import com.metrolist.shared.ui.components.controls.lensGroupShape
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.navigation.navigationPopupSource
@@ -110,7 +111,7 @@ private fun Material3MenuItemRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .tvFocusHighlight(shape, outlined = true)
+                .tvFocusHighlight(if (usesLensTvLook()) RoundedCornerShape(16.dp) else shape, outlined = true)
                 .navigationPopupSource(shape)
                 .clickable(
                     enabled = item.onClick != null,

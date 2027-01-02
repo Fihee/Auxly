@@ -111,15 +111,17 @@ fun FocusOutlineProvider(
     )
 }
 
+/** Marks the focused element. Set [inside] for a bar that has no room around it, which then lights up within its [shape]. */
 @Composable
 fun Modifier.focusOutline(
     shape: Shape = RoundedCornerShape(12.dp),
     color: Color = MaterialTheme.colorScheme.primary,
     borderWidth: Dp = 3.dp,
     focused: Boolean? = null,
+    inside: Boolean = false,
 ): Modifier {
     val colors = MaterialTheme.colorScheme
-    if (usesLensTvLook()) return lensTvFocus(shape, colors.onSurface, LensTvFocus.PLATE, focused)
+    if (usesLensTvLook()) return lensTvFocus(shape, colors.onSurface, if (inside) LensTvFocus.FILL else LensTvFocus.PLATE, focused)
     val contrastColor =
         when (color) {
             colors.primary -> {

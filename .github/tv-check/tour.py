@@ -221,7 +221,7 @@ def f_jam():
 def f_queue():
     player()
     if not go('Queue', 12): return result('f16-queue', False, 'not reached')
-    key('DPAD_CENTER', wait=4); shot('queue'); key('DPAD_RIGHT', wait=1); f0 = name(focused(dump())); ed = go('Queue|Edit.*', 6, 'DPAD_DOWN')
+    key('DPAD_CENTER', wait=4); shot('queue'); key('DPAD_RIGHT', wait=1); f0 = name(focused(dump())); ed = go('Edit', 6, 'DPAD_DOWN')
     if ed: key('DPAD_CENTER', wait=4)
     shot('queue-full'); mo = go('More options', 8, 'DPAD_UP')
     if mo: key('DPAD_CENTER', wait=3)
@@ -299,7 +299,7 @@ def f_crossfade():
     if c: key('DPAD_CENTER', wait=3)
     shot('crossfade'); result('f16-crossfade', c, name(focused(dump())))
 def f_theme():
-    ok = settings(r'Appearance\|?.*', 'Theme mode'); f = page('f12', 'theme-mode'); l = ok and go('Light.*', 8)
+    ok = settings(r'Appearance\|?.*'); f = page('f12', 'theme-mode'); l = ok and go('Light.*', 14)
     if l: key('DPAD_CENTER', wait=4)
     shot('light'); launch(); shot('light-home'); result('f12', ok and l, name(f))
 def f_romanize():
@@ -328,11 +328,12 @@ def ok_on(pat, steps=14, wait=5, scroll='DPAD_DOWN'):
 def f_look1():
     launch(); rail('Home'); key('DPAD_RIGHT', wait=2); key('DPAD_RIGHT', wait=3); see('home'); key('DPAD_DOWN', 'DPAD_DOWN', wait=2); see('home2')
     rail('New'); see('new'); key('DPAD_RIGHT', wait=2); see('new-in'); key('DPAD_DOWN', 'DPAD_DOWN', wait=2); see('new-down'); key('DPAD_CENTER', wait=8); see('new-open'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('new-open-down')
+    b = go('Back|Go back', 8, 'DPAD_UP'); see('album-bar'); key('DPAD_DOWN', wait=1); d = name(focused(dump())); key('DPAD_UP', wait=1); key('DPAD_RIGHT', wait=1); m = name(focused(dump())); key('DPAD_DOWN', wait=1); e = name(focused(dump())); see('album-bar-down'); result('album-bar', b and not re.match('Back|Go back', d) and m != e, 'down %s right %s down %s' % (d, m, e))
     launch(); rail('New'); key('DPAD_RIGHT', wait=1); ok_on('Moods.*|Charts.*|New releases.*', 12); see('browse')
     result('look1', True)
 def f_look2():
     launch(); library(); see('library'); key('DPAD_RIGHT', wait=2); see('library-in'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('library-down')
-    ok_on('Downloaded|Offline songs', 14); see('offline'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('offline-down'); a = go('More options|More', 8, 'DPAD_RIGHT'); key('DPAD_CENTER', wait=3); see('song-menu'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1); see('song-menu-down')
+    ok_on('Downloaded|Offline songs', 14); see('offline'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('offline-down'); sh('input keyevent --longpress DPAD_CENTER'); time.sleep(3); a = has('Start radio|Add to playlist'); see('song-menu'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1); see('song-menu-down')
     launch(); library(); ok_on('Songs', 12); see('library-songs'); ok_on('Date added.*|Sort.*', 8, 3, 'DPAD_UP'); see('sort-menu')
     launch(); library(); ok_on('Playlists', 10, 4); see('playlists'); p = ok_on('New playlist|Create playlist', 14, 3); print('  new playlist', p); see('playlist-menu'); ok_on('Create playlist', 4); see('playlist-dialog')
     result('look2', a)
@@ -343,7 +344,7 @@ def f_look3():
 def f_look4():
     play(); key('BACK', wait=2); see('mini'); key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', wait=1); see('mini-focus')
     player(); see('player'); key('DPAD_DOWN', wait=1); see('player-row2'); go('More options', 12); key('DPAD_CENTER', wait=3); see('player-menu'); key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', wait=.7); see('player-menu-down'); key('BACK', wait=2)
-    go('Lyrics', 12); key('DPAD_CENTER', wait=5); see('lyrics'); go('Queue', 12); key('DPAD_CENTER', wait=4); see('queue'); ok_on('Queue|Edit.*', 6, 4); see('queue-edit')
+    go('Lyrics', 12); key('DPAD_CENTER', wait=5); see('lyrics'); go('Queue', 12); key('DPAD_CENTER', wait=4); see('queue'); ok_on('Edit', 6, 4); see('queue-edit')
     result('look4', True)
 def f_look5():
     launch(); rail('Search'); see('search'); key('DPAD_RIGHT', 'DPAD_DOWN', wait=1.5); see('search-in'); go('Search songs.*', 8, 'DPAD_UP'); key('DPAD_CENTER', wait=3); sh('input text "ed%ssheeran"'); time.sleep(3); key('ENTER', wait=8); see('results'); key('DPAD_DOWN', 'DPAD_DOWN', wait=1); see('results-down'); ok_on('Ed Sheeran.*', 10, 9); see('artist'); key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', wait=1.5); see('artist-down')

@@ -162,7 +162,7 @@ fun ScrollingAddButton(
     ) {
         Box {
             if (usesLensLook()) {
-                LensFloatingButton(MetrolistIcons.Default.Add, label, onClick)
+                LensFloatingButton(MetrolistIcons.Default.Add, label, onClick, Modifier.tvFloatingButton())
                 content()
                 return@Box
             }

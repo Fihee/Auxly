@@ -24,10 +24,11 @@ The remote only reaches what can take focus, and the user can only follow it whe
 
 ## Lens glass
 
-- `appLook(isTv = true)` makes pages clear and containers faintly white, so `LensTvAmbientBackground` shows through everything. Use `colorScheme.opaqueSurface` for what has to hide something, and `Modifier.lensTvBackdrop()` for a bar that content scrolls under.
-- `Modifier.lensGlass(shape)` becomes `lensTvGlass` on a television. It draws the background picture again at its own place, lighter and with a bright rim. Nothing is blurred while a page moves.
-- A window gets solid colors from `LensTvSolidColors`, because a dialog has no page colors behind it. Wrap what lies on glass inside a window in `LensTvClearColors`.
+- Pages are plain, in the same colors as on the phone. Only the player takes its colors from the cover.
+- Menus, sheets and dialogs use `lensPopupGlass` and blur the still page behind them. What belongs to a page has nothing behind it, so `lensGlass` stays a flat fill there and costs nothing while the page moves.
 - `LensTvFocus` has three forms. `focusOutline` and `tvFocusHighlight(outlined = true)` slide a sheet of glass behind rows and covers. It reaches past the item, so they must come before `clip`. `tvFocusHighlight` turns a control into solid white glass with dark icons, and drops its faint fill. `solid = false` gives a halo to controls that are solid already.
+- White focus drops what is dark in a control and keeps its text. A control with a bright fill needs `solid = false`.
+- `Modifier.pageBackInset()` lines the back button up with the content below it.
 - The lift is drawn, not laid out, with `LensMotion.focus()`. Leave about 20 dp between covers.
 - `Modifier.tvMainAction()` puts the remote on the main button once when a page opens.
 
@@ -36,8 +37,6 @@ The remote only reaches what can take focus, and the user can only follow it whe
 The menu lists Search, Home, New, Jam and Library, with the account above and the open player below. Its order is set through focus requesters in `MetrolistNavigationScaffold`, because the default focus search would leave the menu for the page.
 
 Home shows every shelf of covers as one row. Two `BringIntoViewSpec`s decide the scrolling. A row keeps the focused cover at its start, and the page keeps the heading of the focused row on the screen. The page's actions and moods are in its header, which Up reaches from the first row.
-
-`LensTvAmbientBackground` colors the screen from the focused cover. It stretches an image of a few pixels instead of blurring, because a blur of the whole screen is too slow on streaming sticks. Pages must leave their background transparent to show it.
 
 ## Lens player
 

@@ -57,6 +57,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
@@ -163,6 +166,7 @@ import com.metrolist.shared.ui.screens.libraryAutoPlaylists
 import com.metrolist.shared.ui.screens.libraryContentText
 import com.metrolist.shared.ui.screens.rememberLibrarySearchScrollState
 import com.metrolist.shared.ui.tv.TvTextField
+import com.metrolist.shared.ui.tv.tvExitTo
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.utils.ShareUrls
 import kotlinx.coroutines.CancellationException
@@ -838,9 +842,10 @@ fun LibraryScreen(
         )
     }
 
+    val addButton = remember { FocusRequester() }
     Box(modifier = Modifier.fillMaxSize()) {
         if (LocalIsTv.current) {
-            Box(Modifier.fillMaxSize()) { content() }
+            Box(Modifier.fillMaxSize().tvExitTo(addButton, setOf(FocusDirection.Down, FocusDirection.Right))) { content() }
         } else {
             var userRefreshing by remember { mutableStateOf(false) }
             val isLoadingNow by rememberUpdatedState(uiState.isRefreshing)
@@ -877,7 +882,8 @@ fun LibraryScreen(
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = floatingActionsBottomInset.value + 16.dp),
+                    .padding(end = 16.dp, bottom = floatingActionsBottomInset.value + 16.dp)
+                    .focusRequester(addButton),
         ) {
             FabMenuPopup(
                 expanded = rootActive && showNewPlaylistMenu,

@@ -78,8 +78,11 @@ fun CollapsingTopAppBar(
 
     val navigationInset =
         when {
-            usesLensTvLook() -> LensTvPageInset
+            // The button has its own inset there.
+            usesLensTvLook() -> 0.dp
+
             usesLensLook() -> 8.dp
+
             else -> 4.dp
         }
     Box(modifier.then(dragModifier).semantics { isTraversalGroup = true }) {

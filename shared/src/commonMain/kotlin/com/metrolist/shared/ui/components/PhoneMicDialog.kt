@@ -188,8 +188,8 @@ private fun PhoneMicDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (role == PhoneMicRole.MICROPHONE) {
-                    // While singing, the room goes to the sound controls.
+                if (role == PhoneMicRole.MICROPHONE || LocalIsTv.current) {
+                    // While singing, the room goes to the sound controls, and on a television to the code.
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         PhoneMicBadge(44.dp)
                         LensTitle(stringResource(Res.string.phone_mic_title))

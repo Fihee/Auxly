@@ -54,6 +54,7 @@ import com.metrolist.shared.ui.components.controls.lensGroupRow
 import com.metrolist.shared.ui.components.controls.lensGroupShape
 import com.metrolist.shared.ui.components.controls.lensPress
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.resizeMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -100,7 +101,7 @@ fun PlayerMenuActionGroup(
                         .then(if (lens) Modifier.lensGroupRow(index == 0, index == actions.lastIndex, LensRowDividerInset) else Modifier)
                         .animateContentSize(resizeMotion())
                         .alpha(if (action.enabled) 1f else 0.6f)
-                        .tvFocusHighlight(shape)
+                        .tvFocusHighlight(if (usesLensTvLook()) LensTileShape else shape)
                         .navigationPopupSource(shape)
                         .then(
                             action.selected?.let {

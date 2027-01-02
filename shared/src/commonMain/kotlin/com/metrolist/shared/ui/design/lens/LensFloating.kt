@@ -34,6 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,6 +55,7 @@ import com.metrolist.shared.ui.components.controls.lensOnAccentFill
 import com.metrolist.shared.ui.components.controls.lensPress
 import com.metrolist.shared.ui.components.controls.rememberLensPress
 import com.metrolist.shared.ui.components.materialFocusOutline
+import com.metrolist.shared.ui.tv.tvExitTo
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 
 /** The room that [LensFloatingLayout] leaves for the buttons at its top. */
@@ -70,6 +74,7 @@ internal fun LensFloatingLayout(
 ) {
     val backdrop = rememberLensBackdrop(usesLensLook(), null)
     val density = LocalDensity.current
+    val page = remember { FocusRequester() }
     var bottomHeight by remember { mutableStateOf(0.dp) }
     val sides =
         Modifier.padding(
@@ -88,6 +93,7 @@ internal fun LensFloatingLayout(
                     ) {
                         Column(
                             Modifier
+                                .focusRequester(page)
                                 .widthIn(max = maxWidth)
                                 .fillMaxWidth()
                                 .then(sides)
@@ -108,7 +114,8 @@ internal fun LensFloatingLayout(
                             .fillMaxWidth()
                             .then(sides)
                             .padding(top = padding.calculateTopPadding())
-                            .height(LensTopButtonsHeight),
+                            .height(LensTopButtonsHeight)
+                            .tvExitTo(page, setOf(FocusDirection.Down)),
                         verticalAlignment = Alignment.CenterVertically,
                         content = top,
                     )

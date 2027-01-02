@@ -82,6 +82,7 @@ import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.generated.resources.switch_youtube_channel
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.controls.lensAccentFill
@@ -288,7 +289,7 @@ internal fun AccountMenuContent(
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .then(focusModifier(tokenShape))
-                        .focusOutline(tokenShape)
+                        .then(if (LocalIsTv.current) Modifier else Modifier.focusOutline(tokenShape))
                         .clip(tokenShape)
                         .then(
                             if (lens) {
@@ -537,7 +538,7 @@ private fun AccountMenuHero(
                 .fillMaxWidth()
                 .then(initialFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                 .then(focusModifier(heroShape))
-                .focusOutline(heroShape)
+                .then(if (LocalIsTv.current) Modifier else Modifier.focusOutline(heroShape))
                 .clip(heroShape)
                 .then(if (lens) Modifier.lensGroupRow(first = true, last = false) else Modifier.background(colorScheme.surfaceContainer))
                 .tvRowActions()

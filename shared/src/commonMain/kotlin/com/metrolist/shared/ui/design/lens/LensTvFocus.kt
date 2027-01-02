@@ -44,12 +44,19 @@ internal enum class LensTvFocus {
     /** Solid glass with dark text and icons, for controls without pictures. */
     SOLID,
 
+    /** Light inside the shape, for a bar of glass that has no room around it. */
+    FILL,
+
     /** A halo, for controls that are solid without the focus. */
     HALO,
 }
 
 private val LiftDistance = 6.dp
 private const val MAX_LIFT = 1.08f
+
+/** Rows wider than this lie next to each other or reach the edge of the screen, so they stay within their bounds. */
+private val WideRow = 480.dp
+private val WideLiftDistance = 2.dp
 
 /** How far the sheet of glass reaches past a row or card, so nothing touches its edge. */
 private val PlateReachX = 7.dp
@@ -63,14 +70,17 @@ private fun inverted(
     ink: Color,
     content: Color,
 ): ColorFilter {
-    val lightness = if (ink.luminance() > 0.5f) 1.5f else -1.15f
+    val isLight = ink.luminance() > 0.5f
+    val lightness = if (isLight) 3f else -1.15f
+    // Counting the opacity twice also drops the faint layer that Material draws over a focused control.
+    val opacity = if (isLight) 2f else 1f
     return ColorFilter.colorMatrix(
         ColorMatrix(
             floatArrayOf(
                 *floatArrayOf(0f, 0f, 0f, 0f, content.red * 255f),
                 *floatArrayOf(0f, 0f, 0f, 0f, content.green * 255f),
                 *floatArrayOf(0f, 0f, 0f, 0f, content.blue * 255f),
-                *floatArrayOf(0.3f * lightness, 0.59f * lightness, 0.11f * lightness, 1f, if (lightness > 0f) -1.2f * 255f else 0f),
+                *floatArrayOf(0.3f * lightness, 0.59f * lightness, 0.11f * lightness, opacity, if (isLight) -3.5f * 255f else 0f),
             ),
         ),
     )
@@ -157,13 +167,22 @@ private fun ContentDrawScope.drawLifted(
         drawContent()
         return
     }
+    if (style == LensTvFocus.FILL) {
+        drawContent()
+        drawOutline(shape.createOutline(size, layoutDirection, this), ink.copy(alpha = 0.2f * lift))
+        drawGlassRim(shape, ink, 1.6f * lift)
+        return
+    }
+    val isWide = size.width > WideRow.toPx()
     // Wide rows would reach over the edge of the screen if they grew as much as a button.
-    val full = minOf(MAX_LIFT, 1f + 2f * LiftDistance.toPx() / size.maxDimension)
+    val full = minOf(MAX_LIFT, 1f + 2f * (if (isWide) WideLiftDistance else LiftDistance).toPx() / size.maxDimension)
     scale(1f + (full - 1f) * lift) {
         val outline = shape.createOutline(size, layoutDirection, this)
         when (style) {
             LensTvFocus.PLATE -> {
-                inset(-PlateReachX.toPx(), -PlateReachY.toPx()) {
+                val reachX = if (isWide) 0f else PlateReachX.toPx()
+                val reachY = if (isWide) 0f else PlateReachY.toPx()
+                inset(-reachX, -reachY) {
                     drawOutline(shape.createOutline(size, layoutDirection, this), ink.copy(alpha = 0.2f * lift))
                     drawGlassRim(shape, ink, lift)
                 }

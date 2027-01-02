@@ -151,9 +151,8 @@ fun BrowseContent(
         page.sections.any { it.items.isNotEmpty() } && page.sections.all { section -> section.items.all { it is BrowseItem } }
     val lensTv = usesLensTvLook()
     val lens = usesLensLook() || lensTv
-    // The pages of the side menu show the colors behind them on a television. Pages opened from them cover the page below.
-    val showsAmbience = lensTv && onBackClick == null
-    val barColor = if (showsAmbience || !lensTv) Color.Transparent else MaterialTheme.colorScheme.surface
+    // On a television the title stays, and the page scrolls away under it.
+    val barColor = if (lensTv) MaterialTheme.colorScheme.surface else Color.Transparent
     val sideInset =
         when {
             lensTv -> LensTvPageInset
@@ -182,14 +181,14 @@ fun BrowseContent(
                 .then(if (lens && !lensTv) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
                 // Without a bar that collapses, the connection would take every scroll for itself.
                 .then(if (lensTv) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)),
-        containerColor = if (showsAmbience || (lens && !lensTv)) Color.Transparent else MaterialTheme.colorScheme.background,
+        containerColor = if (lens && !lensTv) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
             if (lensTv || (lens && onBackClick == null)) {
                 TopAppBar(
                     title = {
                         LensTitle(
                             title.orEmpty().ifBlank { stringResource(Res.string.browse) },
-                            Modifier.padding(start = if (showsAmbience) LensTvPageInset - 16.dp else 0.dp),
+                            Modifier.padding(start = if (lensTv && onBackClick == null) LensTvPageInset - 16.dp else 0.dp),
                         )
                     },
                     navigationIcon = backButton,

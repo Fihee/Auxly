@@ -1407,13 +1407,13 @@ private fun TopResultCard(
                         Row(
                             modifier =
                                 Modifier
-                                    .weight(0.45f)
+                                    .weight(if (usesLensTvLook()) 0.52f else 0.45f)
                                     .fillMaxHeight()
                                     .clip(RoundedCornerShape(12.dp))
                                     .clickable {
                                         CollectionPreviews.record(mainItem)
                                         onItemClick(mainItem)
-                                    }.padding(24.dp),
+                                    }.padding(if (usesLensTvLook()) 16.dp else 24.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
@@ -1522,7 +1522,7 @@ private fun TopResultCard(
                         Column(
                             modifier =
                                 Modifier
-                                    .weight(0.55f)
+                                    .weight(if (usesLensTvLook()) 0.48f else 0.55f)
                                     .fillMaxHeight()
                                     .padding(8.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp),

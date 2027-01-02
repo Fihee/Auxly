@@ -1,6 +1,7 @@
 package com.metrolist.shared.ui.tv
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -84,6 +85,7 @@ fun Modifier.tvFocusHighlight(
     color: Color = MaterialTheme.colorScheme.primary,
     outlined: Boolean = false,
     solid: Boolean = true,
+    inside: Boolean = false,
 ): Modifier {
     if (!LocalIsTv.current) return focusOutline(shape, color, borderWidth)
 
@@ -105,7 +107,7 @@ fun Modifier.tvFocusHighlight(
                 outlined -> Modifier
                 else -> Modifier.lensTvFocus(shape, MaterialTheme.colorScheme.onSurface, if (solid) LensTvFocus.SOLID else LensTvFocus.HALO)
             },
-        ).then(if (outlined) Modifier.focusOutline(shape, color, borderWidth).clip(shape) else Modifier)
+        ).then(if (outlined) Modifier.focusOutline(shape, color, borderWidth, inside = inside).clip(shape) else Modifier)
 }
 
 /** Scrolls a carousel item that takes focus while masked at the edge, so it and its focus ring show in full. */
@@ -247,6 +249,21 @@ fun Modifier.tvFloatingButton(): Modifier {
     return onKeyEvent { event ->
         event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && focusManager.moveFocus(FocusDirection.Previous)
     }
+}
+
+/**
+ * Sends the remote from the end of a page to the [target] that floats over it, or from a floating bar down to the page.
+ * Focus search skips what overlaps the container of the focused item.
+ */
+@Composable
+fun Modifier.tvExitTo(
+    target: FocusRequester,
+    directions: Set<FocusDirection>,
+): Modifier {
+    if (!LocalIsTv.current) return this
+    return focusProperties {
+        onExit = { if (requestedFocusDirection in directions) runCatching { target.requestFocus() } }
+    }.focusGroup()
 }
 
 /** Fills the background of a focused text link: a line of text has no room for a focus ring. */

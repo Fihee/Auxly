@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -50,8 +51,12 @@ import org.jetbrains.compose.resources.stringResource
 /** The height of a [LensCollectionBar] without the system bar above it. */
 val LensCollectionBarHeight = 64.dp
 
-/** How far the page reaches up under a [LensCollectionBar], so that the cover starts beside the round buttons. */
-val LensCollectionBarOverlap = 52.dp
+/** Lets the cover start beside the round buttons. */
+private val BarOverlap = 52.dp
+
+/** How far the page reaches up under a [LensCollectionBar]. On a television the cover starts below it, clear of the focus. */
+@Composable
+fun lensCollectionBarOverlap(): Dp = if (usesLensTvLook()) 0.dp else BarOverlap
 
 /** A round button at the top right of an album or playlist. Only those that [stay] remain once the cover has scrolled away. */
 @Immutable
@@ -119,16 +124,13 @@ fun LensCollectionBar(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Column(
-            // The buttons below the first one hang out of the bar, over the page.
-            Modifier.align(Alignment.TopEnd).wrapContentHeight(Alignment.Top, unbounded = true).padding(top = 8.dp),
-        ) {
+        val buttons: @Composable (Modifier) -> Unit = { buttonModifier ->
             val shown = actions.filter { it.stays || !collapsed }
             actions.forEach { action ->
                 AnimatedVisibility(action in shown) {
                     PageBarButton(
                         onClick = action.onClick,
-                        modifier = Modifier.padding(bottom = 10.dp).navigationPopupSource(),
+                        modifier = buttonModifier.navigationPopupSource(),
                         flat = !collapsed,
                     ) {
                         if (action.loading) {
@@ -139,6 +141,14 @@ fun LensCollectionBar(
                     }
                 }
             }
+        }
+        if (usesLensTvLook()) {
+            Row(Modifier.align(Alignment.TopEnd).padding(top = 8.dp)) { buttons(Modifier.padding(start = 12.dp)) }
+        } else {
+            Column(
+                // The buttons below the first one hang out of the bar, over the page.
+                Modifier.align(Alignment.TopEnd).wrapContentHeight(Alignment.Top, unbounded = true).padding(top = 8.dp),
+            ) { buttons(Modifier.padding(bottom = 10.dp)) }
         }
     }
 }

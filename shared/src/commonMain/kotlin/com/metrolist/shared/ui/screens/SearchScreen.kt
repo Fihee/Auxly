@@ -318,15 +318,24 @@ fun SearchBar(
         focusManager.clearFocus()
     }
 
+    // Typed texts that have not come back as the query yet. Fast typing is ahead of them, and must not be undone by them.
+    val sentQueries = remember { ArrayDeque<String>() }
     LaunchedEffect(query) {
-        if (textFieldState.text.toString() != query) {
+        val sent = sentQueries.indexOf(query)
+        if (sent >= 0) {
+            repeat(sent + 1) { sentQueries.removeFirst() }
+        } else if (textFieldState.text.toString() != query) {
+            sentQueries.clear()
             textFieldState.setTextAndPlaceCursorAtEnd(query)
         }
     }
 
     LaunchedEffect(textFieldState) {
         snapshotFlow { textFieldState.text.toString() }.collect { text ->
-            if (text != currentQuery) onQueryChange(text)
+            if (text != (sentQueries.lastOrNull() ?: currentQuery)) {
+                sentQueries += text
+                onQueryChange(text)
+            }
         }
     }
 

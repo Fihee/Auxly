@@ -47,10 +47,10 @@ import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.ui.design.lens.LensBackdropSource
 import com.metrolist.shared.ui.design.lens.LensCollectionBar
 import com.metrolist.shared.ui.design.lens.LensCollectionBarHeight
-import com.metrolist.shared.ui.design.lens.LensCollectionBarOverlap
 import com.metrolist.shared.ui.design.lens.LensPageAction
 import com.metrolist.shared.ui.design.lens.LensTvPageInset
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
+import com.metrolist.shared.ui.design.lens.lensCollectionBarOverlap
 import com.metrolist.shared.ui.design.lens.lensCoverShadow
 import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
@@ -84,7 +84,8 @@ internal fun mediumCollectionArtworkSize(
     )
 
 /** Where a Lens page starts when its cover sits beside the round buttons of the bar. */
-internal val LensCoverTop = LensCollectionBarHeight - LensCollectionBarOverlap
+@Composable
+internal fun lensCoverTop(): Dp = LensCollectionBarHeight - lensCollectionBarOverlap()
 
 @Composable
 internal fun PaddingValues.plusTop(extra: Dp): PaddingValues {
@@ -102,7 +103,7 @@ private const val LENS_COVER_WIDTH = 0.67f
 private val LensCoverMaxWidth = 260.dp
 
 /** Leaves room for the title and the buttons below the cover on a television. */
-private val LensTvCoverWidth = 220.dp
+private val LensTvCoverWidth = 200.dp
 
 /** On a wide desktop page the cover stands beside the title, the description and the buttons, as large as this. */
 private val LensBesideCoverSize = 280.dp

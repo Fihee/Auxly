@@ -45,6 +45,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -76,7 +79,6 @@ import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GroupedListItem
 import com.metrolist.shared.ui.components.InlineSearchRow
-import com.metrolist.shared.ui.components.LensCoverTop
 import com.metrolist.shared.ui.components.MixingAnalysisLabel
 import com.metrolist.shared.ui.components.PlaylistHeader
 import com.metrolist.shared.ui.components.PlaylistHeaderActions
@@ -86,6 +88,7 @@ import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.SongListItem
 import com.metrolist.shared.ui.components.collectionFavoriteButton
 import com.metrolist.shared.ui.components.collectionSectionStyle
+import com.metrolist.shared.ui.components.lensCoverTop
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.plusTop
 import com.metrolist.shared.ui.components.rememberItemPlayback
@@ -93,8 +96,8 @@ import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.rememberSongTempos
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.components.totalDurationText
-import com.metrolist.shared.ui.design.lens.LensCollectionBarOverlap
 import com.metrolist.shared.ui.design.lens.LensPage
+import com.metrolist.shared.ui.design.lens.lensCollectionBarOverlap
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
@@ -111,6 +114,7 @@ import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.rememberHingeSplitState
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.tv.TvReorderScrollTarget
+import com.metrolist.shared.ui.tv.tvExitTo
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -375,8 +379,8 @@ fun PlaylistContent(
     val lens = usesLensLook()
     val showsNavigation = onBackClick != null && !(selectionActive && selectionControls != null)
     // In Lens the cover starts beside the round buttons, unless something else comes first.
-    val besideButtons = if (showsNavigation) LensCoverTop else 0.dp
-    val belowButtons = besideButtons + LensCollectionBarOverlap
+    val besideButtons = if (showsNavigation) lensCoverTop() else 0.dp
+    val belowButtons = besideButtons + lensCollectionBarOverlap()
     val barBottom =
         with(LocalDensity.current) { if (lens) (contentPadding.calculateTopPadding() + belowButtons).toPx() else 0f }
     val showCollapsedTitle by remember(playlist?.id, activeListState, headerIndex, barBottom) {
@@ -388,6 +392,7 @@ fun PlaylistContent(
         // Null until the content is measured, so the first frame of a two-pane layout cannot show the collapsed title.
         var twoPane by remember { mutableStateOf<Boolean?>(null) }
         val hingeSplit = rememberHingeSplitState()
+        val addButton = remember { FocusRequester() }
         CollectionHeaderNavigation(
             onBackClick?.let { if (isSearchOpen) toggleSearch else it },
             onMoreOptions,
@@ -428,7 +433,14 @@ fun PlaylistContent(
             topInset = contentPadding.calculateTopPadding(),
             onDownload = onDownload,
         ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize().then(hingeSplit.modifier), contentAlignment = Alignment.TopCenter) {
+            BoxWithConstraints(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .then(hingeSplit.modifier)
+                        .then(if (onAddSong != null) Modifier.tvExitTo(addButton, setOf(FocusDirection.Down)) else Modifier),
+                contentAlignment = Alignment.TopCenter,
+            ) {
                 // Lens keeps the cover centered above the songs at every width, except on a television, whose pages are low.
                 val lens = usesLensLook() && !usesLensTvLook()
                 val isWide = (!lens && maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED) || hingeSplit.splitsPanes
@@ -928,6 +940,7 @@ fun PlaylistContent(
                 visible = !isSearchOpen && !selectionActive,
                 modifier =
                     Modifier
+                        .focusRequester(addButton)
                         .align(Alignment.BottomEnd)
                         .padding(
                             end = contentPadding.calculateEndPadding(layoutDirection) + 16.dp,

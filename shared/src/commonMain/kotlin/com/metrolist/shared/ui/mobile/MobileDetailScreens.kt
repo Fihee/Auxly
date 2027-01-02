@@ -90,7 +90,6 @@ import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.CollectionLoadingPlaceholder
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
-import com.metrolist.shared.ui.components.LensCoverTop
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -100,6 +99,7 @@ import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
 import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.components.lensCoverTop
 import com.metrolist.shared.ui.components.orderControlsPadding
 import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.design.lens.usesLensLook
@@ -174,7 +174,7 @@ internal fun MobileAlbumScreen(
         isLoading && albumPage == null -> {
             Box(modifier) {
                 CollectionHeaderNavigation(onBack, lensTitle = "") {
-                    CollectionLoadingPlaceholder(Modifier.padding(top = if (usesLensLook()) LensCoverTop else 0.dp))
+                    CollectionLoadingPlaceholder(Modifier.padding(top = if (usesLensLook()) lensCoverTop() else 0.dp))
                 }
             }
         }
@@ -614,7 +614,7 @@ internal fun MobilePlaylistScreen(
         isLoading -> {
             Box(modifier) {
                 CollectionHeaderNavigation(onBack, lensTitle = "") {
-                    CollectionLoadingPlaceholder(Modifier.padding(top = if (usesLensLook()) LensCoverTop else 0.dp))
+                    CollectionLoadingPlaceholder(Modifier.padding(top = if (usesLensLook()) lensCoverTop() else 0.dp))
                 }
             }
         }

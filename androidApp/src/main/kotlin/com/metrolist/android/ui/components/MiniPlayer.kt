@@ -470,7 +470,7 @@ fun MiniPlayer(
                 modifier =
                     Modifier
                         .then(if (cardFocusRequester != null) Modifier.focusRequester(cardFocusRequester) else Modifier)
-                        .tvFocusHighlight(CircleShape, scale = 1f, outlined = true)
+                        .tvFocusHighlight(CircleShape, scale = 1f, outlined = true, inside = true)
                         .graphicsLayer { translationX = dragOffset.value.x },
                 onDpadExpand = {
                     hapticManager.perform(HapticEvent.PRESS)

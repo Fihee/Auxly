@@ -95,10 +95,10 @@ import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.design.lens.LensBackdropSource
 import com.metrolist.shared.ui.design.lens.LensCollectionBar
-import com.metrolist.shared.ui.design.lens.LensCollectionBarOverlap
 import com.metrolist.shared.ui.design.lens.LensPageAction
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.SelectionCheckbox
+import com.metrolist.shared.ui.design.lens.lensCollectionBarOverlap
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.LensIcons
@@ -338,7 +338,7 @@ fun AlbumScreen(
             },
         ) { paddingValues ->
             // In Lens the page starts beside the buttons of the bar and scrolls under them.
-            val pageTop = paddingValues.calculateTopPadding() - if (lens && !selection.active) LensCollectionBarOverlap else 0.dp
+            val pageTop = paddingValues.calculateTopPadding() - if (lens && !selection.active) lensCollectionBarOverlap() else 0.dp
             LensBackdropSource(Modifier.fillMaxSize()) {
                 Box(
                     modifier =

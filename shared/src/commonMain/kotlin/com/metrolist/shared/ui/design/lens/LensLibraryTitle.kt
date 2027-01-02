@@ -3,10 +3,12 @@ package com.metrolist.shared.ui.design.lens
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -34,7 +36,7 @@ private val GroupBarHeight = 132.dp
 /** The height of the bar with the large title of a tab. One kind of library item has its way back above the title. */
 @Composable
 fun lensTabBarHeight(isLibrary: Boolean): Dp {
-    val isGroup = isLibrary && Settings.shared.initialLibraryFilter() != LibraryFilterType.ALL
+    val isGroup = isLibrary && !usesLensTvLook() && Settings.shared.initialLibraryFilter() != LibraryFilterType.ALL
     return animateDpAsState(if (isGroup) GroupBarHeight else TabBarHeight, MaterialTheme.motionScheme.defaultSpatialSpec()).value
 }
 
@@ -48,7 +50,7 @@ fun Modifier.lensTabActions(barHeight: Dp): Modifier = offset(y = (TabBarHeight 
 @Composable
 fun LensLibraryTitle(modifier: Modifier = Modifier) {
     LensSwap(Settings.shared.initialLibraryFilter()) { filter ->
-        Column(modifier.padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val content = @Composable {
             if (filter != LibraryFilterType.ALL) {
                 PageBarButton(
                     icon = pageBackIcon(),
@@ -71,6 +73,15 @@ fun LensLibraryTitle(modifier: Modifier = Modifier) {
                     },
                 ),
             )
+        }
+        if (usesLensTvLook()) {
+            Row(
+                modifier.padding(start = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { content() }
+        } else {
+            Column(modifier.padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
         }
     }
 }
