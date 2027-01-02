@@ -131,6 +131,7 @@ import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.acceptsInput
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
+import com.metrolist.shared.ui.player.sleepTimerContentDescription
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.utils.formatPlaybackSpeed
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -569,10 +570,12 @@ fun PlayerMenu(
                                                 }
                                             }),
                                             tempoPitchMenuAction(Settings.shared.varispeed) { showPlaybackSpeed = true },
-                                            playerSession?.takeUnless { isGuest || hasSleepTimerButton }?.let {
+                                            playerSession?.takeUnless { isGuest || hasSleepTimerButton }?.let { session ->
+                                                val sleepTimer by session.sleepTimerState.collectAsState()
                                                 PlayerMenuAction(
                                                     icon = MetrolistIcons.Outlined.Bedtime,
                                                     title = stringResource(Res.string.sleep_timer),
+                                                    description = sleepTimer.takeIf { it.isActive }?.let { sleepTimerContentDescription(it) },
                                                     onClick = { showSleepTimer = true },
                                                 )
                                             },
