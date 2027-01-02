@@ -4730,6 +4730,10 @@
     <string name="no_track_playing">Not playing</string>
     <!-- Translators: Imperative action label for enter focus mode in the mini player. -->
     <string name="enter_focus_mode">Enter focus mode</string>
+    <!-- Translators: Imperative action label for the pin button of the desktop miniplayer, which keeps its window above other windows. -->
+    <string name="pin_miniplayer">Keep on top</string>
+    <!-- Translators: Imperative action label for the pin button of the desktop miniplayer while its window stays above other windows. -->
+    <string name="unpin_miniplayer">Stop keeping on top</string>
     <!-- Translators: Imperative action label for close miniplayer in the mini player and connected-player controls. -->
     <string name="close_miniplayer">Close miniplayer</string>
     <!-- Translators: Label for exit focus mode in the mini player. -->

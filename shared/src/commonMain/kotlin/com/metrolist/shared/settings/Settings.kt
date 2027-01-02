@@ -5,6 +5,7 @@
 
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.constants.MiniplayerPinnedKey
 import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -503,6 +504,9 @@ class Settings(
 
     /** Percentage for the desktop miniplayer window. */
     var miniplayerOpacity by preference(MiniplayerOpacityKey, 100f)
+
+    /** Whether the desktop miniplayer of the Lens look stays above other windows. */
+    var miniplayerPinned by preference(MiniplayerPinnedKey, true)
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     internal var expressiveMiniPlayerBackgroundStyle by preference(ExpressiveMiniPlayerBackgroundStyleKey, "DEFAULT")
     var miniPlayerContentBlur by preference(MiniPlayerContentBlurKey, false)
@@ -808,7 +812,7 @@ class Settings(
     var lyricsTextSize by preference(36f)
     var lyricsLineSpacing by preference(1.3f)
     var lyricsPlusLighter by preference(LyricsPlusLighterKey, true)
-    var lyricsNeutralColor by preference(LyricsNeutralColorKey, false)
+    var lyricsNeutralColor by preference(LyricsNeutralColorKey, usesLensPlayerByDefault)
     var lyricsAlwaysShowBackgroundLines by preference(LyricsAlwaysShowBackgroundLinesKey, false)
     var subtitleTextSize by preference(16f)
     var lyricsClickToSeek by preference(true)

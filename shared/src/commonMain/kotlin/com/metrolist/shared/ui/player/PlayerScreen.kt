@@ -3867,6 +3867,12 @@ fun PlayerScreen(
                     }
 
                     if (useLandscapeLayout) {
+                        // Lens puts the queue straight on the cover colors beside the player.
+                        val queueOnCover =
+                            playerType == PlayerType.LENS && !isTv && usesArtworkBackdrop && currentSong?.displayThumbnail != null
+                        val panelColorScheme = if (queueOnCover) playerColorScheme.onLensBackdrop() else playerAppColorScheme
+                        val panelBackdropIsDark =
+                            rememberUpdatedState(queueOnCover || playerAppColorScheme.surface.luminance() < 0.5f)
                         Box(
                             Modifier
                                 .align(Alignment.CenterEnd)
@@ -3876,8 +3882,11 @@ fun PlayerScreen(
                                     playerSafeDrawing().only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
                                 ),
                         ) {
-                            MaterialTheme(colorScheme = playerAppColorScheme) {
-                                CompositionLocalProvider(LocalPlayerAppColorScheme provides playerAppColorScheme) {
+                            MaterialTheme(colorScheme = panelColorScheme) {
+                                CompositionLocalProvider(
+                                    LocalPlayerAppColorScheme provides playerAppColorScheme,
+                                    LocalPlayerBackdropIsDark provides panelBackdropIsDark,
+                                ) {
                                     BottomSheet(
                                         state = queueSheetState,
                                         backHandlerEnabled = isPlayerBackHandlerEnabled,
@@ -3889,6 +3898,8 @@ fun PlayerScreen(
                                         Surface(
                                             modifier = Modifier.fillMaxSize().blockInput(!queueSheetState.acceptsInput),
                                             shape = MaterialTheme.shapes.extraLarge,
+                                            color = if (queueOnCover) Color.Transparent else MaterialTheme.colorScheme.surface,
+                                            contentColor = MaterialTheme.colorScheme.onSurface,
                                         ) {
                                             Column(Modifier.fillMaxSize().sheetBackContent()) {
                                                 QueueSheetDragHandle(Modifier.align(Alignment.CenterHorizontally))

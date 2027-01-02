@@ -63,6 +63,7 @@ internal fun DesktopQueueContent(
     onDismiss: () -> Unit,
     colorScheme: ColorScheme = MaterialTheme.colorScheme,
     modifier: Modifier = Modifier,
+    onPlayer: Boolean = false,
 ) {
     val queueState by PlayerState.queue.state.collectAsState()
     val metadataRevision by SongMetadataState.revision.collectAsState()
@@ -177,12 +178,7 @@ internal fun DesktopQueueContent(
         queueState.entries.filter { it.key in selectedEntryKeys }.map { it.song } +
             suggestedTracks.filter { it.entryKey in selectedEntryKeys }.mapNotNull { songFor(it.entryKey) }
 
-    Surface(
-        modifier = modifier.fillMaxHeight(),
-        shape = RoundedCornerShape(16.dp),
-        color = colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
+    SidePaneSurface(color = colorScheme.surface, modifier = modifier, onPlayer = onPlayer) {
         Box(Modifier.fillMaxSize()) {
             QueueScreen(
                 queueState =

@@ -65,6 +65,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -302,10 +303,8 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
     val routeNavigationId = route.navigationId
     val adaptiveLayout = currentAdaptiveLayout(AdaptiveFormFactor.DESKTOP, Settings.shared.forceBottomNavBar)
     val isNavigationRail = !adaptiveLayout.navigationSuiteType.isNavigationBar
-    // The rail has the editor for the sidebar, and narrow windows have no room for more than the rail.
-    val showLensSidebar =
-        usesLensLook() && isNavigationRail && !LibraryState.isEditingSidebar &&
-            adaptiveLayout.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
+    // The rail has the editor for the sidebar.
+    val showLensSidebar = usesLensLook() && isNavigationRail && !LibraryState.isEditingSidebar
 
     // Only the rail can show the editor and its Done button.
     LaunchedEffect(isNavigationRail) {
@@ -338,81 +337,81 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
             requestBackgroundFocus = requestBackgroundFocus,
         )
 
+    val topBarWithPlayer: @Composable () -> Unit = {
+        TopBarWithPlayer(
+            colorScheme = colorScheme,
+            onMaximized = onMaximized,
+            toggleWindowFullscreen = toggleWindowFullscreen,
+            showSearchInTopBar = true,
+            canGoBack = navigator.canGoBack,
+            canGoForward = navigator.canGoForward,
+            onBack = { navigator.goBack() },
+            onForward = { navigator.goForward() },
+        )
+    }
+    val titleBar: @Composable () -> Unit = {
+        CustomTitleBar(
+            requestBackgroundFocus = requestBackgroundFocus,
+            colorScheme = colorScheme,
+            searchText = layoutState.searchText,
+            onSearchChange = layoutState.onSearchChange,
+            onSearchFocusChange = layoutState.onSearchFocusChange,
+            onMaximize = onMaximized,
+            hideSearch = adaptiveLayout.widthBreakpoint < AdaptiveWidthBreakpoint.MEDIUM,
+            besideSidebar = showLensSidebar,
+            // These pages have a back button of their own.
+            canGoBack = navigator.canGoBack && !(showLensSidebar && route.hasBackButton),
+            canGoForward = navigator.canGoForward,
+            onBack = { navigator.goBack() },
+            onForward = { navigator.goForward() },
+        )
+    }
+    val onLibraryReselect = { activeLibraryGridState.requestScrollToItem(0) }
+    val showBottomPlayer = !playerInTopBar && PlayerState.currentTrack != null
+    val pages: @Composable ColumnScope.() -> Unit = {
+        MainLayoutContent(
+            // The rail already spaces its items from the content.
+            startPadding = if (isNavigationRail && !showLensSidebar) 0.dp else MainContentPadding,
+            layoutState = layoutState,
+            colorScheme = colorScheme,
+            route = route,
+            libraryGridState = libraryGridState,
+            onLibraryScrollStateChange = { activeLibraryGridState = it },
+        )
+
+        AddToPlaylistDialog()
+    }
+
+    if (showLensSidebar) {
+        LensWindow(
+            route = route,
+            // Narrow windows have no room for more than the icons.
+            compactSidebar = adaptiveLayout.widthBreakpoint < AdaptiveWidthBreakpoint.EXPANDED,
+            showPlayer = showBottomPlayer,
+            onNavigate = { selectNavigationItem(it, onLibraryReselect) },
+            toggleWindowFullscreen = toggleWindowFullscreen,
+            titleBar = { if (!playerInTopBar) titleBar() },
+            topBar = topBarWithPlayer.takeIf { playerInTopBar },
+            pages = pages,
+        )
+        return
+    }
+
     Column(Modifier.fillMaxSize()) {
-        if (playerInTopBar) {
-            TopBarWithPlayer(
-                colorScheme = colorScheme,
-                onMaximized = onMaximized,
-                toggleWindowFullscreen = toggleWindowFullscreen,
-                showSearchInTopBar = true,
-                canGoBack = navigator.canGoBack,
-                canGoForward = navigator.canGoForward,
-                onBack = { navigator.goBack() },
-                onForward = { navigator.goForward() },
-            )
-        } else {
-            CustomTitleBar(
-                requestBackgroundFocus = requestBackgroundFocus,
-                colorScheme = colorScheme,
-                searchText = layoutState.searchText,
-                onSearchChange = layoutState.onSearchChange,
-                onSearchFocusChange = layoutState.onSearchFocusChange,
-                onMaximize = onMaximized,
-                hideSearch = adaptiveLayout.widthBreakpoint < AdaptiveWidthBreakpoint.MEDIUM,
-                searchInSidebar = showLensSidebar,
-                canGoBack = navigator.canGoBack,
-                canGoForward = navigator.canGoForward,
-                onBack = { navigator.goBack() },
-                onForward = { navigator.goForward() },
-            )
+        if (playerInTopBar) topBarWithPlayer() else titleBar()
+        DesktopNavigationScaffold(
+            adaptiveLayout = adaptiveLayout,
+            colorScheme = colorScheme,
+            onLibraryReselect = onLibraryReselect,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        ) {
+            Column(Modifier.fillMaxSize(), content = pages)
         }
 
-        val onLibraryReselect = { activeLibraryGridState.requestScrollToItem(0) }
-        val showBottomPlayer = !playerInTopBar && PlayerState.currentTrack != null
-        val pages: @Composable ColumnScope.() -> Unit = {
-            MainLayoutContent(
-                // The rail already spaces its items from the content.
-                startPadding = if (isNavigationRail) 0.dp else MainContentPadding,
-                layoutState = layoutState,
-                colorScheme = colorScheme,
-                route = route,
-                libraryGridState = libraryGridState,
-                onLibraryScrollStateChange = { activeLibraryGridState = it },
-            )
-
-            AddToPlaylistDialog()
-        }
-        if (showLensSidebar) {
-            Row(Modifier.weight(1f).fillMaxWidth().background(colorScheme.surface)) {
-                LensSidebar(
-                    route = route,
-                    onNavigate = { selectNavigationItem(it, onLibraryReselect) },
-                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
-                )
-                Column(Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp)) {
-                    pages()
-                    if (showBottomPlayer) {
-                        DesktopPlayerVisibility(visible = !PlayerState.isExpanded) {
-                            PlayerControlColors { LensBottomPlayer(toggleWindowFullscreen) }
-                        }
-                    }
-                }
-            }
-        } else {
-            DesktopNavigationScaffold(
-                adaptiveLayout = adaptiveLayout,
-                colorScheme = colorScheme,
-                onLibraryReselect = onLibraryReselect,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            ) {
-                Column(Modifier.fillMaxSize(), content = pages)
-            }
-
-            if (showBottomPlayer) {
-                DesktopPlayerVisibility(visible = !PlayerState.isExpanded) {
-                    PlayerControlColors {
-                        StandardBottomPlayer(MaterialTheme.colorScheme, toggleWindowFullscreen)
-                    }
+        if (showBottomPlayer) {
+            DesktopPlayerVisibility(visible = !PlayerState.isExpanded) {
+                PlayerControlColors {
+                    StandardBottomPlayer(MaterialTheme.colorScheme, toggleWindowFullscreen)
                 }
             }
         }
@@ -431,6 +430,9 @@ private fun selectNavigationItem(
     DesktopNavigation.navigate(destination)
     if (reselectLibrary) onLibraryReselect()
 }
+
+private val Screen.hasBackButton: Boolean
+    get() = this is Screen.Playlist || this is Screen.Album || this is Screen.Artist || this is Screen.AutoPlaylist
 
 private val MainContentPadding = 8.dp
 private val ResizeHandleWidth = 12.dp
@@ -521,6 +523,8 @@ private fun ColumnScope.MainLayoutContent(
         val preferredLyricsWidth = lyricsWidthPreference.preferredPaneWidth()
         val singlePaneWidth = (availableSupportingWidth - ResizeHandleWidth).coerceAtLeast(MinimumPlayerPaneWidth)
         val combinedPaneWidth = (availableSupportingWidth - ResizeHandleWidth * 2).coerceAtLeast(MinimumPlayerPaneWidth * 2)
+        // The panes end above the floating player bar.
+        val paneBottomInset = LocalFloatingPlayerInset.current
         val splitPanes = isQueueOpen && isLyricsOpen
 
         // Give each pane half the available space, plus any space the other pane doesn't need.
@@ -542,8 +546,13 @@ private fun ColumnScope.MainLayoutContent(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(if (usesLensLook()) colorScheme.surface else colorScheme.surfaceContainer)
-                        .padding(start = startPadding, end = MainContentPadding, bottom = MainContentPadding),
+                        // The Lens pages sit straight on the colors of the window.
+                        .then(if (usesLensLook()) Modifier else Modifier.background(colorScheme.surfaceContainer))
+                        .padding(
+                            start = startPadding,
+                            end = MainContentPadding,
+                            bottom = if (usesLensLook()) 0.dp else MainContentPadding,
+                        ),
             ) {
                 StandardContentSurface(
                     route = route,
@@ -588,7 +597,7 @@ private fun ColumnScope.MainLayoutContent(
                             DesktopQueueContent(
                                 onDismiss = { UiState.showPersistentPlayerDrawer = false },
                                 colorScheme = colorScheme,
-                                modifier = Modifier.width(preferredQueueWidth.coerceAtMost(maxQueueWidth)).fillMaxHeight(),
+                                modifier = Modifier.width(preferredQueueWidth.coerceAtMost(maxQueueWidth)).fillMaxHeight().padding(bottom = paneBottomInset),
                             )
                         }
                     }
@@ -626,7 +635,7 @@ private fun ColumnScope.MainLayoutContent(
                             DesktopLyricsContent(
                                 onClose = { UiState.showLyricsDrawer = false },
                                 colorScheme = colorScheme,
-                                modifier = Modifier.width(preferredLyricsWidth.coerceAtMost(maxLyricsWidth)).fillMaxHeight(),
+                                modifier = Modifier.width(preferredLyricsWidth.coerceAtMost(maxLyricsWidth)).fillMaxHeight().padding(bottom = paneBottomInset),
                                 isVisible = !PlayerState.isExpanded && !UiState.videoFullscreenObscuresPlayer,
                             )
                         }
@@ -643,7 +652,7 @@ private fun ColumnScope.MainLayoutContent(
 
             if (playerDrawersOverlayContent) {
                 // The drawers slide over the content, never over the docked editor.
-                Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = dockedEditorWidth)) {
+                Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = dockedEditorWidth, bottom = paneBottomInset)) {
                     PersistentPlayerDrawer(
                         colorScheme = colorScheme,
                         preferredWidth = preferredQueueWidth,
@@ -676,7 +685,8 @@ private fun StandardContentSurface(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = colorScheme.surface,
+        color = if (usesLensLook()) Color.Transparent else colorScheme.surface,
+        contentColor = colorScheme.onSurface,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AppContentHost(
@@ -693,7 +703,7 @@ private fun StandardContentSurface(
                 modifier =
                     Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = 16.dp),
+                        .padding(end = 16.dp, bottom = 16.dp + LocalFloatingPlayerInset.current),
             )
         }
     }

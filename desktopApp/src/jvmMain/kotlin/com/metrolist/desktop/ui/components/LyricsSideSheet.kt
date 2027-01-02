@@ -2,6 +2,7 @@
 
 package com.metrolist.desktop.ui.components
 
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.EaseOutCubic
@@ -114,14 +115,17 @@ internal fun DesktopLyricsContent(
 ) {
     val activeSeedColor = UiState.seedColor
 
-    val isImmersiveBg = Settings.shared.displayedPlayerBackgroundStyle != PlayerBackgroundStyle.SOLID
+    val isLens = usesLensLook()
+    // The glass of the Lens look shows the cover colors itself.
+    val backgroundStyle = if (isLens) PlayerBackgroundStyle.SOLID else Settings.shared.displayedPlayerBackgroundStyle
+    val isImmersiveBg = backgroundStyle != PlayerBackgroundStyle.SOLID
     val isLightLiquidBg =
-        Settings.shared.displayedPlayerBackgroundStyle == PlayerBackgroundStyle.LIQUID && colorScheme.surface.luminance() >= 0.5f
+        backgroundStyle == PlayerBackgroundStyle.LIQUID && colorScheme.surface.luminance() >= 0.5f
     val immersiveForeground = if (isLightLiquidBg) Color.Black else Color.White
 
     val textBackgroundColor by animateColorAsState(
         targetValue =
-            when (Settings.shared.displayedPlayerBackgroundStyle) {
+            when (backgroundStyle) {
                 PlayerBackgroundStyle.BLURRED_ARTWORK,
                 PlayerBackgroundStyle.GRADIENT,
                 PlayerBackgroundStyle.ANIMATED_GRADIENT,
@@ -135,17 +139,16 @@ internal fun DesktopLyricsContent(
     )
 
     val headerBg =
-        if (isImmersiveBg) {
-            immersiveForeground.copy(alpha = 0.14f)
-        } else {
-            colorScheme.surfaceContainerHigh
+        when {
+            isImmersiveBg -> immersiveForeground.copy(alpha = 0.14f)
+            isLens -> Color.Transparent
+            else -> colorScheme.surfaceContainerHigh
         }
     val headerTextColor = if (isImmersiveBg) immersiveForeground else colorScheme.onSurface
     val headerIconTint = if (isImmersiveBg) immersiveForeground.copy(alpha = 0.85f) else colorScheme.onSurfaceVariant
 
-    Surface(
-        modifier = modifier.fillMaxHeight(),
-        shape = RoundedCornerShape(16.dp),
+    SidePaneSurface(
+        modifier = modifier,
         color =
             if (isImmersiveBg) {
                 if (isLightLiquidBg) {
@@ -156,11 +159,10 @@ internal fun DesktopLyricsContent(
             } else {
                 colorScheme.surface
             },
-        tonalElevation = 1.dp,
     ) {
         val drawerContent = @Composable {
             if (isImmersiveBg) {
-                val style = Settings.shared.displayedPlayerBackgroundStyle
+                val style = backgroundStyle
                 val hasArtwork = style == PlayerBackgroundStyle.BLURRED_ARTWORK || style == PlayerBackgroundStyle.LIQUID
                 LyricsContrastScrim(
                     backgroundColors =
@@ -180,7 +182,7 @@ internal fun DesktopLyricsContent(
                 Surface(
                     color = headerBg,
                     shape = RoundedCornerShape(16.dp),
-                    tonalElevation = if (isImmersiveBg) 0.dp else 2.dp,
+                    tonalElevation = if (isImmersiveBg || isLens) 0.dp else 2.dp,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
                 ) {
                     Row(
@@ -299,7 +301,7 @@ internal fun DesktopLyricsContent(
             value = isVisible
         }
         Box(modifier = Modifier.fillMaxSize()) {
-            when (Settings.shared.displayedPlayerBackgroundStyle) {
+            when (backgroundStyle) {
                 PlayerBackgroundStyle.GRADIENT -> {
                     PlayerGradientBackground(getGradientColors(activeSeedColor), animate = false) {
                         drawerContent()
@@ -347,7 +349,7 @@ internal fun DesktopLyricsContent(
                 }
 
                 PlayerBackgroundStyle.SOLID -> {
-                    Box(modifier = Modifier.fillMaxSize().background(colorScheme.surfaceContainer)) {
+                    Box(modifier = Modifier.fillMaxSize().then(if (isLens) Modifier else Modifier.background(colorScheme.surfaceContainer))) {
                         drawerContent()
                     }
                 }

@@ -2,6 +2,12 @@
 
 package com.metrolist.desktop.ui.components
 
+import com.metrolist.shared.ui.components.focusOutline
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.CubicBezierEasing
@@ -409,7 +415,9 @@ fun FullscreenPlayerView(
                     }
 
                     content()
-                    if (!OsUtil.isWindows) {
+                    if (usesLensLook()) {
+                        PlayerHandle(artworkIconTint, ::closeExpandedPlayer, Modifier.align(Alignment.TopCenter))
+                    } else if (!OsUtil.isWindows) {
                         if (PlayerState.isFullscreen) {
                             closeButton()
                         } else {
@@ -463,11 +471,35 @@ fun FullscreenPlayerView(
                     DesktopQueueContent(
                         onDismiss = { UiState.showPersistentPlayerDrawer = false },
                         colorScheme = MaterialTheme.colorScheme,
+                        // A light player backdrop keeps the card, whose white text would vanish there.
+                        onPlayer = dockQueue && iconTint.luminance() > 0.5f,
                         modifier = Modifier.width(animatedQueueWidth.coerceAtLeast(0.dp)).padding(top = 8.dp, end = 8.dp, bottom = 8.dp),
                     )
                 }
             }
         }
+    }
+}
+
+/** The handle at the top of the Lens player, which closes it. */
+@Composable
+private fun PlayerHandle(
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val label = stringResource(Res.string.close_fullscreen_player)
+    Box(
+        modifier
+            .size(width = 120.dp, height = 36.dp)
+            .focusOutline(CircleShape)
+            .clickable(interactionSource, indication = null, onClickLabel = label, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(width = 44.dp, height = 5.dp).background(color.copy(alpha = if (hovered) 0.9f else 0.45f), CircleShape))
     }
 }
 

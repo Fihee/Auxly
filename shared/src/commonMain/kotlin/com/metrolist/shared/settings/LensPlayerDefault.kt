@@ -21,6 +21,7 @@ internal fun keepStylesOfChosenPlayer(
         when (value) {
             is Int -> settings.putInt(key, value)
             is String -> settings.putString(key, value)
+            is Boolean -> settings.putBoolean(key, value)
         }
     }
 }
@@ -41,7 +42,12 @@ internal fun lensStyleKeysReplacedBy(
     return lensStyles
         .filterTo(mutableMapOf()) { (key, value) ->
             key !in backupKeys &&
-                value == if (value is Int) settings.getIntOrNull(key) else settings.getStringOrNull(key)
+                value ==
+                when (value) {
+                    is Int -> settings.getIntOrNull(key)
+                    is Boolean -> settings.getBooleanOrNull(key)
+                    else -> settings.getStringOrNull(key)
+                }
         }.keys
 }
 
@@ -51,6 +57,7 @@ private val earlierStyles: Map<String, Any> =
         "playerBackgroundStyle" to PlayerBackgroundStyle.SOLID.ordinal,
         "sliderStyle" to SliderStyle.DEFAULT.ordinal,
         "lyricsTextPosition" to "CENTER",
+        "lyricsNeutralColor" to false,
     )
 
 private val lensStyles: Map<String, Any> =
@@ -59,4 +66,5 @@ private val lensStyles: Map<String, Any> =
         "playerBackgroundStyle" to PlayerBackgroundStyle.BLURRED_ARTWORK.ordinal,
         "sliderStyle" to SliderStyle.LENS.ordinal,
         "lyricsTextPosition" to "LEFT",
+        "lyricsNeutralColor" to true,
     )

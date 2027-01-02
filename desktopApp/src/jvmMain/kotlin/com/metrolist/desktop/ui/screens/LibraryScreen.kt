@@ -66,6 +66,7 @@ import com.metrolist.desktop.ui.components.LibraryItemContextMenu
 import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.SongContextMenu
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.desktop.utils.pickDesktopFile
 import com.metrolist.desktop.utils.playlistCoverExtensions
 import com.metrolist.desktop.utils.readPlaylistCover
@@ -235,6 +236,7 @@ fun LibraryScreen(
                 selectedFilter = selectedFilter,
                 manualOrder = manualOrder,
                 topPadding = MdSpacing.sm,
+                bottomPadding = LocalFloatingPlayerInset.current,
                 useGridItemSize = false,
                 onFilterChange = {
                     selectedFilter = it
@@ -424,7 +426,7 @@ fun LibraryScreen(
             label = stringResource(Res.string.new_playlist),
             onClick = { showNewPlaylistMenu = true },
             state = rememberScrollingFabState(activeLibraryGridState),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp + LocalFloatingPlayerInset.current),
         ) {
             FabMenuPopup(
                 expanded = showNewPlaylistMenu,
@@ -455,7 +457,7 @@ fun LibraryScreen(
         if (hiddenItems.isNotEmpty()) {
             FilledTonalButton(
                 onClick = { showHiddenItems = true },
-                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp).padding(bottom = LocalFloatingPlayerInset.current),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(Res.string.hidden_items_count, hiddenItems.size))

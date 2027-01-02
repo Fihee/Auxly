@@ -113,7 +113,7 @@ private fun RowScope.QueueChip(
 }
 
 /** The cover behind the queue is dark, so everything on it is white. */
-internal fun ColorScheme.onLensBackdrop(): ColorScheme =
+fun ColorScheme.onLensBackdrop(): ColorScheme =
     copy(
         primary = Color.White,
         onPrimary = Color.Black,

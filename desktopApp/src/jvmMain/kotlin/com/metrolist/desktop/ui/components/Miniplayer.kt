@@ -7,6 +7,7 @@
 
 package com.metrolist.desktop.ui.components
 
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -163,8 +164,8 @@ import java.awt.Cursor
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
-private val miniplayerDefaultSize = DpSize(420.dp, 160.dp)
-private val miniplayerLyricsHeight = 240.dp
+private val standardMiniplayerSize = DpSize(420.dp, 160.dp)
+private val lensMiniplayerSize = DpSize(460.dp, 172.dp)
 
 @Composable
 fun MiniplayerWindow() {
@@ -179,6 +180,9 @@ fun MiniplayerWindow() {
         }
     }
 
+    val isLens = Settings.shared.usesLensLook
+    val miniplayerDefaultSize = if (isLens) lensMiniplayerSize else standardMiniplayerSize
+    val miniplayerLyricsHeight = if (isLens) 260.dp else 240.dp
     val isFocusMode = PlayerState.miniplayerFocusMode
     val showLyricsOnPlayer = Settings.shared.showLyricsOnPlayer
     val windowSize =
@@ -227,7 +231,7 @@ fun MiniplayerWindow() {
         frameStyle = if (OsUtil.isWindows) WindowFrameStyle.System else WindowFrameStyle.Borderless,
         transparent = transparentWindow,
         state = windowState,
-        alwaysOnTop = true,
+        alwaysOnTop = !isLens || Settings.shared.miniplayerPinned,
     ) {
         val windowDensity = LocalDensity.current.density
         val frame = awtFrame
@@ -384,6 +388,18 @@ private fun StandardMiniplayer(
     resized: Boolean = true,
     onLyricBoundsChanged: (Rect?) -> Unit = {},
 ) {
+    if (usesLensLook()) {
+        LensMiniplayer { lyricsModifier ->
+            if (OsUtil.isLinux) {
+                MiniplayerLyrics(onBoundsChanged = onLyricBoundsChanged, modifier = lyricsModifier)
+            } else {
+                Box(lyricsModifier, contentAlignment = Alignment.Center) {
+                    ActiveLyricsLine(inMiniplayer = true, textColor = Color.White)
+                }
+            }
+        }
+        return
+    }
     val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
     val showBlurredArtwork =
         !OsUtil.isLinux && Settings.shared.displayedPlayerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK
@@ -782,29 +798,42 @@ private fun FocusModeMiniplayer(
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        IconButton(
-                            onClick = { Settings.shared.miniplayerFocusMode = !Settings.shared.miniplayerFocusMode },
-                            modifier = Modifier.size(40.dp),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(
-                                MetrolistIcons.Outlined.FullscreenExit,
-                                stringResource(Res.string.exit_focus_mode),
-                                modifier = Modifier.size(18.dp),
-                                tint = Color.White,
+                        if (usesLensLook()) {
+                            GlassButton(
+                                icon = MetrolistIcons.Outlined.FullscreenExit,
+                                label = stringResource(Res.string.exit_focus_mode),
+                                onClick = { Settings.shared.miniplayerFocusMode = false },
                             )
-                        }
-                        IconButton(
-                            onClick = { PlayerState.showMiniplayer = false },
-                            modifier = Modifier.size(40.dp),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(
-                                MetrolistIcons.Outlined.Close,
-                                stringResource(Res.string.close_miniplayer),
-                                modifier = Modifier.size(18.dp),
-                                tint = Color.White,
+                            GlassButton(
+                                icon = MetrolistIcons.Outlined.Close,
+                                label = stringResource(Res.string.close_miniplayer),
+                                onClick = { PlayerState.showMiniplayer = false },
                             )
+                        } else {
+                            IconButton(
+                                onClick = { Settings.shared.miniplayerFocusMode = !Settings.shared.miniplayerFocusMode },
+                                modifier = Modifier.size(40.dp),
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
+                                Icon(
+                                    MetrolistIcons.Outlined.FullscreenExit,
+                                    stringResource(Res.string.exit_focus_mode),
+                                    modifier = Modifier.size(18.dp),
+                                    tint = Color.White,
+                                )
+                            }
+                            IconButton(
+                                onClick = { PlayerState.showMiniplayer = false },
+                                modifier = Modifier.size(40.dp),
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
+                                Icon(
+                                    MetrolistIcons.Outlined.Close,
+                                    stringResource(Res.string.close_miniplayer),
+                                    modifier = Modifier.size(18.dp),
+                                    tint = Color.White,
+                                )
+                            }
                         }
                     }
 
@@ -1090,7 +1119,7 @@ private fun PlaybackControls(colorScheme: ColorScheme) {
 }
 
 @Composable
-private fun MiniplayerVolume(
+internal fun MiniplayerVolume(
     iconTint: Color,
     sliderColors: SliderColors,
     modifier: Modifier = Modifier,
@@ -1182,7 +1211,7 @@ private fun MiniplayerVolume(
 }
 
 @Composable
-private fun MiniplayerProgress(
+internal fun MiniplayerProgress(
     colorScheme: ColorScheme,
     enabled: Boolean,
     modifier: Modifier = Modifier,

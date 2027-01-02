@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -26,6 +26,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
 import com.metrolist.desktop.state.app.UiState
@@ -60,8 +62,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.repeatContentDescription
-import com.metrolist.shared.ui.design.lens.lensGlassBorder
-import com.metrolist.shared.ui.design.lens.lensGlassColor
+import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
 import com.metrolist.shared.ui.menu.cursorContextMenu
@@ -72,78 +73,94 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 
-private val MinimumWidth = 900.dp
-private val MaximumWidth = 1240.dp
-private val FullscreenButtonWidth = 1040.dp
+private val BarHeight = 64.dp
+private val BarMargin = 12.dp
+private val MaximumWidth = 1120.dp
 
-/** The floating player bar of the Lens look. A window without room for it keeps the bar with fewer buttons. */
+/** The bar with the space around it. */
+internal val LensBottomPlayerHeight = BarHeight + BarMargin * 2
+
+// What a narrow bar leaves out stays in its menu and in the full player, which the cover opens.
+private val TransportModesWidth = 620.dp
+private val SoundButtonsWidth = 740.dp
+private val VolumeWidth = 860.dp
+private val DeviceButtonsWidth = 980.dp
+private val WindowButtonsWidth = 1060.dp
+private val TimesWidth = 1400.dp
+private val ButtonSize = 40.dp
+
+/** The floating player bar of the Lens look. */
 @Composable
 internal fun LensBottomPlayer(toggleWindowFullscreen: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val barWidth = maxWidth
-        if (barWidth < MinimumWidth) {
-            StandardBottomPlayer(MaterialTheme.colorScheme, toggleWindowFullscreen)
-            return@BoxWithConstraints
-        }
         val menu = rememberCursorContextMenuState()
         val dialogs = remember { PlayerDialogState() }
-        Surface(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp).widthIn(max = MaximumWidth).cursorContextMenu(menu),
-            shape = RoundedCornerShape(24.dp),
-            color = lensGlassColor(),
-            border = lensGlassBorder(),
+        Row(
+            modifier =
+                Modifier
+                    .padding(BarMargin)
+                    .widthIn(max = MaximumWidth)
+                    .fillMaxWidth()
+                    .lensGlass(CircleShape)
+                    .clip(CircleShape)
+                    .cursorContextMenu(menu)
+                    .height(BarHeight)
+                    .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(76.dp).padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!ListenTogetherState.isListenTogetherGuest()) {
-                    LensBarTransport()
-                    Spacer(Modifier.width(16.dp))
-                }
-                PlayerBarCover(48.dp)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    LensBarTitle()
-                    StandardPlayerProgress(MaterialTheme.colorScheme, compact = true)
-                }
-                LensBarSongButtons(menu, dialogs)
-                LensBarButtons(dialogs, toggleWindowFullscreen.takeIf { barWidth >= FullscreenButtonWidth })
+            if (!ListenTogetherState.isListenTogetherGuest()) {
+                LensBarTransport(showModes = barWidth >= TransportModesWidth)
+                Spacer(Modifier.width(12.dp))
             }
+            PlayerBarCover(44.dp)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                LensBarTitle()
+                StandardPlayerProgress(MaterialTheme.colorScheme, compact = true, showTimes = barWidth >= TimesWidth)
+            }
+            LensBarSongButtons(menu, dialogs)
+            LensBarButtons(dialogs, barWidth, toggleWindowFullscreen)
         }
         PlayerDialogs(dialogs)
     }
 }
 
 @Composable
-private fun LensBarTransport() {
+private fun LensBarTransport(showModes: Boolean) {
     val color = MaterialTheme.colorScheme.onSurface
-    DesktopLensButton(
-        icon = MetrolistIcons.Rounded.Shuffle,
-        label = stringResource(Res.string.shuffle),
-        color = color,
-        selected = PlayerState.shuffleEnabled,
-        shortcut = stringResource(Res.string.shortcut_key_shuffle),
-        iconSize = 18.dp,
-        onClick = { PlayerState.toggleShuffle() },
-    )
+    if (showModes) {
+        DesktopLensButton(
+            icon = MetrolistIcons.Rounded.Shuffle,
+            label = stringResource(Res.string.shuffle),
+            color = color,
+            selected = PlayerState.shuffleEnabled,
+            shortcut = stringResource(Res.string.shortcut_key_shuffle),
+            iconSize = 18.dp,
+            modifier = Modifier.size(ButtonSize),
+            onClick = { PlayerState.toggleShuffle() },
+        )
+    }
     LensTransportControls(
         color = color,
-        buttonSize = 44.dp,
+        buttonSize = 42.dp,
         iconSize = 30.dp,
-        playButtonSize = 48.dp,
+        playButtonSize = 46.dp,
         playIconSize = 34.dp,
         spacing = 0.dp,
-        modifier = Modifier.width(144.dp),
+        modifier = Modifier.width(136.dp),
     )
-    DesktopLensButton(
-        icon = if (PlayerState.repeatMode == RepeatMode.ONE) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
-        label = repeatContentDescription(PlayerState.repeatMode),
-        color = color,
-        selected = PlayerState.repeatMode != RepeatMode.OFF,
-        shortcut = stringResource(Res.string.shortcut_key_repeat),
-        iconSize = 18.dp,
-        onClick = { PlayerState.cycleRepeatMode() },
-    )
+    if (showModes) {
+        DesktopLensButton(
+            icon = if (PlayerState.repeatMode == RepeatMode.ONE) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
+            label = repeatContentDescription(PlayerState.repeatMode),
+            color = color,
+            selected = PlayerState.repeatMode != RepeatMode.OFF,
+            shortcut = stringResource(Res.string.shortcut_key_repeat),
+            iconSize = 18.dp,
+            modifier = Modifier.size(ButtonSize),
+            onClick = { PlayerState.cycleRepeatMode() },
+        )
+    }
 }
 
 @Composable
@@ -175,6 +192,7 @@ private fun LensBarSongButtons(
         label = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
         color = color,
         iconSize = 20.dp,
+        modifier = Modifier.size(ButtonSize),
         onClick = { PlayerState.currentTrack?.let { PlayerState.toggleLike(it) } },
     )
     Box {
@@ -183,6 +201,7 @@ private fun LensBarSongButtons(
             label = stringResource(Res.string.more_options),
             color = color,
             iconSize = 20.dp,
+            modifier = Modifier.size(ButtonSize),
             onClick = menu::openAnchored,
         )
         PlayerBarMenu(
@@ -196,7 +215,8 @@ private fun LensBarSongButtons(
 @Composable
 private fun LensBarButtons(
     dialogs: PlayerDialogState,
-    onFullscreen: (() -> Unit)?,
+    barWidth: Dp,
+    onFullscreen: () -> Unit,
 ) {
     val color = MaterialTheme.colorScheme.onSurface
     val castConnection =
@@ -216,15 +236,19 @@ private fun LensBarButtons(
             selected = UiState.showLyricsDrawer,
             shortcut = stringResource(Res.string.shortcut_key_lyrics),
             iconSize = 20.dp,
+            modifier = Modifier.size(ButtonSize),
             onClick = { LyricsState.toggleLyricsDrawer() },
         )
-        DesktopLensButton(
-            icon = MetrolistIcons.Outlined.Equalizer,
-            label = stringResource(Res.string.equalizer),
-            color = color,
-            iconSize = 20.dp,
-            onClick = { dialogs.showEqualizer = true },
-        )
+        if (barWidth >= SoundButtonsWidth) {
+            DesktopLensButton(
+                icon = MetrolistIcons.Outlined.Equalizer,
+                label = stringResource(Res.string.equalizer),
+                color = color,
+                iconSize = 20.dp,
+                modifier = Modifier.size(ButtonSize),
+                onClick = { dialogs.showEqualizer = true },
+            )
+        }
         DesktopLensButton(
             icon = MetrolistIcons.AutoMirrored.Filled.QueueMusic,
             label = stringResource(Res.string.queue),
@@ -232,28 +256,33 @@ private fun LensBarButtons(
             selected = UiState.showPersistentPlayerDrawer,
             shortcut = stringResource(Res.string.shortcut_key_queue),
             iconSize = 20.dp,
+            modifier = Modifier.size(ButtonSize),
             onClick = UiState::togglePersistentPlayerDrawer,
         )
-        if (!ListenTogetherState.isListenTogetherGuest() && Settings.shared.isPlayerCastButtonVisible) {
+        if (barWidth >= SoundButtonsWidth && !ListenTogetherState.isListenTogetherGuest() && Settings.shared.isPlayerCastButtonVisible) {
             DesktopLensButton(
                 icon = MetrolistIcons.Outlined.Airplay,
                 label = stringResource(Res.string.player_play_on),
                 color = color,
                 selected = isCasting,
                 iconSize = 20.dp,
+                modifier = Modifier.size(ButtonSize),
                 onClick = { dialogs.showCast = true },
             )
         }
-        DesktopLensButton(
-            icon = MetrolistIcons.Outlined.Devices,
-            label = stringResource(Res.string.device_connect_title),
-            color = color,
-            selected = UiState.showDeviceConnectPanel || deviceConnectState.sessionId != null,
-            shortcut = stringResource(Res.string.shortcut_key_device_connect),
-            iconSize = 20.dp,
-            onClick = UiState::toggleDeviceConnectPanel,
-        )
-        if (shouldShowVideoButton() && Settings.shared.showPlayerVideoButton) {
+        if (barWidth >= DeviceButtonsWidth) {
+            DesktopLensButton(
+                icon = MetrolistIcons.Outlined.Devices,
+                label = stringResource(Res.string.device_connect_title),
+                color = color,
+                selected = UiState.showDeviceConnectPanel || deviceConnectState.sessionId != null,
+                shortcut = stringResource(Res.string.shortcut_key_device_connect),
+                iconSize = 20.dp,
+                modifier = Modifier.size(ButtonSize),
+                onClick = UiState::toggleDeviceConnectPanel,
+            )
+        }
+        if (barWidth >= WindowButtonsWidth && shouldShowVideoButton() && Settings.shared.showPlayerVideoButton) {
             DesktopLensButton(
                 icon = MetrolistIcons.Filled.Movie,
                 label = stringResource(Res.string.video_viewer),
@@ -261,6 +290,7 @@ private fun LensBarButtons(
                 selected = UiState.showVideoViewer,
                 shortcut = stringResource(Res.string.shortcut_key_video),
                 iconSize = 20.dp,
+                modifier = Modifier.size(ButtonSize),
                 onClick = { PlayerState.requestVideoMode() },
             )
         }
@@ -270,9 +300,10 @@ private fun LensBarButtons(
             color = color,
             selected = PlayerState.showMiniplayer,
             iconSize = 20.dp,
+            modifier = Modifier.size(ButtonSize),
             onClick = { PlayerState.showMiniplayer = !PlayerState.showMiniplayer },
         )
-        if (onFullscreen != null) {
+        if (barWidth >= WindowButtonsWidth) {
             DesktopLensButton(
                 icon = if (PlayerState.isFullscreen) MetrolistIcons.Outlined.FullscreenExit else MetrolistIcons.Outlined.Fullscreen,
                 label = stringResource(if (PlayerState.isFullscreen) Res.string.exit_fullscreen else Res.string.fullscreen),
@@ -280,15 +311,18 @@ private fun LensBarButtons(
                 selected = PlayerState.isFullscreen,
                 shortcut = stringResource(Res.string.shortcut_key_fullscreen),
                 iconSize = 20.dp,
+                modifier = Modifier.size(ButtonSize),
                 onClick = onFullscreen,
             )
         }
-        DesktopLensVolume(
-            volume = PlayerState.volume,
-            onVolumeChange = { PlayerState.setVolumeLevel(it) },
-            color = color,
-            modifier = Modifier.width(112.dp).padding(start = 4.dp),
-            onToggleMute = ::togglePlayerMute,
-        )
+        if (barWidth >= VolumeWidth) {
+            DesktopLensVolume(
+                volume = PlayerState.volume,
+                onVolumeChange = { PlayerState.setVolumeLevel(it) },
+                color = color,
+                modifier = Modifier.width(112.dp).padding(start = 4.dp),
+                onToggleMute = ::togglePlayerMute,
+            )
+        }
     }
 }

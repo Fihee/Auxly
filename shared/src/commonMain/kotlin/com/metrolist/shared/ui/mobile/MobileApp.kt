@@ -4,6 +4,8 @@
 
 package com.metrolist.shared.ui.mobile
 
+import com.metrolist.shared.ui.navigation.rememberSidebarPlaylists
+import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -1083,7 +1085,18 @@ fun MobileApp(
                     }
                 }
             }
+            val sidebarPlaylists =
+                if (usesLensLook && !adaptiveLayout.navigationSuiteType.isNavigationBar) {
+                    rememberSidebarPlaylists(database)
+                } else {
+                    emptyList()
+                }
             AdaptiveNavigationScaffold(
+                lensSidebarContent = {
+                    lensSidebarPlaylists(sidebarPlaylists, (routeStack.lastOrNull()?.route as? MobileRoute.Playlist)?.id) { id, playlist ->
+                        open(MobileRoute.Playlist(id, playlist.title))
+                    }
+                },
                 modifier =
                     Modifier
                         .drawWithContent {

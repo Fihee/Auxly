@@ -83,6 +83,7 @@ import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.SendspinPairingHost
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.listentogether.ListenTogetherBlockedUsersScreen
 import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
@@ -156,7 +157,7 @@ fun AppContentHost(
     LaunchedEffect(route) { LayoutUtils.syncContentState(route) }
     val contentShape = RoundedCornerShape(16.dp)
     Box(
-        modifier = modifier.background(colorScheme.surface, contentShape).clip(contentShape),
+        modifier = if (usesLensLook()) modifier else modifier.background(colorScheme.surface, contentShape).clip(contentShape),
     ) {
         NavigationTransition(route = route) { destination ->
             when (destination) {
@@ -227,6 +228,7 @@ fun AppContentHost(
 
                 Screen.ListenTogetherBlockedUsers -> {
                     ListenTogetherBlockedUsersScreen(
+                        bottomInset = LocalFloatingPlayerInset.current,
                         manager = ListenTogetherState.listenTogetherManager,
                         onNavigateBack = { navigator.goBack() },
                     )

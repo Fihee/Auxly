@@ -2,6 +2,9 @@
 
 package com.metrolist.shared.ui.navigation
 
+import com.metrolist.shared.ui.design.lens.usesLensLook
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -306,6 +309,7 @@ fun <T> AdaptiveNavigationScaffold(
     isEditing: Boolean = false,
     onReorderFinished: ((List<T>) -> Unit)? = null,
     onToggleVisibility: ((T) -> Unit)? = null,
+    lensSidebarContent: LazyListScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val visibleItems = if (isEditing) items else items.filter { it.visible }
@@ -347,15 +351,18 @@ fun <T> AdaptiveNavigationScaffold(
         )
     }
 
+    val lensSidebar =
+        usesLensLook() && !isEditing && !navigationSuiteType.isNavigationBar &&
+            (layout.formFactor == AdaptiveFormFactor.TOUCH || layout.formFactor == AdaptiveFormFactor.DESKTOP)
     val desktopRail =
-        layout.formFactor == AdaptiveFormFactor.DESKTOP &&
+        !lensSidebar && layout.formFactor == AdaptiveFormFactor.DESKTOP &&
             (
                 navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded ||
                     navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
             )
     val floatingBar = floatingNavigation && navigationSuiteType.isNavigationBar
     val slimBar = !floatingBar && navigationSuiteType.isShortNavigationBar
-    val customNavigation = desktopRail || floatingBar || slimBar
+    val customNavigation = lensSidebar || desktopRail || floatingBar || slimBar
     val density = LocalDensity.current
 
     // Keep the screen under one lookahead parent when navigation preferences or window size change.
@@ -369,6 +376,16 @@ fun <T> AdaptiveNavigationScaffold(
         navigationItemVerticalArrangement = navigationItemVerticalArrangement,
     ) {
         Row(Modifier.fillMaxSize()) {
+            if (lensSidebar && navigationVisible) {
+                LensNavigationSidebar(
+                    layout = layout,
+                    items = visibleItems,
+                    selectedKey = selectedKey,
+                    onSelect = onSelect,
+                    itemModifier = itemModifier,
+                    content = lensSidebarContent,
+                )
+            }
             if (desktopRail) {
                 DesktopWideNavigationRail(
                     items = items,
@@ -425,6 +442,39 @@ fun <T> AdaptiveNavigationScaffold(
                 }
             }
         }
+    }
+}
+
+/** The glass sidebar of tablets, with icons alone where the window is narrow or short. */
+@Composable
+private fun <T> LensNavigationSidebar(
+    layout: AdaptiveLayout,
+    items: List<AdaptiveNavigationItem<T>>,
+    selectedKey: T?,
+    onSelect: (T) -> Unit,
+    itemModifier: @Composable (T) -> Modifier,
+    content: LazyListScope.() -> Unit,
+) {
+    val compact =
+        layout.widthBreakpoint < AdaptiveWidthBreakpoint.EXPANDED || layout.heightBreakpoint == AdaptiveHeightBreakpoint.COMPACT
+    LensSidebarPane(
+        modifier =
+            Modifier
+                .windowInsetsPadding(WideNavigationRailDefaults.windowInsets)
+                .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+        compact = compact,
+    ) {
+        items(items, key = { it.label }) { item ->
+            val selected = item.key == selectedKey
+            LensSidebarRow(
+                label = item.label,
+                icon = if (selected) item.selectedIcon else item.icon,
+                selected = selected,
+                onClick = { onSelect(item.key) },
+                modifier = itemModifier(item.key),
+            )
+        }
+        content()
     }
 }
 

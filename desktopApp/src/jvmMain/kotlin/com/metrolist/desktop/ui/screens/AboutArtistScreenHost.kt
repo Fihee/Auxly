@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.content.ArtistState
 import com.metrolist.desktop.ui.layouts.LayoutUtils
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.desktop.utils.saveArtistPhoto
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.settings.Settings
@@ -58,6 +59,7 @@ fun AboutArtistScreenHost(
         info = ArtistState.artistData["header"]?.firstOrNull() as? ArtistItem ?: initialInfo,
         uiState = uiState,
         photoActions = photoActions,
+        bottomContentPadding = LocalFloatingPlayerInset.current,
         onBackClick = { navigator.goBack() },
     )
 }
