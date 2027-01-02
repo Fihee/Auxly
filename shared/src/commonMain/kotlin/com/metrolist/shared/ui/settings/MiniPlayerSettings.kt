@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.player_type_lens
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.isLive
@@ -140,6 +141,7 @@ internal fun SettingsUiRegistryBuilder.registerMiniPlayerSettings(
     val layout = if (host.usesWideMiniPlayer && type == MiniPlayerType.VINTAGE) MiniPlayerLayout.WIDE else type.layout
     val typeChoices =
         listOf(
+            SettingsChoice(MiniPlayerType.LENS.name, stringResource(Res.string.player_type_lens)),
             SettingsChoice(MiniPlayerType.EXPRESSIVE.name, stringResource(Res.string.player_type_expressive)),
             SettingsChoice(MiniPlayerType.MODERN.name, stringResource(Res.string.player_type_modern)),
             SettingsChoice(MiniPlayerType.VINTAGE.name, stringResource(Res.string.player_type_vintage)),

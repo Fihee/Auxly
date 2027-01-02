@@ -103,13 +103,14 @@ fun MetrolistTheme(
             ?: if (darkTheme && colorScheme == null) baseColorScheme else rememberDynamicColorScheme(seedColor, true, seedFromArtwork)
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
-            } else {
-                baseColorScheme
-            }
-        }
+        remember(
+            baseColorScheme,
+            pureBlack,
+            darkTheme,
+            Settings.shared.usesLensLook,
+            Settings.shared.lensThemeColors,
+            Settings.shared.usesHighContrast,
+        ) { baseColorScheme.appLook(darkTheme, pureBlack) }
 
     val motionScheme = rememberAppMotionScheme()
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
@@ -118,7 +119,7 @@ fun MetrolistTheme(
         IosAppearanceProvider {
             MaterialExpressiveTheme(
                 colorScheme = animatedColorScheme,
-                typography = MetrolistTypography(),
+                typography = MetrolistTypography().appLook(),
                 shapes = MetrolistShapes,
                 motionScheme = motionScheme,
                 content = { AppMotionProvider { MetrolistHapticsProvider(content) } },

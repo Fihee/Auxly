@@ -114,6 +114,7 @@ fun MiniPlayerButtons(
     val spacing =
         when {
             layout.outlined -> 4.dp
+            layout == MiniPlayerLayout.LENS -> 0.dp
             layout == MiniPlayerLayout.EXPRESSIVE -> if (visible.size > MAX_SPACED_BUTTONS) 4.dp else 8.dp
             else -> if (visible.size > MAX_SPACED_BUTTONS) 0.dp else vintageSpacing
         }
@@ -148,6 +149,10 @@ fun MiniPlayerButtons(
 
                     MiniPlayerLayout.MODERN, MiniPlayerLayout.WIDE -> {
                         OutlinedMiniPlayerButton(button, state, contentColor, borderColor, tagged)
+                    }
+
+                    MiniPlayerLayout.LENS -> {
+                        LensMiniPlayerButton(button, state, contentColor, tagged)
                     }
 
                     MiniPlayerLayout.VINTAGE -> {
@@ -276,6 +281,38 @@ private fun ExpressiveMiniPlayerButton(
             contentDescription = state.label,
             tint = if (state.onClick != null) tint else tint.copy(alpha = 0.38f),
             modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/** A bare icon. Skipping uses the double arrows of the Lens player. */
+@Composable
+private fun LensMiniPlayerButton(
+    button: MiniPlayerButton,
+    state: MiniPlayerButtonState,
+    contentColor: Color,
+    modifier: Modifier,
+) {
+    val tint = selectedColor(button, state, contentColor)
+    Box(
+        modifier =
+            modifier
+                .size(44.dp)
+                .tvFocusHighlight(CircleShape, scale = 1f, outlined = true)
+                .clip(CircleShape)
+                .clickable(enabled = state.onClick != null, role = Role.Button) { state.onClick?.invoke() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector =
+                when (button) {
+                    MiniPlayerButton.NEXT -> MetrolistIcons.Rounded.FastForward
+                    MiniPlayerButton.PREVIOUS -> MetrolistIcons.Rounded.FastRewind
+                    else -> state.icon
+                },
+            contentDescription = state.label,
+            tint = if (state.onClick != null) tint else tint.copy(alpha = 0.38f),
+            modifier = Modifier.size(if (button.isTransport) 30.dp else 24.dp),
         )
     }
 }

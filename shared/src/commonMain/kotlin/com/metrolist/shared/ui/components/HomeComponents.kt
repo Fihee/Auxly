@@ -34,10 +34,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.LensActionButton
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.artistArtworkShape
 import org.jetbrains.compose.resources.stringResource
@@ -89,8 +92,19 @@ fun SectionTitle(
     onShuffleClick: (() -> Unit)? = null,
     isWide: Boolean = false,
 ) {
-    val titleStyle = if (isWide) MaterialTheme.typography.headlineMediumEmphasized else MaterialTheme.typography.headlineSmallEmphasized
-    val rowHeight = if (isWide || label != null) 60.dp else 50.dp
+    val lens = usesLensLook()
+    val titleStyle =
+        when {
+            lens -> MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+            isWide -> MaterialTheme.typography.headlineMediumEmphasized
+            else -> MaterialTheme.typography.headlineSmallEmphasized
+        }
+    val rowHeight =
+        when {
+            isWide || label != null -> 60.dp
+            lens -> 44.dp
+            else -> 50.dp
+        }
 
     Row(
         modifier =
@@ -137,17 +151,28 @@ fun SectionTitle(
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (lens) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 )
             }
 
-            Text(
-                text = title,
-                style = titleStyle,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = titleStyle,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (lens) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (lens && onClick != null) {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 2.dp).size(24.dp),
+                    )
+                }
+            }
         }
 
         if (onClick != null) {
@@ -162,11 +187,13 @@ fun SectionTitle(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                SectionActionButton(
-                    icon = MetrolistIcons.Outlined.ChevronRight,
-                    contentDescription = null,
-                    isWide = isWide,
-                )
+                if (!lens) {
+                    SectionActionButton(
+                        icon = MetrolistIcons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        isWide = isWide,
+                    )
+                }
             }
         } else if (onShuffleClick != null) {
             SectionActionButton(
@@ -205,6 +232,10 @@ private fun SectionActionButton(
     onClick: (() -> Unit)? = null,
     isWide: Boolean = false,
 ) {
+    if (usesLensLook() && onClick != null) {
+        LensActionButton(icon = icon, contentDescription = contentDescription, onClick = onClick)
+        return
+    }
     val boxSize = if (isWide) 56.dp else 48.dp
     val surfaceSize = Modifier.size(40.dp, 32.dp)
     val iconSize = 20.dp

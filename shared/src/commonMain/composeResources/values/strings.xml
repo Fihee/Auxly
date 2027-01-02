@@ -1047,6 +1047,16 @@
     <string name="appearance_title">Appearance</string>
     <!-- Translators: Option or section label for theme in the Appearance settings. -->
     <string name="appearance_theme">Theme</string>
+    <!-- Translators: Title of the setting that chooses how the whole app looks: Lens or Metrolist. -->
+    <string name="app_look">App look</string>
+    <!-- Translators: Supporting text for the App look setting. -->
+    <string name="app_look_description">Lens has large covers, plain backgrounds and glass bars. Metrolist has the Material design of the original app</string>
+    <!-- Translators: Name of a look in the App look setting. Metrolist is the name of an app. -->
+    <string name="app_look_metrolist">Metrolist</string>
+    <!-- Translators: Title of a switch. Lens is the name of a look. Off, Lens uses its own blue for buttons and selected items. -->
+    <string name="lens_theme_colors">Use theme colors in Lens</string>
+    <!-- Translators: Supporting text for the switch "Use theme colors in Lens". -->
+    <string name="lens_theme_colors_description">Color buttons and selected items from the theme, wallpaper or song instead of blue</string>
     <!-- Translators: Option or section label for style in the Appearance settings. -->
     <string name="appearance_style">Style</string>
     <!-- Translators: Option or section label for app icon in the Appearance settings. -->

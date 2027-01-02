@@ -42,6 +42,7 @@ import com.metrolist.shared.constants.AnimatedCoverResolutionKey
 import com.metrolist.shared.constants.AnimationPreferenceKey
 import com.metrolist.shared.constants.AppIconKey
 import com.metrolist.shared.constants.AppLanguageKey
+import com.metrolist.shared.constants.AppLookKey
 import com.metrolist.shared.constants.AppleMusicArtistCacheJsonKey
 import com.metrolist.shared.constants.AppleMusicArtistImagesKey
 import com.metrolist.shared.constants.AppleMusicArtistVideoResolutionKey
@@ -151,6 +152,8 @@ import com.metrolist.shared.constants.LastFmPhotoCacheJsonKey
 import com.metrolist.shared.constants.LastLibraryRefreshAccountKey
 import com.metrolist.shared.constants.LastLibraryRefreshEpochKey
 import com.metrolist.shared.constants.LastRemoteLibraryItemKeysJsonKey
+import com.metrolist.shared.constants.LensMiniPlayerButtonsKey
+import com.metrolist.shared.constants.LensThemeColorsKey
 import com.metrolist.shared.constants.LibraryGridColumnsKey
 import com.metrolist.shared.constants.LibraryManualOrderKey
 import com.metrolist.shared.constants.LibraryPinchColumnsKey
@@ -491,6 +494,7 @@ class Settings(
     internal var modernMiniPlayerButtons by preference(ModernMiniPlayerButtonsKey, "")
     internal var vintageMiniPlayerButtons by preference(VintageMiniPlayerButtonsKey, "")
     internal var wideMiniPlayerButtons by preference(WideMiniPlayerButtonsKey, "")
+    internal var lensMiniPlayerButtons by preference(LensMiniPlayerButtonsKey, "")
 
     var miniplayerFocusMode by preference(false)
     var pinMiniplayerOnHyprland by preference(PinMiniplayerOnHyprlandKey, false)
@@ -570,7 +574,24 @@ class Settings(
     var phoneMicBass by preference(PhoneMicBassKey, 0f)
     var phoneMicTreble by preference(PhoneMicTrebleKey, 0f)
     var playerType by preference(if (usesLensPlayerByDefault) PlayerType.LENS else PlayerType.MODERN)
-    var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
+    var miniPlayerType by preference(MiniPlayerType.LENS)
+
+    var appLook by preference(AppLookKey, AppLook.LENS)
+        private set
+
+    /** Lens has its own accent color. With this on it uses the one from the theme settings instead. */
+    var lensThemeColors by preference(LensThemeColorsKey, false)
+
+    val usesLensLook: Boolean
+        get() = appLook == AppLook.LENS
+
+    /** Each look has a mini player drawn for it. Another one can still be chosen afterwards. */
+    fun selectAppLook(look: AppLook) {
+        if (look == appLook) return
+        appLook = look
+        miniPlayerType = if (look == AppLook.LENS) MiniPlayerType.LENS else MiniPlayerType.EXPRESSIVE
+    }
+
     var useRoundedRectPlayButton by preference(false)
     var playerActionsAtBottom by preference(PlayerActionsAtBottomKey, false)
     var monochromePlayerControls by preference(MonochromePlayerControlsKey, false)

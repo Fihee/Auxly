@@ -169,6 +169,8 @@ class NavigationState(
 
 class Navigator(
     val state: NavigationState,
+    /** Whether a top-level route currently has no tab of its own, and so opens like any other page. */
+    private val opensAsPage: (Screen) -> Boolean = { false },
 ) {
     val canGoBack: Boolean
         get() = state.currentRoute != state.topLevelRoute || state.topLevelRoute != state.startRoute
@@ -237,7 +239,9 @@ class Navigator(
         if (previous is Screen.SettingsPage && route is Screen.SettingsPage && previous.page == route.page) {
             val stack = state.backStacks.getValue(state.topLevelRoute)
             if (previous != route) stack[stack.lastIndex] = route
-        } else if (route in state.backStacks) {
+        } else if (route in state.backStacks && !opensAsPage(route)) {
+            // The page of a tab may still be open from before it had one.
+            state.backStacks.forEach { (root, stack) -> if (root != route) stack.removeAll { it == route } }
             if (route == state.topLevelRoute) {
                 val stack = state.backStacks.getValue(route)
                 while (stack.size > 1) stack.removeLastOrNull()

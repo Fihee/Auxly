@@ -54,7 +54,9 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
             when (page to group.id) {
                 SettingsPageId.APPEARANCE to "theme" -> {
                     listOf(
+                        "appLook",
                         "themeMode",
+                        "lensThemeColors",
                         "matugen",
                         "materialYou",
                         "themeColor",

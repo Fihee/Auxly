@@ -82,6 +82,9 @@ import com.metrolist.shared.constants.CarouselItemCornerRadius
 import com.metrolist.shared.constants.GridCaptionSafeSpace
 import com.metrolist.shared.constants.ThumbnailCornerRadius
 import com.metrolist.shared.constants.currentGridThumbnailHeight
+import com.metrolist.shared.constants.gridSubtitleLineHeight
+import com.metrolist.shared.constants.gridSubtitleSize
+import com.metrolist.shared.constants.gridTitleStyle
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.album_type
 import com.metrolist.shared.generated.resources.artist
@@ -351,9 +354,9 @@ fun SongListItem(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .alpha(if (enabled) 1f else 0.38f)
-                .clip(if (isCurrent) CircleShape else gridCellShape())
+                .clip(if (isCurrent) currentSongRowShape() else gridCellShape())
                 .background(colors.container)
-                .focusOutline(if (isCurrent) CircleShape else gridCellShape())
+                .focusOutline(if (isCurrent) currentSongRowShape() else gridCellShape())
                 .currentSongSemantics(isCurrent, isPlaying)
                 .tvRowActions()
                 .combinedClickable(
@@ -554,10 +557,10 @@ fun YTGridItem(
     val onMenuClick = onShowMenu?.let { show -> { show(item) } } ?: onLongClick
     val baseLabelSmall = MaterialTheme.typography.labelSmall
     val subtitleStyle =
-        remember(baseLabelSmall, largeText) {
+        remember(baseLabelSmall, largeText, Settings.shared.usesLensLook) {
             baseLabelSmall.copy(
-                fontSize = if (largeText) 12.sp else 10.sp,
-                lineHeight = if (largeText) 16.sp else 12.sp,
+                fontSize = gridSubtitleSize(largeText),
+                lineHeight = gridSubtitleLineHeight(largeText),
                 fontWeight = FontWeight.Medium,
             )
         }
@@ -711,12 +714,12 @@ fun YTGridItem(
             Text(
                 text = displayedSong?.title ?: item.displayTitle,
                 color = MaterialTheme.colorScheme.onSurface,
-                style = if (largeText) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                style = gridTitleStyle(largeText),
                 fontWeight = FontWeight.Medium,
                 maxLines = if (item is SongItem && !item.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
                 softWrap = item is SongItem && !item.isPodcast && Settings.shared.multilineSongTitles,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Start,
+                textAlign = if (item is ArtistItem && Settings.shared.usesLensLook) TextAlign.Center else TextAlign.Start,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -859,9 +862,9 @@ fun YTListItem(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .alpha(if (itemEnabled) 1f else 0.38f)
-                .clip(if (currentSong) CircleShape else gridCellShape())
+                .clip(if (currentSong) currentSongRowShape() else gridCellShape())
                 .background(colors.container)
-                .focusOutline(if (currentSong) CircleShape else gridCellShape())
+                .focusOutline(if (currentSong) currentSongRowShape() else gridCellShape())
                 .currentSongSemantics(currentSong, isPlaying)
                 .then(if (pageArtwork != null) Modifier.navigationPageSource(pageArtwork.token) else Modifier)
                 .tvRowActions()

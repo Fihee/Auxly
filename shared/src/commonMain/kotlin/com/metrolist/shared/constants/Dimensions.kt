@@ -10,8 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.settings.GridItemSize
@@ -58,10 +60,32 @@ val GridScreenPadding = 16.dp
 val GridCaptionSafeSpace = 8.dp
 
 @Composable
+fun gridTitleStyle(largeText: Boolean): TextStyle =
+    when {
+        largeText -> MaterialTheme.typography.titleMedium
+        Settings.shared.usesLensLook -> MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp)
+        else -> MaterialTheme.typography.titleSmall
+    }
+
+fun gridSubtitleSize(largeText: Boolean): TextUnit =
+    when {
+        Settings.shared.usesLensLook -> 13.sp
+        largeText -> 12.sp
+        else -> 10.sp
+    }
+
+fun gridSubtitleLineHeight(largeText: Boolean): TextUnit =
+    when {
+        Settings.shared.usesLensLook -> 17.sp
+        largeText -> 16.sp
+        else -> 12.sp
+    }
+
+@Composable
 fun gridCaptionHeight(largeText: Boolean): Dp =
     with(LocalDensity.current) {
-        val titleStyle = if (largeText) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
-        val subtitleLineHeight = if (largeText) 16.sp else 12.sp
+        val titleStyle = gridTitleStyle(largeText)
+        val subtitleLineHeight = gridSubtitleLineHeight(largeText)
         4.dp + titleStyle.lineHeight.toDp() + subtitleLineHeight.toDp() + GridCaptionSafeSpace
     }
 

@@ -218,7 +218,7 @@ fun MiniPlayer(
         derivedStateOf { bottomSheetState?.isExpanded == true }
     }
     val miniPlayerActive = !isSheetExpanded && lifecycleState == Lifecycle.State.RESUMED
-    val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopLayout
+    val isExpressiveMiniPlayer = Settings.shared.miniPlayerType.isPill && !useDesktopLayout
     val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
     val expressiveProgressEnabled = isExpressiveMiniPlayer && Settings.shared.showExpressiveMiniPlayerProgress
     val progressActive = miniPlayerActive && (!isExpressiveMiniPlayer || expressiveProgressEnabled) && !useDesktopLayout && !isLive
@@ -533,7 +533,7 @@ internal fun MiniPlayerPreview(wide: Boolean) {
     val state = rememberMiniPlayerPreviewState(displayedSong, isPlaying, { position.value }, { duration.value })
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val active = lifecycleState == Lifecycle.State.RESUMED
-    if (Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE) {
+    if (Settings.shared.miniPlayerType.isPill) {
         ExpressiveMiniPlayer(
             song = state.song,
             controls = state.controls,

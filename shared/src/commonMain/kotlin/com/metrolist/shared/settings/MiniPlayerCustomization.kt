@@ -43,6 +43,7 @@ enum class MiniPlayerLayout(
         maxButtons = 3,
         choices = MiniPlayerButton.entries.filterNot { it.isTransport },
     ),
+    LENS(listOf(MiniPlayerButton.PLAY_PAUSE, MiniPlayerButton.NEXT), maxButtons = 4),
 }
 
 val MiniPlayerType.layout: MiniPlayerLayout
@@ -51,6 +52,7 @@ val MiniPlayerType.layout: MiniPlayerLayout
             MiniPlayerType.EXPRESSIVE -> MiniPlayerLayout.EXPRESSIVE
             MiniPlayerType.MODERN -> MiniPlayerLayout.MODERN
             MiniPlayerType.VINTAGE -> MiniPlayerLayout.VINTAGE
+            MiniPlayerType.LENS -> MiniPlayerLayout.LENS
         }
 
 enum class MiniPlayerBackground {
@@ -71,6 +73,7 @@ fun Settings.miniPlayerButtons(layout: MiniPlayerLayout): List<MiniPlayerButton>
             MiniPlayerLayout.MODERN -> modernMiniPlayerButtons
             MiniPlayerLayout.VINTAGE -> vintageMiniPlayerButtons
             MiniPlayerLayout.WIDE -> wideMiniPlayerButtons
+            MiniPlayerLayout.LENS -> lensMiniPlayerButtons
         }
     return when {
         stored == NO_BUTTONS -> emptyList()
@@ -89,6 +92,7 @@ fun Settings.setMiniPlayerButtons(
         MiniPlayerLayout.MODERN -> modernMiniPlayerButtons = value
         MiniPlayerLayout.VINTAGE -> vintageMiniPlayerButtons = value
         MiniPlayerLayout.WIDE -> wideMiniPlayerButtons = value
+        MiniPlayerLayout.LENS -> lensMiniPlayerButtons = value
     }
 }
 
@@ -113,7 +117,7 @@ private fun Settings.buttonsFromSwitches(layout: MiniPlayerLayout): List<MiniPla
             }
         }
 
-        MiniPlayerLayout.VINTAGE -> {
+        MiniPlayerLayout.VINTAGE, MiniPlayerLayout.LENS -> {
             layout.defaultButtons
         }
     }

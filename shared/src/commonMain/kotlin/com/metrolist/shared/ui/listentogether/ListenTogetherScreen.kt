@@ -137,6 +137,7 @@ import com.metrolist.shared.generated.resources.connect
 import com.metrolist.shared.generated.resources.copy_logs
 import com.metrolist.shared.generated.resources.edit
 import com.metrolist.shared.generated.resources.invalid_room_code
+import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.join_room
 import com.metrolist.shared.generated.resources.kick_user
 import com.metrolist.shared.generated.resources.listen_together
@@ -271,6 +272,10 @@ import com.metrolist.shared.ui.components.DropdownMenu
 import com.metrolist.shared.ui.components.JamButton
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.design.lens.LensJamCard
+import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.hasRoomForTwoPanes
@@ -311,9 +316,22 @@ fun ListenTogetherScreen(
     bottomInset: Dp = 0.dp,
     onDebugUpload: (() -> Unit)? = null,
     initialRoomCode: String? = null,
+    /** The Jam tab of Lens: these actions sit beside the tab title, and there is no way back to show. */
+    tabActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     if (!Settings.shared.listenTogetherEnabled) {
-        LaunchedEffect(Unit) { onNavigateBack?.invoke() }
+        if (tabActions == null) {
+            LaunchedEffect(Unit) { onNavigateBack?.invoke() }
+        } else {
+            ListenTogetherScaffold(
+                onNavigateBack = null,
+                title = stringResource(Res.string.jam_title),
+                largeTitle = true,
+                actions = tabActions,
+            ) { padding ->
+                Box(Modifier.padding(padding).padding(horizontal = ListenTogetherScreenPadding, vertical = 8.dp)) { LensJamCard() }
+            }
+        }
         return
     }
 
@@ -351,7 +369,7 @@ fun ListenTogetherScreen(
             connectionState = connectionState,
             pendingJoinRequests = pendingJoinRequests,
             pendingSuggestions = pendingSuggestions,
-            onNavigateBack = onNavigateBack,
+            onNavigateBack = onNavigateBack.takeIf { tabActions == null },
             onNavigateToSettings = onNavigateToSettings,
             onCopyText = onCopyText,
             bottomInset = bottomInset,
@@ -393,10 +411,11 @@ fun ListenTogetherScreen(
                     roomCodeError = invalidRoomCode
                 }
             },
-            onNavigateBack = onNavigateBack,
+            onNavigateBack = onNavigateBack.takeIf { tabActions == null },
             onNavigateToSettings = onNavigateToSettings,
             bottomInset = bottomInset,
             onDebugUpload = onDebugUpload,
+            tabActions = tabActions,
         )
     }
 
@@ -956,7 +975,9 @@ private fun ListenTogetherCreateJoinScreen(
     onNavigateToSettings: () -> Unit,
     bottomInset: Dp,
     onDebugUpload: (() -> Unit)?,
+    tabActions: (@Composable RowScope.() -> Unit)?,
 ) {
+    val lens = usesLensLook()
     val isConnecting =
         connectionState == ListenTogetherConnectionState.CONNECTING ||
             connectionState == ListenTogetherConnectionState.RECONNECTING ||
@@ -982,7 +1003,9 @@ private fun ListenTogetherCreateJoinScreen(
 
     ListenTogetherScaffold(
         onNavigateBack = onNavigateBack,
-        title = "",
+        title = if (tabActions != null) stringResource(Res.string.jam_title) else "",
+        largeTitle = tabActions != null,
+        actions = tabActions,
     ) { paddingValues ->
         val hingeSplit = rememberHingeSplitState()
         BoxWithConstraints(
@@ -1005,6 +1028,9 @@ private fun ListenTogetherCreateJoinScreen(
                 )
 
             val headerItems: LazyListScope.() -> Unit = {
+                if (lens) {
+                    item { LensJamCard() }
+                }
                 item {
                     HeroHeader(compact = compact, onIconDoubleTap = onDebugUpload)
                 }
@@ -1087,8 +1113,10 @@ private fun ListenTogetherCreateJoinScreen(
                         }
                     }
                 }
-                item {
-                    JamButton(onClick = JamWindow::open)
+                if (!lens) {
+                    item {
+                        JamButton(onClick = JamWindow::open)
+                    }
                 }
                 item {
                     SettingsNavigationCard(onClick = onNavigateToSettings)
@@ -1138,11 +1166,15 @@ private fun TabHeading(
         modifier = Modifier.padding(top = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.ExtraBold,
-        )
+        if (usesLensLook()) {
+            LensSectionHeading(title)
+        } else {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+            )
+        }
         Text(
             text = hint,
             style = MaterialTheme.typography.bodyMedium,
@@ -1195,6 +1227,23 @@ private fun HeroHeader(
 ) {
     val cookie = MaterialShapes.Cookie9Sided.toPolygonShape()
     val currentDoubleTap by rememberUpdatedState(onIconDoubleTap)
+    if (usesLensLook()) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth().padding(top = 8.dp).pointerInput(Unit) {
+                    detectTapGestures(onDoubleTap = { currentDoubleTap?.invoke() })
+                },
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            LensSectionHeading(stringResource(Res.string.listen_together))
+            Text(
+                text = stringResource(Res.string.listen_together_entry_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1928,6 +1977,7 @@ private fun ListenTogetherScaffold(
     onNavigateBack: (() -> Unit)?,
     title: String,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    largeTitle: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -1948,7 +1998,7 @@ private fun ListenTogetherScaffold(
         topBar = {
             if (onNavigateBack != null || title.isNotBlank() || actions != null) {
                 TopAppBar(
-                    title = { Text(title, fontWeight = FontWeight.SemiBold) },
+                    title = { if (largeTitle) LensTitle(title) else Text(title, fontWeight = FontWeight.SemiBold) },
                     navigationIcon = navigationIcon,
                     actions = actions ?: {},
                     colors = colors,

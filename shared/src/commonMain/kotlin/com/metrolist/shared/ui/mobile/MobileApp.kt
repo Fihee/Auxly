@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -152,6 +153,7 @@ import com.metrolist.shared.generated.resources.export_saved
 import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.home_load_failed
+import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.lastfm_session_expired_description
 import com.metrolist.shared.generated.resources.lastfm_session_expired_title
 import com.metrolist.shared.generated.resources.library
@@ -161,6 +163,7 @@ import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.logo
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab_description
+import com.metrolist.shared.generated.resources.new_label
 import com.metrolist.shared.generated.resources.offline_mode
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.playback_error_unable_to_play_link
@@ -252,6 +255,9 @@ import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
+import com.metrolist.shared.ui.design.lens.LensHomeActions
+import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -265,6 +271,7 @@ import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationScaffold
 import com.metrolist.shared.ui.navigation.LocalContentObscured
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
+import com.metrolist.shared.ui.navigation.NEW_MUSIC_BROWSE_ID
 import com.metrolist.shared.ui.navigation.NavSharedTransitionLayout
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.NavigationContainerState
@@ -541,6 +548,9 @@ fun MobileApp(
             else -> MobileRoute.Home
         }.takeIf { it in visibleTabRoutes } ?: visibleTabRoutes.first()
     var selectedTab by remember { mutableStateOf(defaultTab) }
+    val usesLensLook = Settings.shared.usesLensLook
+    val newMusicRoute = MobileRoute.Browse(MobileBrowseDestination(NEW_MUSIC_BROWSE_ID, null, stringResource(Res.string.new_label)))
+    val jamRoute = MobileRoute.ListenTogether()
     val downloadsTitle = stringResource(Res.string.downloaded)
     val routeStack =
         remember {
@@ -701,7 +711,7 @@ fun MobileApp(
     }
 
     fun open(route: MobileRoute) {
-        if (route is MobileRoute.ListenTogether && !Settings.shared.listenTogetherEnabled) return
+        if (route is MobileRoute.ListenTogether && !usesLensLook && !Settings.shared.listenTogetherEnabled) return
         setPlayerVisible(false)
         cancelVideoLookup()
         containers.pendingPopup = null
@@ -743,6 +753,17 @@ fun MobileApp(
         setPlayerVisible(false)
         cancelVideoLookup()
         dismissKeyboard()
+        if (route == newMusicRoute || route == jamRoute) {
+            // These tabs are ordinary pages that start a stack of their own.
+            containers.pendingPopup = null
+            if (routeStack.firstOrNull()?.route == route) {
+                routeStack.removeRange(1, routeStack.size)
+            } else {
+                routeStack.clear()
+                open(route)
+            }
+            return
+        }
         if (selectedTab == route && routeStack.isEmpty()) {
             when (route) {
                 MobileRoute.Home -> {
@@ -894,6 +915,19 @@ fun MobileApp(
                 MetrolistIcons.Filled.Home,
             ),
             AdaptiveNavigationItem<MobileRoute>(
+                newMusicRoute,
+                stringResource(Res.string.new_label),
+                MetrolistIcons.Outlined.GridView,
+                MetrolistIcons.Filled.GridView,
+                visible = usesLensLook,
+            ),
+            AdaptiveNavigationItem<MobileRoute>(
+                jamRoute,
+                stringResource(Res.string.jam_title),
+                MetrolistIcons.Outlined.Group,
+                visible = usesLensLook,
+            ),
+            AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Search,
                 stringResource(Res.string.search),
                 MetrolistIcons.Outlined.Search,
@@ -911,16 +945,25 @@ fun MobileApp(
                 MetrolistIcons.Filled.QuestionMark,
                 MetrolistIcons.Filled.QuestionMark,
             ),
-        ).filter { it.key in visibleTabRoutes }
+        ).filter { it.key in visibleTabRoutes || it.key == newMusicRoute || it.key == jamRoute }
+            // Lens keeps Search at the end, under the thumb.
+            .let { items -> if (usesLensLook) items.sortedBy { it.key == MobileRoute.Search } else items }
 
     var miniPlayerBounds by remember { mutableStateOf<Rect?>(null) }
     var floatingNavBarHeight by remember { mutableStateOf(0.dp) }
-    val useFloatingNavBar = Settings.shared.floatingNavBar && adaptiveLayout.navigationSuiteType.isNavigationBar
-    val floatingContentInset = if (useFloatingNavBar && routeStack.isEmpty()) floatingNavBarHeight else 0.dp
+    // The Lens tabs stay in place on the pages opened from them.
+    val navigationVisible =
+        routeStack.isEmpty() ||
+            (
+                usesLensLook && currentRoute !is MobileRoute.Wrapped && currentRoute !is MobileRoute.Login &&
+                    currentRoute !is MobileRoute.TokenLogin
+            )
+    val useFloatingNavBar = (Settings.shared.floatingNavBar || usesLensLook) && adaptiveLayout.navigationSuiteType.isNavigationBar
+    val floatingContentInset = if (useFloatingNavBar && navigationVisible) floatingNavBarHeight else 0.dp
     val miniPlayerHeight =
         when (Settings.shared.miniPlayerType) {
             MiniPlayerType.MODERN -> modernMiniPlayerHeight(LocalDensity.current)
-            MiniPlayerType.EXPRESSIVE -> expressiveMiniPlayerHeight()
+            MiniPlayerType.EXPRESSIVE, MiniPlayerType.LENS -> expressiveMiniPlayerHeight()
             else -> classicMiniPlayerHeight()
         }
     var playerSheetSettled by remember { mutableStateOf(false) }
@@ -965,13 +1008,94 @@ fun MobileApp(
                     )
             val showsMiniPlayer = playbackState.currentSong != null && currentRoute != MobileRoute.Wrapped
             val miniPlayerBackdrop = rememberContentBackdrop(Settings.shared.miniPlayerContentBlur && showsMiniPlayer)
+            val accountActions: @Composable RowScope.() -> Unit = {
+                if (Settings.shared.devtoolsUnlocked) {
+                    IconButton(
+                        onClick = { open(MobileRoute.Settings(initialPage = SettingsPageId.DEVTOOLS)) },
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            MetrolistIcons.Outlined.Settings,
+                            contentDescription = stringResource(Res.string.devtools_title),
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+                if (Settings.shared.listenTogetherEnabled && !usesLensLook) {
+                    IconButton(onClick = { open(MobileRoute.ListenTogether()) }, shapes = IconButtonDefaults.shapes()) {
+                        Icon(
+                            MetrolistIcons.Outlined.Group,
+                            contentDescription = stringResource(Res.string.listen_together),
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+                Box {
+                    IconButton(
+                        modifier = Modifier.navigationPopupSource(),
+                        onClick = { showAccountMenu = true },
+                        colors = if (usesLensLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        if (authManager.isLoggedIn && authManager.accountThumbnail.isNotBlank()) {
+                            AsyncImage(
+                                url = authManager.accountThumbnail,
+                                modifier = Modifier.size(32.dp).clip(CircleShape),
+                                contentDescription = stringResource(Res.string.account),
+                            )
+                        } else {
+                            Icon(
+                                MetrolistIcons.Outlined.AccountCircle,
+                                contentDescription = stringResource(Res.string.account),
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                    if (showAccountMenu) {
+                        AccountPopupDialog(
+                            isSignedIn = authManager.isLoggedIn,
+                            accountName = authManager.accountName,
+                            accountSubtitle =
+                                authManager.accountChannelHandle.ifBlank { authManager.accountEmail },
+                            accountImageUrl = authManager.accountThumbnail,
+                            onDismiss = { showAccountMenu = false },
+                            onSignIn = { open(MobileRoute.Login(isSwitchingChannel = false)) },
+                            onTokenLogin = { open(MobileRoute.TokenLogin) },
+                            onSwitchChannel = { open(MobileRoute.Login(isSwitchingChannel = true)) },
+                            onNavigateToHistory = { open(MobileRoute.History) },
+                            onNavigateToStatistics = { open(MobileRoute.Statistics) },
+                            onNavigateToIntegrations = { open(MobileRoute.Integrations) },
+                            onNavigateToSettings = { open(MobileRoute.Settings()) },
+                            onLogout = { complete ->
+                                scope.launch {
+                                    account.logout()
+                                    appRevision++
+                                    homeViewModel.refresh {}
+                                    libraryViewModel.refresh()
+                                    complete()
+                                }
+                            },
+                            showStatistics = true,
+                            showIntegrations = true,
+                        )
+                    }
+                }
+            }
             AdaptiveNavigationScaffold(
                 modifier = Modifier.contentBackdropSource(miniPlayerBackdrop),
                 layout = adaptiveLayout,
                 items = navigationItems,
-                selectedKey = selectedTab,
+                selectedKey =
+                    routeStack
+                        .firstOrNull()
+                        ?.route
+                        ?.takeIf {
+                            usesLensLook && (it == newMusicRoute || it is MobileRoute.ListenTogether)
+                        }?.let {
+                            if (it is MobileRoute.ListenTogether) jamRoute else it
+                        } ?: selectedTab,
                 onSelect = ::selectTab,
-                navigationVisible = routeStack.isEmpty(),
+                navigationVisible = navigationVisible,
                 floatingNavigation = useFloatingNavBar,
                 floatingSeparateKey = MobileRoute.Search.takeIf { it in visibleTabRoutes },
                 onFloatingNavigationHeightChanged = { floatingNavBarHeight = it },
@@ -1002,14 +1126,18 @@ fun MobileApp(
                                 title = {
                                     when (selectedTab) {
                                         MobileRoute.Home -> {
-                                            HomeTitle()
+                                            if (usesLensLook) LensTitle(stringResource(Res.string.home)) else HomeTitle()
                                         }
 
                                         MobileRoute.Library -> {
-                                            Text(
-                                                text = stringResource(Res.string.filter_library),
-                                                style = MaterialTheme.typography.titleLargeEmphasized,
-                                            )
+                                            if (usesLensLook) {
+                                                LensTitle(stringResource(Res.string.filter_library))
+                                            } else {
+                                                Text(
+                                                    text = stringResource(Res.string.filter_library),
+                                                    style = MaterialTheme.typography.titleLargeEmphasized,
+                                                )
+                                            }
                                         }
 
                                         MobileRoute.EasterEgg -> {
@@ -1027,83 +1155,14 @@ fun MobileApp(
                                         Text(stringResource(Res.string.offline_mode))
                                     }
                                 },
-                                actions = {
-                                    if (Settings.shared.devtoolsUnlocked) {
-                                        IconButton(
-                                            onClick = { open(MobileRoute.Settings(initialPage = SettingsPageId.DEVTOOLS)) },
-                                            shapes = IconButtonDefaults.shapes(),
-                                        ) {
-                                            Icon(
-                                                MetrolistIcons.Outlined.Settings,
-                                                contentDescription = stringResource(Res.string.devtools_title),
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                        }
-                                    }
-                                    if (Settings.shared.listenTogetherEnabled) {
-                                        IconButton(onClick = { open(MobileRoute.ListenTogether()) }, shapes = IconButtonDefaults.shapes()) {
-                                            Icon(
-                                                MetrolistIcons.Outlined.Group,
-                                                contentDescription = stringResource(Res.string.listen_together),
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                        }
-                                    }
-                                    Box {
-                                        IconButton(
-                                            modifier = Modifier.navigationPopupSource(),
-                                            onClick = { showAccountMenu = true },
-                                            shapes = IconButtonDefaults.shapes(),
-                                        ) {
-                                            if (authManager.isLoggedIn && authManager.accountThumbnail.isNotBlank()) {
-                                                AsyncImage(
-                                                    url = authManager.accountThumbnail,
-                                                    modifier = Modifier.size(32.dp).clip(CircleShape),
-                                                    contentDescription = stringResource(Res.string.account),
-                                                )
-                                            } else {
-                                                Icon(
-                                                    MetrolistIcons.Outlined.AccountCircle,
-                                                    contentDescription = stringResource(Res.string.account),
-                                                    modifier = Modifier.size(24.dp),
-                                                )
-                                            }
-                                        }
-                                        if (showAccountMenu) {
-                                            AccountPopupDialog(
-                                                isSignedIn = authManager.isLoggedIn,
-                                                accountName = authManager.accountName,
-                                                accountSubtitle =
-                                                    authManager.accountChannelHandle.ifBlank { authManager.accountEmail },
-                                                accountImageUrl = authManager.accountThumbnail,
-                                                onDismiss = { showAccountMenu = false },
-                                                onSignIn = { open(MobileRoute.Login(isSwitchingChannel = false)) },
-                                                onTokenLogin = { open(MobileRoute.TokenLogin) },
-                                                onSwitchChannel = { open(MobileRoute.Login(isSwitchingChannel = true)) },
-                                                onNavigateToHistory = { open(MobileRoute.History) },
-                                                onNavigateToStatistics = { open(MobileRoute.Statistics) },
-                                                onNavigateToIntegrations = { open(MobileRoute.Integrations) },
-                                                onNavigateToSettings = { open(MobileRoute.Settings()) },
-                                                onLogout = { complete ->
-                                                    scope.launch {
-                                                        account.logout()
-                                                        appRevision++
-                                                        homeViewModel.refresh {}
-                                                        libraryViewModel.refresh()
-                                                        complete()
-                                                    }
-                                                },
-                                                showStatistics = true,
-                                                showIntegrations = true,
-                                            )
-                                        }
-                                    }
-                                },
+                                actions = accountActions,
                                 colors =
                                     TopAppBarDefaults.topAppBarColors(
                                         containerColor =
                                             if (pureBlack) {
                                                 Color.Black
+                                            } else if (usesLensLook) {
+                                                MaterialTheme.colorScheme.surface
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainer
                                             },
@@ -1119,15 +1178,14 @@ fun MobileApp(
                             Spacer(Modifier.fillMaxWidth().height(floatingContentInset))
                         } else {
                             val isFloatingMiniPlayer =
-                                Settings.shared.miniPlayerType == MiniPlayerType.MODERN ||
-                                    Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE
+                                Settings.shared.miniPlayerType == MiniPlayerType.MODERN || Settings.shared.miniPlayerType.isPill
                             Box(
                                 Modifier
                                     .fillMaxWidth()
                                     .then(
                                         // Without a bar below it, the mini player keeps clear of the home indicator itself.
                                         if (isFloatingMiniPlayer &&
-                                            (routeStack.isNotEmpty() || !adaptiveLayout.navigationSuiteType.isNavigationBar)
+                                            (!navigationVisible || !adaptiveLayout.navigationSuiteType.isNavigationBar)
                                         ) {
                                             Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                                         } else {
@@ -1142,7 +1200,7 @@ fun MobileApp(
                     },
                 ) { padding ->
                     // Content only continues under a player that shows it, or that floats over it with round ends.
-                    val contentBehindPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE || miniPlayerBackdrop != null
+                    val contentBehindPlayer = Settings.shared.miniPlayerType.isPill || miniPlayerBackdrop != null
                     val playerContentPadding =
                         if (contentBehindPlayer && playbackState.currentSong != null) {
                             minOf(miniPlayerHeight + floatingContentInset, padding.calculateBottomPadding())
@@ -1191,6 +1249,9 @@ fun MobileApp(
                                     onStopOrDispose { }
                                 }
                                 val showFloatingActions = remember { mutableStateOf(true) }
+                                val shuffleHome = {
+                                    playbackController.shuffleQueue(homeState.loadedHomeSongs().filter(isHomeItemEnabled))
+                                }
                                 val fabNestedScrollConnection =
                                     remember {
                                         object : NestedScrollConnection {
@@ -1308,16 +1369,30 @@ fun MobileApp(
                                                             }
                                                         }
                                                     }
-                                                    if (homeState.chips.isNotEmpty() &&
-                                                        (!Settings.shared.hideHomeGenreChips || homeState.selectedChip != null)
-                                                    ) {
+                                                    val showsChips = !Settings.shared.hideHomeGenreChips || homeState.selectedChip != null
+                                                    if (usesLensLook || (showsChips && homeState.chips.isNotEmpty())) {
                                                         item(key = "home_chips") {
                                                             ChipShelf(
-                                                                options = homeState.chips,
+                                                                leadingContent =
+                                                                    if (usesLensLook) {
+                                                                        { LensHomeActions(onShuffle = shuffleHome) }
+                                                                    } else {
+                                                                        null
+                                                                    },
+                                                                options = homeState.chips.takeIf { showsChips }.orEmpty(),
                                                                 selectedOption = homeState.selectedChip,
                                                                 onSelectionChange = homeViewModel::toggleChip,
                                                                 label = { it.title },
-                                                                modifier = Modifier.padding(top = MdSpacing.xs + MdSpacing.xxs),
+                                                                modifier =
+                                                                    Modifier.padding(
+                                                                        top =
+                                                                            if (usesLensLook) {
+                                                                                0.dp
+                                                                            } else {
+                                                                                MdSpacing.xs +
+                                                                                    MdSpacing.xxs
+                                                                            },
+                                                                    ),
                                                             )
                                                         }
                                                     }
@@ -1331,21 +1406,20 @@ fun MobileApp(
                                             )
                                         }
 
-                                        MobileHomeShuffleFab(
-                                            visibleState = showFloatingActions,
-                                            onShuffle = {
-                                                val songs = homeState.loadedHomeSongs().filter(isHomeItemEnabled)
-                                                playbackController.shuffleQueue(songs)
-                                            },
-                                            modifier =
-                                                Modifier
-                                                    .align(Alignment.BottomEnd)
-                                                    .padding(
-                                                        end = 16.dp,
-                                                        bottom =
-                                                            padding.calculateBottomPadding() + playerContentPadding + 16.dp,
-                                                    ),
-                                        )
+                                        if (!usesLensLook) {
+                                            MobileHomeShuffleFab(
+                                                visibleState = showFloatingActions,
+                                                onShuffle = shuffleHome,
+                                                modifier =
+                                                    Modifier
+                                                        .align(Alignment.BottomEnd)
+                                                        .padding(
+                                                            end = 16.dp,
+                                                            bottom =
+                                                                padding.calculateBottomPadding() + playerContentPadding + 16.dp,
+                                                        ),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1538,6 +1612,7 @@ fun MobileApp(
                                     initialRoomCode = route.initialRoomCode,
                                     initialBlockedUsers = route.initialBlockedUsers,
                                     onBack = ::back,
+                                    tabActions = accountActions.takeIf { usesLensLook && routeStack.size == 1 },
                                     onCopyText = { _, text -> scope.launch { clipboard.setText(text) } },
                                     onShareText = playerServices::shareText,
                                     onMessage = onSwipeFeedback,
@@ -1871,7 +1946,8 @@ fun MobileApp(
                                     destination = route.destination,
                                     currentSongId = remember(playbackController) { derivedStateOf { playerState.currentSong?.id } },
                                     isPlaying = remember(playbackController) { derivedStateOf { playerState.isPlaying } },
-                                    onBack = ::back,
+                                    onBack = if (usesLensLook && route == newMusicRoute) null else ::back,
+                                    actions = accountActions.takeIf { usesLensLook && route == newMusicRoute },
                                     onItemClick = { item, queue ->
                                         when (item) {
                                             is SongItem -> playbackController.play(item, queue)

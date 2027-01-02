@@ -36,6 +36,7 @@ import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.design.lens.LocalLensTabActions
 import com.metrolist.shared.ui.screens.BrowseContent
 import com.metrolist.shared.utils.ShareUrls
 import kotlinx.coroutines.launch
@@ -50,7 +51,7 @@ fun BrowseScreen(
     title: String? = null,
     startVideo: Boolean = false,
     artistId: String? = null,
-    onBackClick: () -> Unit = {},
+    onBackClick: (() -> Unit)? = {},
     onNavigateToAlbum: (String) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
     onNavigateToPlaylist: (String, String?) -> Unit = { _, _ -> },
@@ -95,6 +96,7 @@ fun BrowseScreen(
         error = stringResource(Res.string.error).takeIf { viewModel.shared.loadFailed },
         onRetry = viewModel.shared::load,
         onBackClick = onBackClick,
+        actions = LocalLensTabActions.current.takeIf { onBackClick == null },
         onItemClick = { item, songs ->
             handleItemClick(
                 item,

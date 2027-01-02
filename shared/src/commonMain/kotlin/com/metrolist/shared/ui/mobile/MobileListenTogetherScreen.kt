@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.mobile
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ internal fun MobileListenTogetherScreen(
     initialRoomCode: String? = null,
     initialSettings: Boolean = false,
     initialBlockedUsers: Boolean = false,
+    tabActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val rootPage =
         when {
@@ -54,6 +56,7 @@ internal fun MobileListenTogetherScreen(
                 onEventMessage = { message, _ -> onMessage(message) },
                 bottomInset = bottomInset,
                 initialRoomCode = initialRoomCode,
+                tabActions = tabActions,
             )
         }
 

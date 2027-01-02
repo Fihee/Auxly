@@ -5,6 +5,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +19,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.carousel.CarouselState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.previous
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.utils.isDesktop
 import kotlinx.coroutines.launch
@@ -43,7 +49,11 @@ fun DesktopHorizontalScrollControls(
     val scrollState = horizontalScrollState(state)
     val scope = rememberCoroutineScope()
     val animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    BoxWithConstraints(modifier.fillMaxWidth()) {
+    // In Lens the arrows wait for the pointer, so they don't cover the artwork.
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val showArrows = hovered || !usesLensLook()
+    BoxWithConstraints(modifier.fillMaxWidth().hoverable(interactionSource)) {
         val distance = with(LocalDensity.current) { maxWidth.toPx() * 0.8f }
 
         fun scroll(forward: Boolean) {
@@ -62,7 +72,7 @@ fun DesktopHorizontalScrollControls(
 
         content()
         AnimatedVisibility(
-            visible = scrollState.canScrollBackward,
+            visible = showArrows && scrollState.canScrollBackward,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
             enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
             exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
@@ -72,7 +82,7 @@ fun DesktopHorizontalScrollControls(
             }
         }
         AnimatedVisibility(
-            visible = scrollState.canScrollForward,
+            visible = showArrows && scrollState.canScrollForward,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
             enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
             exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),

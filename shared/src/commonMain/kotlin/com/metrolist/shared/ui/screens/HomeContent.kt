@@ -86,6 +86,8 @@ import com.metrolist.shared.constants.GridScreenPadding
 import com.metrolist.shared.constants.GridTileSpacing
 import com.metrolist.shared.constants.currentGridThumbnailHeight
 import com.metrolist.shared.constants.gridCaptionHeight
+import com.metrolist.shared.constants.gridSubtitleLineHeight
+import com.metrolist.shared.constants.gridTitleStyle
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.artist_play_all
 import com.metrolist.shared.generated.resources.refreshing
@@ -115,6 +117,11 @@ import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.carouselArtworkShape
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.design.lens.LensCoverRow
+import com.metrolist.shared.ui.design.lens.LensHeroCard
+import com.metrolist.shared.ui.design.lens.LensTileSize
+import com.metrolist.shared.ui.design.lens.LensTileSpacing
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.prefersHorizontalShelves
@@ -171,6 +178,8 @@ data class HomeShelf(
     val compactRows: Boolean = false,
     val continuation: String? = null,
     val isPersonal: Boolean = false,
+    /** Shown as the tall cards that open Home. */
+    val isHero: Boolean = false,
     val feedChip: Chip? = null,
     val chipTitle: String? = null,
     val excludedItemIds: Set<String> = emptySet(),
@@ -243,14 +252,15 @@ fun HomeContent(
         val contentWidth = if (isWide) minOf(maxWidth, ContentMaxWidth) else maxWidth
         val horizontalShelves = prefersHorizontalShelves(maxWidth, maxHeight)
         val effectiveShelves =
-            (shelves ?: (shelfCache ?: localShelfCache).build(uiState, text)).let { built ->
-                // Without its endpoint, a shelf's own page lists only the saved items.
-                if (offlineMode) {
-                    built.map { it.copy(browseId = null, params = null, continuation = null) }
-                } else {
-                    built
-                }
-            }
+            (shelves ?: (shelfCache ?: localShelfCache).build(uiState, text))
+                .let { built ->
+                    // Without its endpoint, a shelf's own page lists only the saved items.
+                    if (offlineMode) {
+                        built.map { it.copy(browseId = null, params = null, continuation = null) }
+                    } else {
+                        built
+                    }
+                }.let { built -> if (usesLensLook() && uiState.selectedChip == null) remember(built) { built.withHeroFirst() } else built }
 
         DragScrollableColumn(
             desktopScrollbar = true,
@@ -416,6 +426,19 @@ private fun HomeRevalidationIndicator(
         )
     }
 }
+
+/** Lens opens Home with the first shelf made of playlists or albums, then what was played lately. The other shelves keep their order. */
+internal fun List<HomeShelf>.withHeroFirst(): List<HomeShelf> {
+    val hero =
+        firstOrNull { shelf ->
+            shelf.style in HeroStyles && shelf.chipTitle == null && shelf.feedChip == null && shelf.items.size >= 2 &&
+                shelf.items.all { (it is PlaylistItem || it is AlbumItem) && it.thumbnail != null }
+        } ?: return this
+    val recent = filter { it.key == "keep_listening" && it !== hero }
+    return listOf(hero.copy(isHero = true)) + recent + filter { it !== hero && it !in recent }
+}
+
+private val HeroStyles = setOf(HomeShelfStyle.CAROUSEL, HomeShelfStyle.ALBUM_CAROUSEL, HomeShelfStyle.SONG_GRID)
 
 fun LazyListScope.renderHomeShelves(
     shelves: List<HomeShelf>,
@@ -597,7 +620,7 @@ internal fun DefaultHomeShelf(
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
     contentWidth: Dp? = null,
 ) {
-    val isVideoShelf = shelf.style != HomeShelfStyle.SPEED_DIAL && !shelf.compactRows && shelf.items.isVideoShelf()
+    val isVideoShelf = !shelf.isHero && shelf.style != HomeShelfStyle.SPEED_DIAL && !shelf.compactRows && shelf.items.isVideoShelf()
     Column(Modifier.fillMaxWidth()) {
         HomeShelfHeader(
             shelf,
@@ -625,6 +648,22 @@ internal fun DefaultHomeShelf(
                     isItemEnabled = isItemEnabled,
                     onArtistClick = onArtistClick,
                     state = state,
+                )
+            }
+            return@Column
+        }
+        if (shelf.isHero) {
+            LensCoverRow(
+                items = shelf.items,
+                itemKey = { index, item -> item.homeKey(shelf.key, index) },
+                horizontalPadding = if (isWide) 24.dp else 16.dp,
+            ) { item ->
+                LensHeroCard(
+                    item = item,
+                    subtitle = homeCardSubtitle(item),
+                    enabled = !item.isUnavailable && isItemEnabled(item),
+                    onClick = { onItemClick(item) },
+                    onLongClick = onItemLongClick?.let { handler -> { handler(item) } },
                 )
             }
             return@Column
@@ -779,6 +818,27 @@ private fun HomeCarouselShelf(
     isItemEnabled: (YTItem) -> Boolean,
     isWide: Boolean = false,
 ) {
+    if (usesLensLook()) {
+        LensCoverRow(
+            items = shelf.items,
+            itemKey = { index, item -> item.homeKey(shelf.key, index) },
+            horizontalPadding = if (isWide) 24.dp else 16.dp,
+        ) { item ->
+            CarouselItem(
+                item,
+                LensTileSize,
+                LensTileSize,
+                isWide,
+                isItemEnabled,
+                onItemClick,
+                onItemLongClick,
+                onArtistClick,
+                currentSongId,
+                isPlaying,
+            )
+        }
+        return
+    }
     val imageSize = CarouselItemSize
     val state = rememberCarouselState { shelf.items.size }
     DesktopHorizontalScrollControls(state) {
@@ -886,7 +946,15 @@ private fun HomeGridShelf(
         )
         return
     }
-    val imageSize = if (isWide) 180.dp else currentGridThumbnailHeight()
+    val lens = usesLensLook()
+    val imageSize =
+        if (lens) {
+            LensTileSize
+        } else if (isWide) {
+            180.dp
+        } else {
+            currentGridThumbnailHeight()
+        }
     val rowHeight =
         if (useCards) {
             imageSize + gridCaptionHeight(isWide)
@@ -916,7 +984,15 @@ private fun HomeGridShelf(
             rows,
             itemWidth,
             rowHeight,
-            if (useCards) (if (isWide) 10.dp else GridTileSpacing) else 18.dp,
+            if (!useCards) {
+                18.dp
+            } else if (lens) {
+                LensTileSpacing
+            } else if (isWide) {
+                10.dp
+            } else {
+                GridTileSpacing
+            },
             isWide = isWide,
         ) { _, item ->
             if (useCards) {
@@ -1067,8 +1143,8 @@ private fun HomeGallery(
             val artworkHeight = (rowHeight - standardCaptionHeight).coerceAtLeast(0.dp)
             val multilineCaptionHeight =
                 with(LocalDensity.current) {
-                    val titleStyle = if (isWide) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
-                    val subtitleLineHeight = if (isWide) 16.sp else 12.sp
+                    val titleStyle = gridTitleStyle(isWide)
+                    val subtitleLineHeight = gridSubtitleLineHeight(isWide)
                     titleStyle.lineHeight.toDp() * 3 + subtitleLineHeight.toDp() + 4.dp + GridCaptionSafeSpace
                 }
             rowHeight.coerceAtLeast(artworkHeight + multilineCaptionHeight)
