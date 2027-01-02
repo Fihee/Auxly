@@ -229,8 +229,8 @@ class Navigator(
     ) {
         val previous = state.currentRoute
         val route =
-            if (requestedRoute is Screen.Album && navigationPattern(previous, requestedRoute) == NavigationPattern.Expressive) {
-                requestedRoute.copy(artworkSource = requestedRoute.artworkSource ?: state.containers.pendingAlbumArtworkSource)
+            if (navigationPattern(previous, requestedRoute) == NavigationPattern.Expressive) {
+                requestedRoute.withPageArtworkSource(state.containers.pendingAlbumArtworkSource)
             } else {
                 requestedRoute
             }
