@@ -131,6 +131,7 @@ import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.player.PlayerArtworkCrop
+import com.metrolist.shared.ui.design.lens.LensPlayerBackground
 import com.metrolist.shared.ui.player.PlayerFullscreenArtworkBackground
 import com.metrolist.shared.ui.player.PlayerGradientBackground
 import com.metrolist.shared.ui.theme.dimmed
@@ -238,13 +239,17 @@ fun FullscreenPlayerView(
             // A wide player shows the artwork beside the controls, over the chosen background.
             val stackedArtwork = hasFullscreenArtwork && !isWide
             val bleedsArtwork = hasFullscreenArtwork && isWide
-            if (!stackedArtwork) {
+            val usesLensBackground =
+                Settings.shared.playerType == PlayerType.LENS && playerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK
+            if (usesLensBackground && !stackedArtwork) {
+                LensPlayerBackground(PlayerState.currentArtworkUrl)
+            } else if (!stackedArtwork) {
                 FullscreenBackdropLayer(
                     playerBackgroundStyle = playerBackgroundStyle,
                     seedColor = seedColor,
                 )
             }
-            if (!isSolid && !stackedArtwork) {
+            if (!isSolid && !stackedArtwork && !usesLensBackground) {
                 val hasArtwork =
                     playerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK ||
                         playerBackgroundStyle == PlayerBackgroundStyle.LIQUID

@@ -279,6 +279,7 @@ import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sheetBackContent
 import com.metrolist.shared.ui.components.usesAdaptiveMonochromePlayerControls
+import com.metrolist.shared.ui.design.lens.LensPlayerBackground
 import com.metrolist.shared.ui.design.lens.onLensBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -2048,7 +2049,10 @@ fun PlayerScreen(
 
                     if (isPlayerContentVisible && !isFullscreen) {
                         Box(Modifier.fillMaxSize()) {
-                            if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
+                            val usesLensBackground = usesLensTablet && playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK
+                            if (usesLensBackground) {
+                                LensPlayerBackground(currentSong?.displayThumbnail)
+                            } else if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                 PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
                                     PlayerBlurredArtworkBackground(
                                         thumbnailUrl = backgroundUrl,
@@ -2073,7 +2077,7 @@ fun PlayerScreen(
                                     artworkCrossfade = artworkCrossfade,
                                 )
                             }
-                            if (playerBackground != PlayerBackgroundStyle.SOLID) {
+                            if (playerBackground != PlayerBackgroundStyle.SOLID && !usesLensBackground) {
                                 val hasArtwork =
                                     playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK ||
                                         playerBackground == PlayerBackgroundStyle.LIQUID

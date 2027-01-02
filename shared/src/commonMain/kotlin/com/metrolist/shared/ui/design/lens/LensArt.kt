@@ -1,6 +1,7 @@
 package com.metrolist.shared.ui.design.lens
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -26,7 +29,10 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.size.Precision
 import coil3.size.Scale
+import com.metrolist.shared.ui.components.lyrics.lyricsContrastScrimAlpha
+import com.metrolist.shared.ui.components.lyrics.saturatedLyricsArtworkColor
 import com.metrolist.shared.ui.utils.configurePreparedArtwork
 import com.metrolist.shared.ui.utils.pixelsToImageBitmap
 import com.metrolist.shared.ui.utils.toImageBitmap
@@ -35,6 +41,7 @@ import kotlinx.coroutines.withContext
 
 private const val ART_SAMPLE_SIZE = 16
 private const val ART_FADE_MILLIS = 700
+private const val PLAYER_SATURATION = 1.35f
 
 /**
  * The colors of a cover, reduced to a few pixels and softened once. Stretching them over a page costs one small image per
@@ -47,9 +54,9 @@ class LensArt internal constructor() {
     internal val fade = Animatable(1f)
 
     /** Paints the colors over the whole draw area. Draws nothing until the cover has loaded. */
-    internal fun DrawScope.drawArt() {
-        previous?.let { drawStretched(it, 1f) }
-        current?.let { drawStretched(it, fade.value) }
+    internal fun DrawScope.drawArt(colorFilter: ColorFilter? = null) {
+        previous?.let { drawStretched(it, 1f, colorFilter) }
+        current?.let { drawStretched(it, fade.value, colorFilter) }
     }
 }
 
@@ -71,6 +78,9 @@ fun rememberLensArt(url: String?): LensArt {
                         .data(url)
                         .size(ART_SAMPLE_SIZE, ART_SAMPLE_SIZE)
                         .scale(Scale.FILL)
+                        .precision(Precision.EXACT)
+                        // Coil's keys ignore the size, and a cover shown elsewhere is far larger than this.
+                        .memoryCacheKeyExtra("lens_art", ART_SAMPLE_SIZE.toString())
                         .configurePreparedArtwork()
                         .build()
                 (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toImageBitmap()?.softened()
@@ -131,13 +141,45 @@ fun LensArtBackground(
     Spacer(modifier.fillMaxSize().lensArtBackground(rememberLensArt(url)))
 }
 
+/**
+ * The background of a wide player: the whole cover at [url] stretched over it, so the colors of its edges stay in view.
+ *
+ * It is darkened only as far as white text needs on the brightest spot.
+ */
+@Composable
+fun LensPlayerBackground(
+    url: String?,
+    modifier: Modifier = Modifier,
+) {
+    val art = rememberLensArt(url)
+    val saturation = remember { ColorMatrix().apply { setToSaturation(PLAYER_SATURATION) } }
+    val filter = remember(saturation) { ColorFilter.colorMatrix(saturation) }
+    val scrim =
+        remember(art.current) {
+            art.current?.run {
+                val pixels = IntArray(width * height).also { readPixels(it) }
+                lyricsContrastScrimAlpha(Color.White, pixels.map { saturatedLyricsArtworkColor(Color(it), saturation) })
+            } ?: 0f
+        }
+    val animatedScrim by animateFloatAsState(scrim, tween(ART_FADE_MILLIS), label = "playerScrim")
+    Spacer(
+        modifier.fillMaxSize().drawBehind {
+            drawRect(Color.Black)
+            with(art) { drawArt(filter) }
+            drawRect(Color.Black, alpha = animatedScrim)
+        },
+    )
+}
+
 private fun DrawScope.drawStretched(
     image: ImageBitmap,
     alpha: Float,
+    colorFilter: ColorFilter?,
 ) = drawImage(
     image = image,
     dstSize = IntSize(size.width.toInt(), size.height.toInt()),
     alpha = alpha,
+    colorFilter = colorFilter,
     filterQuality = FilterQuality.High,
 )
 
