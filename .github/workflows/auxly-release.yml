@@ -58,7 +58,9 @@ jobs:
           mkdir -p dist
           cp androidApp/build/outputs/apk/standard/release/*.apk dist/Auxly-Android.apk
           signers=("$ANDROID_HOME"/build-tools/*/apksigner)
-          "${signers[-1]}" verify --print-certs dist/Auxly-Android.apk | tee /dev/stderr | grep -q "SHA-256 digest: $CERTIFICATE"
+          "${signers[-1]}" verify --print-certs dist/Auxly-Android.apk > certificates.txt
+          cat certificates.txt
+          grep -q "SHA-256 digest: $CERTIFICATE" certificates.txt
 
       - name: Keep the app for the next job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
