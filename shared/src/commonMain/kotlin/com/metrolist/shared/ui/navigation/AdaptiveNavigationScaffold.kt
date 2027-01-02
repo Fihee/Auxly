@@ -396,9 +396,7 @@ fun <T> AdaptiveNavigationScaffold(
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                             LensBackdropSource(Modifier.fillMaxSize()) {
                                 // Inside of the source, so the glass shows the colors of the page too.
-                                Box(
-                                    Modifier.fillMaxSize().then(if (usesLensLook()) Modifier.lensArtBackground() else Modifier),
-                                ) { content() }
+                                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { content() }
                             }
                         }
                     }

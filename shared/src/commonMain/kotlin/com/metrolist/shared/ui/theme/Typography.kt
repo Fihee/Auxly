@@ -56,7 +56,7 @@ fun MetrolistTypography(
                     localeList = localeList,
                     fontSize = 57.sp,
                     lineHeight = 64.sp,
-                    letterSpacing = (-0.25).sp,
+                    letterSpacing = (-1.1).sp,
                 ),
             displayMedium =
                 TextStyle(
@@ -65,7 +65,7 @@ fun MetrolistTypography(
                     fontSize = 45.sp,
                     localeList = localeList,
                     lineHeight = 52.sp,
-                    letterSpacing = 0.sp,
+                    letterSpacing = (-0.9).sp,
                 ),
             displaySmall =
                 TextStyle(
@@ -74,7 +74,7 @@ fun MetrolistTypography(
                     fontSize = 36.sp,
                     localeList = localeList,
                     lineHeight = 44.sp,
-                    letterSpacing = 0.sp,
+                    letterSpacing = (-0.7).sp,
                 ),
             headlineLarge =
                 TextStyle(
@@ -83,7 +83,7 @@ fun MetrolistTypography(
                     fontSize = 32.sp,
                     localeList = localeList,
                     lineHeight = 40.sp,
-                    letterSpacing = 0.sp,
+                    letterSpacing = (-0.6).sp,
                 ),
             headlineMedium =
                 TextStyle(
@@ -92,7 +92,7 @@ fun MetrolistTypography(
                     fontSize = 28.sp,
                     localeList = localeList,
                     lineHeight = 36.sp,
-                    letterSpacing = 0.sp,
+                    letterSpacing = (-0.55).sp,
                 ),
             headlineSmall =
                 TextStyle(
@@ -101,7 +101,7 @@ fun MetrolistTypography(
                     fontSize = 24.sp,
                     localeList = localeList,
                     lineHeight = 32.sp,
-                    letterSpacing = 0.sp,
+                    letterSpacing = (-0.45).sp,
                 ),
             titleLarge =
                 TextStyle(
@@ -110,7 +110,7 @@ fun MetrolistTypography(
                     localeList = localeList,
                     fontSize = 22.sp,
                     lineHeight = 28.sp,
-                    letterSpacing = 0.sp,
+                    letterSpacing = (-0.4).sp,
                 ),
             titleMedium =
                 TextStyle(
@@ -119,7 +119,7 @@ fun MetrolistTypography(
                     fontSize = 16.sp,
                     localeList = localeList,
                     lineHeight = 24.sp,
-                    letterSpacing = 0.15.sp,
+                    letterSpacing = (-0.25).sp,
                 ),
             titleSmall =
                 TextStyle(
@@ -128,7 +128,7 @@ fun MetrolistTypography(
                     fontSize = 14.sp,
                     localeList = localeList,
                     lineHeight = 20.sp,
-                    letterSpacing = 0.1.sp,
+                    letterSpacing = (-0.12).sp,
                 ),
             bodyLarge =
                 TextStyle(
@@ -137,7 +137,7 @@ fun MetrolistTypography(
                     fontSize = 16.sp,
                     localeList = localeList,
                     lineHeight = 24.sp,
-                    letterSpacing = 0.5.sp,
+                    letterSpacing = (-0.25).sp,
                 ),
             bodyMedium =
                 TextStyle(
@@ -146,7 +146,7 @@ fun MetrolistTypography(
                     fontSize = 14.sp,
                     localeList = localeList,
                     lineHeight = 20.sp,
-                    letterSpacing = 0.25.sp,
+                    letterSpacing = (-0.12).sp,
                 ),
             bodySmall =
                 TextStyle(
@@ -155,7 +155,7 @@ fun MetrolistTypography(
                     fontSize = 12.sp,
                     localeList = localeList,
                     lineHeight = 16.sp,
-                    letterSpacing = 0.4.sp,
+                    letterSpacing = 0.sp,
                 ),
             labelLarge =
                 TextStyle(
@@ -164,7 +164,7 @@ fun MetrolistTypography(
                     fontSize = 14.sp,
                     localeList = localeList,
                     lineHeight = 20.sp,
-                    letterSpacing = 0.1.sp,
+                    letterSpacing = (-0.12).sp,
                 ),
             labelMedium =
                 TextStyle(
@@ -173,7 +173,7 @@ fun MetrolistTypography(
                     fontSize = 12.sp,
                     localeList = localeList,
                     lineHeight = 16.sp,
-                    letterSpacing = 0.5.sp,
+                    letterSpacing = 0.sp,
                 ),
             labelSmall =
                 TextStyle(
@@ -182,7 +182,7 @@ fun MetrolistTypography(
                     fontSize = 11.sp,
                     localeList = localeList,
                     lineHeight = 16.sp,
-                    letterSpacing = 0.5.sp,
+                    letterSpacing = 0.03.sp,
                 ),
         )
     }

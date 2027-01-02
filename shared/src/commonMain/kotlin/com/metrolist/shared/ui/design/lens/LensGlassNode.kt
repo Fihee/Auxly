@@ -34,10 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toIntSize
 import androidx.compose.ui.unit.toSize
 
-private val BlurRadius = 9.dp
-private val RimWidth = 16.dp
-private val RimBend = 22.dp
-private val EdgeWidth = 0.75.dp
+// Compared with Apple's iOS 27 pictures of Apple Music: text stays recognizable in the middle and mirrors at the rim.
+private val BlurRadius = 2.5.dp
+private val RimWidth = 15.dp
+private val RimBend = 32.dp
+private val EdgeWidth = 1.dp
 
 /** How white the glass turns while a finger lights it up. */
 private const val LIGHT_ALPHA = 0.3f
@@ -49,11 +50,17 @@ internal data class LensGlassColors(
     val page: Color,
     /** Stands in for the glass when there is no backdrop, so text on it stays readable. */
     val solidFill: Color,
-    val edgeTop: Color,
-    val edgeMiddle: Color,
-    val edgeBottom: Color,
-    val sheen: Color,
-)
+    val dark: Boolean,
+) {
+    /** Light from the upper left that leaves the glass at the lower right, for glass without a shader. */
+    val edge =
+        Brush.linearGradient(
+            0f to Color.White.copy(alpha = if (dark) 0.6f else 0.95f),
+            0.35f to Color.White.copy(alpha = if (dark) 0.14f else 0.3f),
+            0.65f to Color.White.copy(alpha = if (dark) 0.1f else 0.25f),
+            1f to Color.White.copy(alpha = if (dark) 0.5f else 0.85f),
+        )
+}
 
 internal data class LensGlassElement(
     val shape: Shape,
@@ -78,7 +85,7 @@ internal data class LensGlassElement(
 }
 
 /**
- * Draws glass behind its content: the blurred backdrop bent at the rim, a tint, a soft sheen and a light edge.
+ * Draws glass behind its content: the backdrop, bent and mirrored at the rim, under a thin tint, with light that follows the edge.
  *
  * It only reads the backdrop while drawing, so nothing is composed or measured again when content scrolls below it, and
  * nothing is drawn while everything stands still.
@@ -136,8 +143,10 @@ internal class LensGlassNode(
                     is LiveLensBackdrop -> drawLive(source, outline, plain)
                     is StillLensBackdrop -> drawStill(source)
                 }
-                drawRect(colors.fill)
-                drawRect(Brush.verticalGradient(0f to colors.sheen, 0.55f to Color.Transparent))
+                if (source !is LiveLensBackdrop || !lens.lights) {
+                    drawRect(colors.fill)
+                    drawOutline(outline, colors.edge, style = Stroke(EdgeWidth.toPx() * 2))
+                }
                 val glow = light().coerceIn(0f, 1f)
                 if (glow > 0f) drawRect(Color.White, alpha = glow * LIGHT_ALPHA)
             }
@@ -146,11 +155,6 @@ internal class LensGlassNode(
             drawLayer(surface)
         }
         drawContent()
-        drawOutline(
-            outline,
-            Brush.verticalGradient(0f to colors.edgeTop, 0.5f to colors.edgeMiddle, 1f to colors.edgeBottom),
-            style = Stroke(EdgeWidth.toPx()),
-        )
     }
 
     private fun LensBackdrop?.visible(): LensBackdrop? = if (this is LiveLensBackdrop && !seesLiveContent) still else this
@@ -173,11 +177,16 @@ internal class LensGlassNode(
         val layer = behind ?: requireGraphicsContext().createGraphicsLayer().also { behind = it }
         layer.renderEffect =
             lens.effect(
-                size = size,
-                cornerRadius = outline.cornerRadius(),
-                blurRadius = BlurRadius.toPx(),
-                rimWidth = minOf(RimWidth.toPx(), size.minDimension / 2f),
-                bend = RimBend.toPx(),
+                LensOptics(
+                    size = size,
+                    cornerRadius = outline.cornerRadius(),
+                    blurRadius = BlurRadius.toPx(),
+                    rimWidth = minOf(RimWidth.toPx(), size.minDimension / 3f),
+                    bend = minOf(RimBend.toPx(), size.minDimension * 0.7f),
+                    edgeWidth = EdgeWidth.toPx(),
+                    fill = colors.fill,
+                    dark = colors.dark,
+                ),
             )
         layer.record(plain, layoutDirection, size.toIntSize()) {
             // A container that scales the glass, such as a pressed button, does not scale what lies behind it.

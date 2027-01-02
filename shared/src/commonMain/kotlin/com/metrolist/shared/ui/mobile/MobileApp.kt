@@ -1013,7 +1013,7 @@ fun MobileApp(
             LocalPlaybackController provides playbackController,
             LocalContentObscured provides playerCoversContent,
             LocalLensArt provides lensArt,
-            LocalLensBackdrop provides rememberLensBackdrop(usesLensLook, lensArt),
+            LocalLensBackdrop provides rememberLensBackdrop(usesLensLook, null),
         ) {
             val isTopLevelRoute =
                 routeStack.isEmpty() &&

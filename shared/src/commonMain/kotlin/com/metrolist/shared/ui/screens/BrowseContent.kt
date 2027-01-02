@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -158,7 +159,7 @@ fun BrowseContent(
     Scaffold(
         modifier =
             modifier
-                .then(if (lens && !lensTv) Modifier.lensArtBackground() else Modifier)
+                .then(if (lens && !lensTv) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = if (showsAmbience || (lens && !lensTv)) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {

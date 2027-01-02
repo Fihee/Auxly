@@ -58,26 +58,19 @@ fun Modifier.lensGlass(
         }
     val colors =
         remember(base, scheme.surface, dark, tint, highlighted) {
-            val light = if (highlighted) 0.14f else 0f
             val fill =
                 if (dark) {
-                    lerp(
-                        base,
-                        Color.White,
-                        light,
-                    ).copy(alpha = 0.4f)
+                    // Close to clear: the picture behind it gives the color.
+                    lerp(DarkGlass, Color.White, if (highlighted) 0.5f else 0.2f).copy(alpha = 0.2f)
                 } else {
-                    Color.White.copy(alpha = if (highlighted) 0.66f else 0.46f)
+                    Color.White.copy(alpha = if (highlighted) 0.78f else 0.62f)
                 }
-            val solid = if (dark) lerp(base, Color.White, light) else base
+            val solid = if (dark && highlighted) lerp(base, Color.White, 0.14f) else base
             LensGlassColors(
                 page = scheme.surface,
                 fill = if (tint.isSpecified) tint.compositeOver(fill) else fill,
                 solidFill = (if (tint.isSpecified) tint.compositeOver(solid) else solid).copy(alpha = 1f),
-                edgeTop = Color.White.copy(alpha = if (dark) 0.42f else 0.9f),
-                edgeMiddle = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f),
-                edgeBottom = if (dark) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.12f),
-                sheen = Color.White.copy(alpha = if (dark) 0.1f else 0.35f),
+                dark = dark,
             )
         }
     return this then LensGlassElement(shape, colors, backdrop, light)
