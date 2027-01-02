@@ -85,7 +85,7 @@ fun PlayerMenuActionGroup(
         actions.forEachIndexed { index, action ->
             val shape =
                 when {
-                    lens -> lensGroupShape(index, actions.size)
+                    lens -> lensGroupShape(index == 0, index == actions.lastIndex)
                     actions.size == 1 -> RoundedCornerShape(28.dp)
                     index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
                     index == actions.lastIndex -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
@@ -97,7 +97,7 @@ fun PlayerMenuActionGroup(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .then(if (lens) Modifier.lensGroupRow(index, actions.size, LensRowDividerInset) else Modifier)
+                        .then(if (lens) Modifier.lensGroupRow(index == 0, index == actions.lastIndex, LensRowDividerInset) else Modifier)
                         .animateContentSize(resizeMotion())
                         .alpha(if (action.enabled) 1f else 0.6f)
                         .tvFocusHighlight(shape)

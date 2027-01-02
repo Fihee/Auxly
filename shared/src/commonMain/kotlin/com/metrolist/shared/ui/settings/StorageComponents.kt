@@ -24,9 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,8 +53,11 @@ import com.metrolist.shared.generated.resources.storage_in_total
 import com.metrolist.shared.storage.storageUsageFraction
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.LinearProgressIndicator
 import com.metrolist.shared.ui.components.controls.OutlinedButton
 import com.metrolist.shared.ui.components.controls.Slider
+import com.metrolist.shared.ui.components.controls.quietFill
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
@@ -93,7 +93,7 @@ fun StorageSummary(
                     .width(220.dp)
                     .height(64.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(quietFill(MaterialTheme.colorScheme.surfaceContainerHigh))
                     .semantics { contentDescription = calculating },
             )
         } else {
@@ -130,22 +130,12 @@ fun StorageSummary(
             }
         }
         if (totalBytes != null && totalBytes > 0) {
-            val stopColor = MaterialTheme.colorScheme.primary
             LinearProgressIndicator(
                 progress = { storageUsageFraction(usedBytes, totalBytes) },
-                modifier = Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(12.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                strokeCap = StrokeCap.Butt,
-                gapSize = 4.dp,
-                drawStopIndicator = {
-                    ProgressIndicatorDefaults.drawStopIndicator(
-                        drawScope = this,
-                        stopSize = ProgressIndicatorDefaults.LinearTrackStopIndicatorSize,
-                        color = stopColor,
-                        strokeCap = StrokeCap.Round,
-                    )
-                },
+                modifier =
+                    Modifier.fillMaxWidth().then(
+                        if (usesLensLook()) Modifier.height(14.dp) else Modifier.height(40.dp).clip(RoundedCornerShape(12.dp)),
+                    ),
             )
         }
     }
@@ -203,7 +193,7 @@ private fun StorageTile(
                 },
             ),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = quietFill(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Box(Modifier.heightIn(min = 56.dp).padding(16.dp)) { content() }
     }
@@ -229,8 +219,6 @@ fun StorageUsageRow(
                 LinearProgressIndicator(
                     progress = { progress.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
                 )
             }
             if (onClick != null && onClickLabel != null) {

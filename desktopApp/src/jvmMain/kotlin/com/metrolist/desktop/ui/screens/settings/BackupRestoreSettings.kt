@@ -22,9 +22,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -174,13 +172,17 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.Dialog
+import com.metrolist.shared.ui.components.DialogSurface
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.LinearWavyProgressIndicator
 import com.metrolist.shared.ui.components.controls.OutlinedTextField
 import com.metrolist.shared.ui.components.controls.RadioButton
 import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.controls.lensFill
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.menu.CsvColumnMappingDialog
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -235,7 +237,7 @@ private fun ProviderImportDialog(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = colorScheme.secondaryContainer),
+                    colors = CardDefaults.cardColors(containerColor = if (usesLensLook()) lensFill() else colorScheme.secondaryContainer),
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -244,7 +246,7 @@ private fun ProviderImportDialog(
                         Text(
                             text = stringResource(description),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = colorScheme.onSecondaryContainer,
+                            color = if (usesLensLook()) colorScheme.onSurface else colorScheme.onSecondaryContainer,
                         )
                         Button(onClick = onConnect, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(accountTitle))
@@ -933,7 +935,7 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
             onDismissRequest = {},
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         ) {
-            Surface(shape = MaterialTheme.shapes.extraLarge) {
+            DialogSurface {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

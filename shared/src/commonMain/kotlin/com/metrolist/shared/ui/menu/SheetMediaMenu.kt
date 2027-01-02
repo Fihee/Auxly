@@ -215,7 +215,12 @@ fun ExpressiveMediaMenuHeader(
                     Text(
                         text = subtitleLinks ?: AnnotatedString(it),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color =
+                            if (usesLensLook()) {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier =

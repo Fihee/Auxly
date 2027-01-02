@@ -86,9 +86,13 @@ import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.components.controls.OutlinedTextField
 import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.controls.lensFill
+import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.singleLineMarquee
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -521,7 +525,7 @@ internal fun ThemeSeedColorSetting(
                                 shape = CircleShape,
                             ),
                     shape = CircleShape,
-                    color = scheme.surfaceContainerHighest,
+                    color = quietFill(scheme.surfaceContainerHighest),
                     onClick = {
                         hex.setTextAndPlaceCursorAtEnd(color.toHexRgb())
                         onColorSelected(color.value.toLong())
@@ -614,15 +618,22 @@ fun SettingsMainSwitch(
             MaterialTheme.typography.titleLarge.lineHeight
                 .toDp()
         }
+    val lens = usesLensLook()
+    val shape = if (lens) lensGroupShape(first = true, last = true) else CircleShape
     val height = if (density.fontScale > 1f) (labelHeight + 32.dp).coerceAtLeast(64.dp) else 64.dp
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(height)
-                .clip(CircleShape)
-                .background(if (checked) colors.primaryContainer else colors.settingsRowContainerColor())
-                .focusOutline(CircleShape)
+                .clip(shape)
+                .background(
+                    when {
+                        lens -> lensFill()
+                        checked -> colors.primaryContainer
+                        else -> colors.settingsRowContainerColor()
+                    },
+                ).focusOutline(shape)
                 .toggleable(
                     value = checked,
                     enabled = enabled,
@@ -633,17 +644,17 @@ fun SettingsMainSwitch(
                         haptics.toggle(it)
                         onCheckedChange(it)
                     },
-                ).padding(start = 32.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
+                ).padding(start = if (lens) 16.dp else 32.dp, end = if (lens) 16.dp else 20.dp, top = 16.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(23.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (lens) 12.dp else 23.dp),
     ) {
         Text(
             title,
             modifier = Modifier.weight(1f).singleLineMarquee(),
             maxLines = 1,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Medium,
-            color = (if (checked) colors.onPrimaryContainer else colors.onSurface).copy(alpha = if (enabled) 1f else 0.38f),
+            style = if (lens) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleLarge,
+            fontWeight = if (lens) null else FontWeight.Medium,
+            color = (if (checked && !lens) colors.onPrimaryContainer else colors.onSurface).copy(alpha = if (enabled) 1f else 0.38f),
         )
         ExpressiveSwitch(
             checked = checked,

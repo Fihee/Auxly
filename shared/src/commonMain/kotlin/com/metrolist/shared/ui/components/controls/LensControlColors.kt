@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.LensMotion
 
 /** What the buttons of a dialog do, so Lens can set the main one apart without every dialog naming its colors. */
@@ -23,16 +24,21 @@ internal val LocalDialogActionRole = staticCompositionLocalOf<DialogActionRole?>
 /** The quiet fill of controls and rows. Translucent, so it works on a plain page and on glass alike. */
 @Composable
 @ReadOnlyComposable
-internal fun lensFill(strong: Boolean = false): Color {
+fun lensFill(strong: Boolean = false): Color {
     val ink = MaterialTheme.colorScheme.onSurface
     val alpha = if (ink.luminance() > 0.5f) 0.13f else 0.075f
     return ink.copy(alpha = if (strong) alpha * 1.8f else alpha)
 }
 
+/** [usual] in the Material look and the quiet fill in the Lens look. */
+@Composable
+@ReadOnlyComposable
+fun quietFill(usual: Color): Color = if (usesLensLook()) lensFill() else usual
+
 /** The saturated accent behind white marks: switches, sliders, check marks and the main button. */
 @Composable
 @ReadOnlyComposable
-internal fun lensAccentFill(): Color {
+fun lensAccentFill(): Color {
     val scheme = MaterialTheme.colorScheme
     // A white accent belongs to pages drawn over a cover, where there is no second tone.
     val onCover = scheme.primary == Color.White
@@ -41,7 +47,7 @@ internal fun lensAccentFill(): Color {
 
 @Composable
 @ReadOnlyComposable
-internal fun lensOnAccentFill(): Color = if (lensAccentFill().luminance() > 0.5f) MaterialTheme.colorScheme.onPrimary else Color.White
+fun lensOnAccentFill(): Color = if (lensAccentFill().luminance() > 0.5f) MaterialTheme.colorScheme.onPrimary else Color.White
 
 /** How far a press has gone, from 0 at rest to 1 while held. Read it while drawing, so a press never lays anything out again. */
 @Composable

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -26,7 +27,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonDefaults
@@ -40,7 +43,6 @@ import androidx.compose.material3.ScrollField
 import androidx.compose.material3.ScrollFieldDefaults
 import androidx.compose.material3.ScrollFieldState
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.rememberScrollFieldState
@@ -57,6 +59,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -67,6 +70,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -97,6 +101,11 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.controls.Checkbox
 import com.metrolist.shared.ui.components.controls.OutlinedButton
+import com.metrolist.shared.ui.components.controls.RadioButton
+import com.metrolist.shared.ui.components.controls.Switch
+import com.metrolist.shared.ui.components.controls.lensGroupRow
+import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.theme.morphSafe
@@ -121,6 +130,7 @@ fun SleepTimerDialog(
     onCancelTimer: () -> Unit,
     allowEndOfSong: Boolean = true,
 ) {
+    val lens = usesLensLook()
     val popupSession = LocalPopupSession.current
     var displayedState by remember { mutableStateOf(state) }
     if (popupSession == null || popupSession.state.targetVisible) {
@@ -144,21 +154,86 @@ fun SleepTimerDialog(
         snapshotFlow { hours.selectedOption * 60 + minutes.selectedOption }.drop(1).collect { quickStopIndex = -1 }
     }
 
-    SleepTimerDialogWindow(onDismiss) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
+    val resetAction = @Composable {
+        OutlinedButton(
+            onClick = {
+                quickStopIndex = -1
+                scope.launch { hours.animateScrollToOption(defaults.durationMinutes / 60) }
+                scope.launch { minutes.animateScrollToOption(defaults.durationMinutes % 60) }
+            },
+            enabled = canReset,
+            modifier = Modifier.tvFocusHighlight(CircleShape),
+            shapes = ButtonDefaults.shapes(),
         ) {
+            Text(stringResource(Res.string.reset), maxLines = 1, softWrap = false)
+        }
+    }
+    val dismissAction = @Composable {
+        OutlinedButton(
+            onClick = onDismiss,
+            modifier = Modifier.tvFocusHighlight(CircleShape),
+            shapes = ButtonDefaults.shapes(),
+        ) {
+            Text(
+                stringResource(if (displayedState.isActive) Res.string.close else Res.string.cancel),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+    val confirmAction = @Composable {
+        Button(
+            onClick = {
+                if (displayedState.isActive) {
+                    onCancelTimer()
+                } else {
+                    when (quickStop) {
+                        SleepTimerQuickStop.EndOfSong -> {
+                            onStopAfterCurrentSong(fadeOutSelected)
+                        }
+
+                        SleepTimerQuickStop.EndOfPlaylist -> {
+                            onStopAtEndOfPlaylist(fadeOutSelected)
+                        }
+
+                        null -> {
+                            if (wheelMinutes > 0) {
+                                onStart(
+                                    wheelMinutes * MILLIS_PER_MINUTE,
+                                    fadeOutSelected,
+                                    finishCurrentSong && allowEndOfSong,
+                                )
+                            }
+                        }
+                    }
+                }
+                onDismiss()
+            },
+            enabled = displayedState.isActive || canStart,
+            modifier = Modifier.tvFocusHighlight(CircleShape),
+            shapes = ButtonDefaults.shapes(),
+        ) {
+            Text(
+                stringResource(if (displayedState.isActive) Res.string.sleep_timer_cancel else Res.string.start),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+
+    SleepTimerDialogWindow(onDismiss) {
+        DialogSurface(Modifier.fillMaxWidth(), AlertDialogDefaults.shape, AlertDialogDefaults.containerColor) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.padding(if (lens) 20.dp else 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Icon(MetrolistIcons.Outlined.Bedtime, contentDescription = null, tint = AlertDialogDefaults.iconContentColor)
+                if (!lens) {
+                    Icon(MetrolistIcons.Outlined.Bedtime, contentDescription = null, tint = AlertDialogDefaults.iconContentColor)
+                }
                 Text(
                     stringResource(Res.string.sleep_timer),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = dialogTitleStyle(),
                     color = AlertDialogDefaults.titleContentColor,
                     textAlign = TextAlign.Center,
                 )
@@ -187,7 +262,20 @@ fun SleepTimerDialog(
                             )
                             DurationField(minutes, stringResource(Res.string.sleep_timer_minute), Modifier.weight(1f))
                         }
-                        if (allowEndOfSong) {
+                        if (allowEndOfSong && lens) {
+                            Column(Modifier.selectableGroup()) {
+                                LensQuickStop(
+                                    stringResource(Res.string.sleep_timer_end_of_song),
+                                    selected = quickStop == SleepTimerQuickStop.EndOfSong,
+                                    first = true,
+                                ) { quickStopIndex = quickStop.toggled(SleepTimerQuickStop.EndOfSong) }
+                                LensQuickStop(
+                                    stringResource(Res.string.sleep_timer_end_of_playlist),
+                                    selected = quickStop == SleepTimerQuickStop.EndOfPlaylist,
+                                    first = false,
+                                ) { quickStopIndex = quickStop.toggled(SleepTimerQuickStop.EndOfPlaylist) }
+                            }
+                        } else if (allowEndOfSong) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().selectableGroup(),
                                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -210,7 +298,7 @@ fun SleepTimerDialog(
                                 )
                             }
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(if (lens) 0.dp else ListItemDefaults.SegmentedGap)) {
                             SleepTimerOption(
                                 index = 0,
                                 count = 2,
@@ -232,6 +320,11 @@ fun SleepTimerDialog(
                         }
                     }
                 }
+                if (lens) {
+                    if (!displayedState.isActive && canReset) resetAction()
+                    DialogActions(confirm = confirmAction, dismiss = dismissAction)
+                    return@Column
+                }
                 // Long translations wrap Cancel and Start onto their own line instead of squeezing their labels.
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -240,71 +333,14 @@ fun SleepTimerDialog(
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (!displayedState.isActive) {
-                        OutlinedButton(
-                            onClick = {
-                                quickStopIndex = -1
-                                scope.launch { hours.animateScrollToOption(defaults.durationMinutes / 60) }
-                                scope.launch { minutes.animateScrollToOption(defaults.durationMinutes % 60) }
-                            },
-                            enabled = canReset,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(Res.string.reset), maxLines = 1, softWrap = false)
-                        }
+                        resetAction()
                     }
                     Row(
                         modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(
-                                stringResource(if (displayedState.isActive) Res.string.close else Res.string.cancel),
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
-                        Button(
-                            onClick = {
-                                if (displayedState.isActive) {
-                                    onCancelTimer()
-                                } else {
-                                    when (quickStop) {
-                                        SleepTimerQuickStop.EndOfSong -> {
-                                            onStopAfterCurrentSong(fadeOutSelected)
-                                        }
-
-                                        SleepTimerQuickStop.EndOfPlaylist -> {
-                                            onStopAtEndOfPlaylist(fadeOutSelected)
-                                        }
-
-                                        null -> {
-                                            if (wheelMinutes > 0) {
-                                                onStart(
-                                                    wheelMinutes * MILLIS_PER_MINUTE,
-                                                    fadeOutSelected,
-                                                    finishCurrentSong && allowEndOfSong,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                onDismiss()
-                            },
-                            enabled = displayedState.isActive || canStart,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(
-                                stringResource(if (displayedState.isActive) Res.string.sleep_timer_cancel else Res.string.start),
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
+                        dismissAction()
+                        confirmAction()
                     }
                 }
             }
@@ -350,6 +386,16 @@ private fun DurationField(
     ScrollField(
         state = state,
         contentDescription = label,
+        colors =
+            if (usesLensLook()) {
+                ScrollFieldDefaults.colors(
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                    selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                )
+            } else {
+                ScrollFieldDefaults.colors()
+            },
         // ScrollField is a VerticalPager without its own height; the dialog's scrolling column would give it infinite height.
         modifier =
             modifier
@@ -413,6 +459,29 @@ private fun QuickStopButton(
 }
 
 @Composable
+private fun LensQuickStop(
+    text: String,
+    selected: Boolean,
+    first: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .tvFocusHighlight(lensGroupShape(first, !first))
+                .lensGroupRow(first, !first, dividerInset = 16.dp)
+                .selectable(selected, role = Role.RadioButton, onClick = onClick)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        RadioButton(selected = selected, onClick = null)
+    }
+}
+
+@Composable
 private fun SleepTimerOption(
     index: Int,
     count: Int,
@@ -422,6 +491,31 @@ private fun SleepTimerOption(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    if (usesLensLook()) {
+        val shape = lensGroupShape(index == 0, index == count - 1)
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .tvFocusHighlight(shape)
+                    .lensGroupRow(index == 0, index == count - 1, dividerInset = 16.dp)
+                    .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).graphicsLayer { alpha = if (enabled) 1f else 0.4f }) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            }
+            Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        }
+        return
+    }
     val shapes = ListItemDefaults.segmentedShapes(index, count)
     SegmentedListItem(
         checked = checked,

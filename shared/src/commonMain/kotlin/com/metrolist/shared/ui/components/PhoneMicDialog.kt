@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,6 +79,7 @@ import com.metrolist.shared.karaoke.mic.PhoneMicState
 import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.karaoke.mic.canBePhoneMic
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.controls.LinearWavyProgressIndicator
 import com.metrolist.shared.ui.components.controls.OutlinedTextField
 import com.metrolist.shared.ui.design.lens.LensGlassCard
 import com.metrolist.shared.ui.design.lens.LensGlow

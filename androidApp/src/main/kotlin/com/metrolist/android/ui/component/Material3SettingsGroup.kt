@@ -57,7 +57,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.update_available_title
+import com.metrolist.shared.ui.components.controls.lensGroupRow
+import com.metrolist.shared.ui.components.controls.lensGroupShape
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.settings.settingsRowContainerColor
@@ -101,7 +104,7 @@ fun Material3SettingsGroup(
             if (currentItems.isNotEmpty()) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.dp else 4.dp),
                 ) {
                     currentItems.forEachIndexed { index, item ->
                         AnimatedVisibility(
@@ -133,7 +136,8 @@ private fun Material3SettingsItemRow(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(isFirst, isLast, isPressed)
+    val lens = usesLensLook()
+    val shape = if (lens) lensGroupShape(isFirst, isLast) else segmentedGroupShape(isFirst, isLast, isPressed)
     val isFocused by interactionSource.collectIsFocusedAsState()
     val hapticManager = rememberMetrolistHaptics()
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -155,7 +159,7 @@ private fun Material3SettingsItemRow(
                 .bringIntoViewRequester(bringIntoViewRequester)
                 .padding(horizontal = horizontalPadding)
                 .clip(shape)
-                .background(color = backgroundColor)
+                .then(if (lens) Modifier.lensGroupRow(isFirst, isLast, 16.dp) else Modifier.background(color = backgroundColor))
                 .focusOutline(shape)
                 .then(
                     if (item.checked != null) {

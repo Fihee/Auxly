@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -28,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -58,7 +61,9 @@ import com.metrolist.shared.generated.resources.sponsor_developer
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PlayerMenuPrimaryActions
+import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.MetrolistIconsBrand
 import org.jetbrains.compose.resources.stringResource as sharedStringResource
@@ -385,9 +390,10 @@ fun AuthorInfoSheet(
                     modifier =
                         Modifier
                             .fillMaxWidth()
+                            .clip(linkShape())
                             .clickable { onOpenUrl(url) },
-                    shape = MaterialTheme.shapes.medium,
-                    color = colorScheme.tertiaryContainer,
+                    shape = linkShape(),
+                    color = quietFill(colorScheme.tertiaryContainer),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -397,13 +403,13 @@ fun AuthorInfoSheet(
                         Icon(
                             imageVector = MetrolistIcons.Outlined.Language,
                             contentDescription = null,
-                            tint = colorScheme.onTertiaryContainer,
+                            tint = linkInk(colorScheme.onTertiaryContainer),
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = sharedStringResource(Res.string.open_website),
-                            color = colorScheme.onTertiaryContainer,
+                            color = linkInk(colorScheme.onTertiaryContainer),
                             fontWeight = FontWeight.Medium,
                         )
                     }
@@ -415,9 +421,10 @@ fun AuthorInfoSheet(
                     modifier =
                         Modifier
                             .fillMaxWidth()
+                            .clip(linkShape())
                             .clickable { onOpenUrl(url) },
-                    shape = MaterialTheme.shapes.medium,
-                    color = colorScheme.primaryContainer,
+                    shape = linkShape(),
+                    color = quietFill(colorScheme.primaryContainer),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -427,13 +434,13 @@ fun AuthorInfoSheet(
                         Icon(
                             imageVector = MetrolistIconsBrand.Github,
                             contentDescription = null,
-                            tint = colorScheme.onPrimaryContainer,
+                            tint = linkInk(colorScheme.onPrimaryContainer),
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = sharedStringResource(Res.string.open_github_profile),
-                            color = colorScheme.onPrimaryContainer,
+                            color = linkInk(colorScheme.onPrimaryContainer),
                             fontWeight = FontWeight.Medium,
                         )
                     }
@@ -445,9 +452,10 @@ fun AuthorInfoSheet(
                     modifier =
                         Modifier
                             .fillMaxWidth()
+                            .clip(linkShape())
                             .clickable { onOpenUrl(url) },
-                    shape = MaterialTheme.shapes.medium,
-                    color = colorScheme.secondaryContainer,
+                    shape = linkShape(),
+                    color = quietFill(colorScheme.secondaryContainer),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -458,14 +466,14 @@ fun AuthorInfoSheet(
                             Icon(
                                 imageVector = MetrolistIconsBrand.BuyMeACoffee,
                                 contentDescription = null,
-                                tint = colorScheme.onSecondaryContainer,
+                                tint = linkInk(colorScheme.onSecondaryContainer),
                                 modifier = Modifier.size(20.dp),
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         }
                         Text(
                             text = sharedStringResource(Res.string.sponsor_developer),
-                            color = colorScheme.onSecondaryContainer,
+                            color = linkInk(colorScheme.onSecondaryContainer),
                             fontWeight = FontWeight.Medium,
                         )
                     }
@@ -474,3 +482,9 @@ fun AuthorInfoSheet(
         }
     }
 }
+
+@Composable
+private fun linkShape(): Shape = if (usesLensLook()) CircleShape else MaterialTheme.shapes.medium
+
+@Composable
+private fun linkInk(usual: Color): Color = if (usesLensLook()) MaterialTheme.colorScheme.onSurface else usual
