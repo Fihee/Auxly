@@ -310,7 +310,9 @@ fun <T> AdaptiveNavigationScaffold(
     isEditing: Boolean = false,
     onReorderFinished: ((List<T>) -> Unit)? = null,
     onToggleVisibility: ((T) -> Unit)? = null,
+    lensSidebarItems: List<AdaptiveNavigationItem<T>> = items,
     lensSidebarContent: LazyListScope.() -> Unit = {},
+    lensSidebarFooter: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val visibleItems = if (isEditing) items else items.filter { it.visible }
@@ -384,10 +386,11 @@ fun <T> AdaptiveNavigationScaffold(
             if (lensSidebar && navigationVisible) {
                 LensNavigationSidebar(
                     layout = layout,
-                    items = visibleItems,
+                    items = lensSidebarItems.filter { it.visible },
                     selectedKey = selectedKey,
                     onSelect = onSelect,
                     itemModifier = itemModifier,
+                    footer = lensSidebarFooter,
                     content = lensSidebarContent,
                 )
             }
@@ -463,6 +466,7 @@ private fun <T> LensNavigationSidebar(
     selectedKey: T?,
     onSelect: (T) -> Unit,
     itemModifier: @Composable (T) -> Modifier,
+    footer: (@Composable () -> Unit)?,
     content: LazyListScope.() -> Unit,
 ) {
     val compact =
@@ -473,13 +477,13 @@ private fun <T> LensNavigationSidebar(
                 .windowInsetsPadding(WideNavigationRailDefaults.windowInsets)
                 .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
         compact = compact,
+        footer = footer,
     ) {
         items(items, key = { it.label }) { item ->
-            val selected = item.key == selectedKey
             LensSidebarRow(
                 label = item.label,
-                icon = if (selected) item.selectedIcon else item.icon,
-                selected = selected,
+                icon = item.selectedIcon,
+                selected = item.key == selectedKey,
                 onClick = { onSelect(item.key) },
                 modifier = itemModifier(item.key),
             )

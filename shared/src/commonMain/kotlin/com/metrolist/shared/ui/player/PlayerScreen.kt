@@ -298,6 +298,7 @@ import com.metrolist.shared.ui.tv.requestFocusWhenReady
 import com.metrolist.shared.ui.utils.derivedInset
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.utils.Logger
+import com.metrolist.shared.viewmodels.PlayerPanel
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
@@ -1774,11 +1775,13 @@ fun PlayerScreen(
                 queueSheetState.expandSoft()
             }
 
-            val queueRequested by viewModel.queueRequested.collectAsState()
-            LaunchedEffect(queueRequested) {
-                if (!queueRequested) return@LaunchedEffect
-                openQueueSheet()
-                viewModel.consumeQueueRequest()
+            val requestedPanel by viewModel.requestedPanel.collectAsState()
+            LaunchedEffect(requestedPanel) {
+                when (requestedPanel ?: return@LaunchedEffect) {
+                    PlayerPanel.QUEUE -> openQueueSheet()
+                    PlayerPanel.SOUND -> showEqualizer = true
+                }
+                viewModel.consumePanelRequest()
             }
 
             LaunchedEffect(useLandscapeLayout, queueSheetState.isSettledExpanded) {

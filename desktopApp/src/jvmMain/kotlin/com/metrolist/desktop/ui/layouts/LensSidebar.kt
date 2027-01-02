@@ -5,48 +5,9 @@
 
 package com.metrolist.desktop.ui.layouts
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.auth.AuthState
@@ -57,9 +18,6 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.Playlist
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.account
-import com.metrolist.shared.generated.resources.app_name
-import com.metrolist.shared.generated.resources.filter_all
-import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.menu_history
@@ -67,27 +25,18 @@ import com.metrolist.shared.generated.resources.new_label
 import com.metrolist.shared.generated.resources.playlists
 import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.statistics
-import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.NavigationId
-import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.settings.libraryRows
-import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.navigation.LensSidebarCoverRow
-import com.metrolist.shared.ui.navigation.LensSidebarHeading
+import com.metrolist.shared.ui.navigation.LensSidebarAccount
 import com.metrolist.shared.ui.navigation.LensSidebarPane
 import com.metrolist.shared.ui.navigation.LensSidebarRow
 import com.metrolist.shared.ui.navigation.NEW_MUSIC_BROWSE_ID
 import com.metrolist.shared.ui.navigation.Screen
+import com.metrolist.shared.ui.navigation.lensSidebarLibrary
 import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
-import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberSidebarPlaylists
-import com.metrolist.shared.ui.screens.LibraryFilter
-import com.metrolist.shared.ui.screens.lensIcon
-import com.metrolist.shared.ui.screens.lensLabel
-import com.metrolist.shared.ui.screens.libraryContentText
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.GlobalContext
@@ -103,7 +52,6 @@ internal fun LensSidebar(
     val playlists = rememberSidebarPlaylists(remember { GlobalContext.get().get<MusicDatabase>() })
     val visibleIds = LibraryState.sidebarNavItems.filter { it.visible }.map { it.id }
     val newLabel = stringResource(Res.string.new_label)
-    val libraryText = libraryContentText()
     LensSidebarPane(modifier = modifier, compact = compact, footer = { AccountRow() }) {
         item(key = "search") {
             LensSidebarRow(stringResource(Res.string.search), LensIcons.Search, route == Screen.Search) {
@@ -153,16 +101,9 @@ internal fun LensSidebar(
             }
         }
         if (NavigationId.LIBRARY in visibleIds) {
-            item(key = "library") {
-                LensSidebarHeading(stringResource(Res.string.filter_library))
-                LibraryRow(LibraryFilterType.ALL, stringResource(Res.string.filter_all), LensPlayerIcons.Library, route, onNavigate)
-                // The saved playlists have their own heading below.
-                Settings.shared
-                    .libraryRows()
-                    .filter { it.visible && it.filter != LibraryFilterType.PLAYLISTS }
-                    .forEach { (filter) ->
-                        LibraryRow(filter, libraryText.lensLabel(LibraryFilter.valueOf(filter.name)), filter.lensIcon, route, onNavigate)
-                    }
+            lensSidebarLibrary(LibraryState.shownFilter.takeIf { route == Screen.Library }) { filter ->
+                LibraryState.requestedFilter = filter
+                if (DesktopNavigation.navigator.state.currentRoute != Screen.Library) onNavigate(NavigationId.LIBRARY)
             }
         }
         lensSidebarPlaylists(playlists, (route as? Screen.Playlist)?.id) { id, playlist ->
@@ -171,33 +112,8 @@ internal fun LensSidebar(
     }
 }
 
-@Composable
-private fun LibraryRow(
-    filter: LibraryFilterType,
-    label: String,
-    icon: ImageVector,
-    route: Screen,
-    onNavigate: (String) -> Unit,
-) {
-    LensSidebarRow(label, icon, route == Screen.Library && LibraryState.shownFilter == filter) {
-        LibraryState.requestedFilter = filter
-        if (DesktopNavigation.navigator.state.currentRoute != Screen.Library) onNavigate(NavigationId.LIBRARY)
-    }
-}
-
 /** The account at the foot of the sidebar, which opens the same menu as the picture in the title bar. */
 @Composable
 private fun AccountRow() {
-    var showMenu by remember { mutableStateOf(false) }
-    val picture = AuthState.profilePicUrl.takeIf { AuthState.isSignedIn && !it.isNullOrBlank() }
-    val label = stringResource(Res.string.account)
-    val onClick = { showMenu = !showMenu }
-    Box {
-        if (picture != null) {
-            LensSidebarCoverRow(label, picture, showMenu, onClick, Modifier.navigationPopupSource(), CircleShape)
-        } else {
-            LensSidebarRow(label, LensIcons.Person, showMenu, Modifier.navigationPopupSource(), onClick)
-        }
-        if (showMenu) AccountMenu(onDismiss = { showMenu = false })
-    }
+    LensSidebarAccount(AuthState.profilePicUrl.takeIf { AuthState.isSignedIn }) { onDismiss -> AccountMenu(onDismiss = onDismiss) }
 }

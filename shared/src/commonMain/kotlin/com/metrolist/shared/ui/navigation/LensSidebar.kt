@@ -52,8 +52,14 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.Playlist
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.account
 import com.metrolist.shared.generated.resources.app_name
+import com.metrolist.shared.generated.resources.filter_all
+import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.playlists
+import com.metrolist.shared.settings.LibraryFilterType
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.libraryRows
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.lens.LensHighlight
@@ -63,6 +69,13 @@ import com.metrolist.shared.ui.design.lens.lensHighlightItem
 import com.metrolist.shared.ui.design.lens.lensHoverFill
 import com.metrolist.shared.ui.design.lens.rememberLensHighlight
 import com.metrolist.shared.ui.design.lens.rememberLensHover
+import com.metrolist.shared.ui.design.lens.rememberLensStillBackdrop
+import com.metrolist.shared.ui.icons.LensIcons
+import com.metrolist.shared.ui.icons.LensPlayerIcons
+import com.metrolist.shared.ui.screens.LibraryFilter
+import com.metrolist.shared.ui.screens.lensIcon
+import com.metrolist.shared.ui.screens.lensLabel
+import com.metrolist.shared.ui.screens.libraryContentText
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 
@@ -72,7 +85,8 @@ val LensSidebarWidth = 232.dp
 val LensSidebarCompactWidth = 64.dp
 
 private val SidebarShape = RoundedCornerShape(24.dp)
-private val SidebarItemShape = CircleShape
+private val SidebarItemCorner = 12.dp
+private val SidebarItemShape = RoundedCornerShape(SidebarItemCorner)
 private val SidebarItemHeight = 40.dp
 private val LocalLensSidebarCompact = staticCompositionLocalOf { false }
 private val LocalSidebarSelection = staticCompositionLocalOf<SidebarSelection?> { null }
@@ -93,14 +107,18 @@ fun LensSidebarPane(
 ) {
     val selection = remember { SidebarSelection() }
     selection.highlight = rememberLensHighlight(lifts = false) { selection.row }
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.surface.luminance() < 0.5f
+    // No page scrolls below the sidebar, so its glass shows the plain color of the window.
+    val backdrop = rememberLensStillBackdrop(scheme.surface) { drawRect(scheme.surface) }
     CompositionLocalProvider(LocalLensSidebarCompact provides compact, LocalSidebarSelection provides selection) {
         Column(
             modifier
                 .width(if (compact) LensSidebarCompactWidth else LensSidebarWidth)
                 .fillMaxHeight()
-                .lensGlass(SidebarShape, tint = sidebarTint())
+                .lensGlass(SidebarShape, tint = if (isDark) scheme.surfaceContainerLow else scheme.surfaceContainer, backdrop = backdrop)
                 .clip(SidebarShape)
-                .lensHighlight(selection.highlight, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
+                .lensHighlight(selection.highlight, scheme.onSurface.copy(alpha = if (isDark) 0.16f else 0.08f), SidebarItemCorner),
         ) {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -112,13 +130,6 @@ fun LensSidebarPane(
             if (footer != null) Box(Modifier.padding(horizontal = 10.dp).padding(bottom = 12.dp)) { footer() }
         }
     }
-}
-
-/** On light pages the colors of the cover would make a pane this large look gray. */
-@Composable
-private fun sidebarTint(): Color {
-    val surface = MaterialTheme.colorScheme.surface
-    return if (surface.luminance() < 0.5f) Color.Unspecified else surface.copy(alpha = 0.5f)
 }
 
 @Composable
@@ -235,6 +246,52 @@ private fun LensSidebarItem(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/**
+ * The Library under its own heading: all of it, then each kind of item that the user keeps in it. [shown] is the kind on
+ * screen, or null while another page is. The saved playlists have a heading of their own.
+ */
+fun LazyListScope.lensSidebarLibrary(
+    shown: LibraryFilterType?,
+    onOpen: (LibraryFilterType) -> Unit,
+) {
+    item(key = "library") {
+        val text = libraryContentText()
+        val kinds =
+            Settings.shared
+                .libraryRows()
+                .filter { it.visible && it.filter != LibraryFilterType.PLAYLISTS }
+                .map { it.filter }
+        LensSidebarHeading(stringResource(Res.string.filter_library))
+        LensSidebarRow(
+            label = stringResource(Res.string.filter_all),
+            icon = LensPlayerIcons.Library,
+            selected = shown != null && shown !in kinds,
+        ) { onOpen(LibraryFilterType.ALL) }
+        kinds.forEach { kind ->
+            LensSidebarRow(text.lensLabel(LibraryFilter.valueOf(kind.name)), kind.lensIcon, shown == kind) { onOpen(kind) }
+        }
+    }
+}
+
+/** The account at the foot of the sidebar, which opens [menu] like the picture at the top of a page. */
+@Composable
+fun LensSidebarAccount(
+    pictureUrl: String?,
+    menu: @Composable (onDismiss: () -> Unit) -> Unit,
+) {
+    var showMenu by remember { mutableStateOf(false) }
+    val label = stringResource(Res.string.account)
+    val onClick = { showMenu = !showMenu }
+    Box {
+        if (pictureUrl.isNullOrBlank()) {
+            LensSidebarRow(label, LensIcons.Person, showMenu, Modifier.navigationPopupSource(), onClick)
+        } else {
+            LensSidebarCoverRow(label, pictureUrl, showMenu, onClick, Modifier.navigationPopupSource(), CircleShape)
+        }
+        if (showMenu) menu { showMenu = false }
     }
 }
 

@@ -256,10 +256,12 @@ internal fun MobileLibrary(
         )
     }
 
-    // The title above the Library leads back to all of it.
+    // The title above the Library and the sidebar beside it choose what it shows.
     val savedFilter = Settings.shared.libraryFilter
     LaunchedEffect(savedFilter) {
-        if (savedFilter == LibraryFilterType.ALL) selectedFilter = null
+        if (savedFilter != LibraryFilterType.DEFAULT) {
+            selectedFilter = LibraryFilter.entries.firstOrNull { it.name == savedFilter.name }
+        }
     }
 
     NavigationBackHandler(enabled = selectedFilter != null && !isSearchOpen) {

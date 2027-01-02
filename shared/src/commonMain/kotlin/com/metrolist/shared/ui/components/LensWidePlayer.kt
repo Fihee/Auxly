@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.equalizer
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
@@ -60,11 +61,12 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.images.AsyncImage
-import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.LensIcons
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.LensIconButton
 import com.metrolist.shared.ui.theme.dimmed
+import com.metrolist.shared.viewmodels.PlayerPanel
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import org.jetbrains.compose.resources.stringResource
 
@@ -76,6 +78,7 @@ class WidePlayerActions(
     val onToggleShuffle: () -> Unit,
     val onToggleRepeat: () -> Unit,
     val onOpenLyrics: () -> Unit,
+    val onOpenSound: () -> Unit,
     val onOpenQueue: () -> Unit,
 )
 
@@ -114,8 +117,12 @@ fun rememberWidePlayerActions(
                 viewModel.setLyricsVisible(true)
                 onExpand()
             },
+            onOpenSound = {
+                viewModel.requestPanel(PlayerPanel.SOUND)
+                onExpand()
+            },
             onOpenQueue = {
-                viewModel.requestQueue()
+                viewModel.requestPanel(PlayerPanel.QUEUE)
                 onExpand()
             },
         )
@@ -182,6 +189,7 @@ internal fun LensWidePlayerContent(
                 if (progressAvailable) WideProgress(progress, color)
             }
             WideButton(LensPlayerIcons.Lyrics, stringResource(Res.string.lyrics), color, onClick = actions.onOpenLyrics)
+            WideButton(LensPlayerIcons.Sound, stringResource(Res.string.equalizer), color, onClick = actions.onOpenSound)
             WideButton(
                 LensPlayerIcons.Queue,
                 stringResource(Res.string.queue),

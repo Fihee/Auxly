@@ -19,6 +19,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.toSize
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.LensMotion
@@ -121,11 +123,24 @@ fun <T> rememberLensHighlight(
 fun <T> Modifier.lensHighlight(
     highlight: LensHighlight<T>,
     color: Color,
+    corner: Dp = Dp.Unspecified,
 ): Modifier =
     onPlaced(highlight::place).drawBehind {
         if (!highlight.isVisible) return@drawBehind
         val bounds = highlight.bounds()
-        drawRoundRect(color, bounds.topLeft, Size(bounds.width, bounds.height), CornerRadius(bounds.height / 2))
+        drawRoundRect(
+            color,
+            bounds.topLeft,
+            Size(bounds.width, bounds.height),
+            CornerRadius(
+                if (corner.isSpecified) {
+                    corner.toPx()
+                } else {
+                    bounds.height /
+                        2
+                },
+            ),
+        )
     }
 
 /** Marks one item of the row, by the same key that `selected` returns. */

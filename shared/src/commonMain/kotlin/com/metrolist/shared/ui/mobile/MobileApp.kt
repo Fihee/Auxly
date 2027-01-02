@@ -212,6 +212,7 @@ import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.defaultOpenTabRoot
 import com.metrolist.shared.settings.displayName
+import com.metrolist.shared.settings.initialLibraryFilter
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongLikeState
@@ -286,6 +287,7 @@ import com.metrolist.shared.ui.menu.settingsPage
 import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationScaffold
+import com.metrolist.shared.ui.navigation.LensSidebarAccount
 import com.metrolist.shared.ui.navigation.LocalContentObscured
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.NEW_MUSIC_BROWSE_ID
@@ -296,6 +298,7 @@ import com.metrolist.shared.ui.navigation.NavigationContentProvider
 import com.metrolist.shared.ui.navigation.NavigationDestination
 import com.metrolist.shared.ui.navigation.currentAdaptiveLayout
 import com.metrolist.shared.ui.navigation.isNavigationBar
+import com.metrolist.shared.ui.navigation.lensSidebarLibrary
 import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
@@ -1033,6 +1036,34 @@ fun MobileApp(
                     )
             val showsMiniPlayer = playbackState.currentSong != null && currentRoute != MobileRoute.Wrapped
             val miniPlayerBackdrop = rememberContentBackdrop(Settings.shared.miniPlayerContentBlur && showsMiniPlayer && !usesLensLook)
+            val accountMenu: @Composable (onDismiss: () -> Unit) -> Unit = { onDismiss ->
+                AccountPopupDialog(
+                    isSignedIn = authManager.isLoggedIn,
+                    accountName = authManager.accountName,
+                    accountSubtitle =
+                        authManager.accountChannelHandle.ifBlank { authManager.accountEmail },
+                    accountImageUrl = authManager.accountThumbnail,
+                    onDismiss = onDismiss,
+                    onSignIn = { open(MobileRoute.Login(isSwitchingChannel = false)) },
+                    onTokenLogin = { open(MobileRoute.TokenLogin) },
+                    onSwitchChannel = { open(MobileRoute.Login(isSwitchingChannel = true)) },
+                    onNavigateToHistory = { open(MobileRoute.History) },
+                    onNavigateToStatistics = { open(MobileRoute.Statistics) },
+                    onNavigateToIntegrations = { open(MobileRoute.Integrations) },
+                    onNavigateToSettings = { open(MobileRoute.Settings()) },
+                    onLogout = { complete ->
+                        scope.launch {
+                            account.logout()
+                            appRevision++
+                            homeViewModel.refresh {}
+                            libraryViewModel.refresh()
+                            complete()
+                        }
+                    },
+                    showStatistics = true,
+                    showIntegrations = true,
+                )
+            }
             val accountActions: @Composable RowScope.() -> Unit = {
                 if (Settings.shared.devtoolsUnlocked) {
                     IconButton(
@@ -1081,32 +1112,7 @@ fun MobileApp(
                             }
                         }
                         if (showAccountMenu) {
-                            AccountPopupDialog(
-                                isSignedIn = authManager.isLoggedIn,
-                                accountName = authManager.accountName,
-                                accountSubtitle =
-                                    authManager.accountChannelHandle.ifBlank { authManager.accountEmail },
-                                accountImageUrl = authManager.accountThumbnail,
-                                onDismiss = { showAccountMenu = false },
-                                onSignIn = { open(MobileRoute.Login(isSwitchingChannel = false)) },
-                                onTokenLogin = { open(MobileRoute.TokenLogin) },
-                                onSwitchChannel = { open(MobileRoute.Login(isSwitchingChannel = true)) },
-                                onNavigateToHistory = { open(MobileRoute.History) },
-                                onNavigateToStatistics = { open(MobileRoute.Statistics) },
-                                onNavigateToIntegrations = { open(MobileRoute.Integrations) },
-                                onNavigateToSettings = { open(MobileRoute.Settings()) },
-                                onLogout = { complete ->
-                                    scope.launch {
-                                        account.logout()
-                                        appRevision++
-                                        homeViewModel.refresh {}
-                                        libraryViewModel.refresh()
-                                        complete()
-                                    }
-                                },
-                                showStatistics = true,
-                                showIntegrations = true,
-                            )
+                            accountMenu { showAccountMenu = false }
                         }
                     }
                 }
@@ -1119,7 +1125,18 @@ fun MobileApp(
                     emptyList()
                 }
             AdaptiveNavigationScaffold(
+                lensSidebarItems = navigationItems.filter { it.key != MobileRoute.Library }.sortedBy { it.key != MobileRoute.Search },
+                lensSidebarFooter = { LensSidebarAccount(authManager.accountThumbnail.takeIf { authManager.isLoggedIn }, accountMenu) },
                 lensSidebarContent = {
+                    val shownFilter =
+                        Settings.shared.initialLibraryFilter().takeIf {
+                            selectedTab == MobileRoute.Library &&
+                                routeStack.isEmpty()
+                        }
+                    lensSidebarLibrary(shownFilter) { filter ->
+                        Settings.shared.libraryFilter = filter
+                        selectTab(MobileRoute.Library)
+                    }
                     lensSidebarPlaylists(sidebarPlaylists, (routeStack.lastOrNull()?.route as? MobileRoute.Playlist)?.id) { id, playlist ->
                         open(MobileRoute.Playlist(id, playlist.title))
                     }
