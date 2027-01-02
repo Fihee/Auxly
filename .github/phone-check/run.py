@@ -162,6 +162,37 @@ def timer(d):
     step("late", lambda: one("late", 55, .88)); step("play key", lambda: one("play key", 55, .88)); step("no seek", lambda: one("no seek", 85, None))
 
 
+def arm(d, key=True):
+    d.player(); d.tap("Queue"); d.tap("Sleep timer.*"); d.tap("End of song"); d.tap("Start"); time.sleep(2); d.key("BACK"); d.player()
+    if key: d.key("MEDIA_PLAY")
+
+
+def ending(d, name, timed, seek=.92):
+    print("BEFORE", d.media()); d.sh("logcat -c")
+    if timed: arm(d)
+    d.seek(seek); r = watch(d, 11); d.shot(name); record(5, name); log(d, "EVT", 90); return r
+
+
+def repro(d):
+    """The steps after which the song got stuck at its end."""
+    import_songs(d, False); print(play_downloads(d)); d.tap("Lyrics"); time.sleep(5); d.tap("Karaoke"); time.sleep(8); d.tap("Karaoke"); d.tap("Lyrics"); d.tap("Queue"); d.key("BACK"); d.player()
+    d.sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(5); d.sh("settings put system user_rotation 0"); time.sleep(5)
+    step("same steps", lambda: ending(d, "repro", True, .93))
+
+
+def kend(d):
+    import_songs(d, False); print(play_downloads(d)); d.tap("Lyrics"); time.sleep(3); d.tap("Karaoke"); time.sleep(20)
+    step("karaoke on, song ends", lambda: ending(d, "k-on", False)); play_downloads(d); d.has("Karaoke") or d.tap("Lyrics"); time.sleep(3); d.tap("Karaoke"); time.sleep(4); d.show("off")
+    step("karaoke turned off, song ends", lambda: ending(d, "k-off", False))
+
+
+def playkey(d):
+    import_songs(d, False); print(play_downloads(d)); time.sleep(25); step("timer and play key", lambda: ending(d, "playkey", True))
+    d.sh(f"pm clear {P}"); d.setup(apk); import_songs(d, False); print(play_downloads(d)); time.sleep(15)
+    d.sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(5); d.sh("settings put system user_rotation 0"); time.sleep(5)
+    step("timer after turning", lambda: ending(d, "turned", True))
+
+
 def romaji(d):
     import_songs(d, False); print(play_downloads(d, "アイドル")); d.tap("Lyrics"); time.sleep(12); d.shot("before"); d.key("MEDIA_PAUSE")
     d.key("HOME"); d.start(3); d.key("BACK"); d.key("BACK"); d.start(3); d.tap("Profile"); d.tap("Settings"); d.scroll_to("Lyrics"); d.tap("Lyrics"); d.scroll_to("Romanization"); d.tap("Romanization", last=True); d.tap("Show romanization"); d.shot("switched")
