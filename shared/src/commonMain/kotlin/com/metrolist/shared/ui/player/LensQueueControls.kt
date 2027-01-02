@@ -106,7 +106,7 @@ internal fun LensSongHeader(
     cover: @Composable () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding).padding(top = 4.dp, bottom = 20.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding).padding(top = 4.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -170,10 +170,10 @@ internal fun LensQueueControls(
                 onSkipNext = transport::skipNext,
                 onLongSkipPrevious = transport::skipToPreviousTrack,
                 onLongSkipNext = transport::skipToNextTrack,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
                 sideButtonColor = MaterialTheme.colorScheme.onSurface,
-                buttonSize = 68.dp,
-                playButtonSize = 76.dp,
+                buttonSize = 60.dp,
+                playButtonSize = 64.dp,
                 iconSize = 42.dp,
                 playIconSize = 44.dp,
                 spacing = 34.dp,
@@ -184,6 +184,6 @@ internal fun LensQueueControls(
             )
             volume?.invoke(Modifier.padding(top = 8.dp))
         }
-        bottomRow(PaddingValues(start = 24.dp, end = 24.dp, top = 28.dp, bottom = bottomPadding + 20.dp))
+        bottomRow(PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = bottomPadding + 8.dp))
     }
 }

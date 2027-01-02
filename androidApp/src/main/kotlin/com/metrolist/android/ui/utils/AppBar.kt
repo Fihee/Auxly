@@ -28,16 +28,18 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 fun appBarScrollBehavior(
     state: TopAppBarState = rememberTopAppBarState(),
     canScroll: () -> Boolean = { true },
+    returnsAtTop: Boolean = false,
     snapAnimationSpec: AnimationSpec<Float>? = spring(stiffness = Spring.StiffnessMediumLow),
     flingAnimationSpec: DecayAnimationSpec<Float>? = rememberSplineBasedDecay(),
 ): TopAppBarScrollBehavior {
     val currentCanScroll by rememberUpdatedState(canScroll)
-    return remember(state, snapAnimationSpec, flingAnimationSpec) {
+    return remember(state, returnsAtTop, snapAnimationSpec, flingAnimationSpec) {
         AppBarScrollBehavior(
             state = state,
             snapAnimationSpec = snapAnimationSpec,
             flingAnimationSpec = flingAnimationSpec,
             canScroll = { currentCanScroll() },
+            returnsAtTop = returnsAtTop,
         )
     }
 }
@@ -48,6 +50,8 @@ class AppBarScrollBehavior(
     override val snapAnimationSpec: AnimationSpec<Float>?,
     override val flingAnimationSpec: DecayAnimationSpec<Float>?,
     val canScroll: () -> Boolean = { true },
+    /** Whether the bar leaves with the page and only comes back at its top, where it covers nothing. */
+    private val returnsAtTop: Boolean = false,
 ) : TopAppBarScrollBehavior {
     override val isPinned: Boolean = true
     override var nestedScrollConnection =
@@ -65,7 +69,7 @@ class AppBarScrollBehavior(
                         state.contentOffset = 0f
                     }
                 }
-                state.heightOffset += consumed.y
+                if (returnsAtTop) state.heightOffset = state.contentOffset else state.heightOffset += consumed.y
                 return Offset.Zero
             }
         }

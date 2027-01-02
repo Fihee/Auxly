@@ -933,7 +933,8 @@ fun MetrolistApp(
                 !(usesLensTvLook && currentRoute == Screen.Home)
 
         val useFloatingTopBar = Settings.shared.floatingTopBar && !hasDesktopCaption
-        val topAppBarScrollBehavior = appBarScrollBehavior()
+        val topAppBarScrollBehavior = appBarScrollBehavior(returnsAtTop = usesLensLook)
+        val tabScrollOffsets = remember { mutableMapOf<NavKey, Float>() }
         val selectedRailFocusRequester = remember { FocusRequester() }
         val contentFocusRequester = remember { FocusRequester() }
         val railFocusGate = remember { TvRailFocusGate() }
@@ -945,8 +946,21 @@ fun MetrolistApp(
             }
         }
 
+        DisposableEffect(currentRoute) {
+            onDispose {
+                currentRoute?.takeIf { it in topLevelScreens }?.let { route ->
+                    tabScrollOffsets[route] = topAppBarScrollBehavior.state.contentOffset
+                }
+            }
+        }
+
         LaunchedEffect(navigationState.topLevelRoute, currentRoute) {
-            if (currentRoute in topLevelScreens || currentRoute == Screen.Search) {
+            if (usesLensLook && currentRoute in topLevelScreens) {
+                // A page that is still scrolled down keeps its title out of the way.
+                val offset = currentRoute?.let(tabScrollOffsets::get) ?: 0f
+                topAppBarScrollBehavior.state.contentOffset = offset
+                topAppBarScrollBehavior.state.heightOffset = offset
+            } else if (currentRoute in topLevelScreens || currentRoute == Screen.Search) {
                 topAppBarScrollBehavior.state.resetHeightOffset()
             }
         }

@@ -75,6 +75,7 @@ import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -1720,6 +1721,8 @@ fun PlayerScreen(
                 useLandscapeLayout &&
                     if (isTv) minOf(screenWidth, maxHeight) >= 600.dp else usesLensTablet && !usesCanvasThumbnail
             val compactPortraitHeight = !useLandscapeLayout && maxHeight < 560.dp
+            // On other phones the songs need the room more than the volume, which the player and the volume keys still change.
+            val roomyQueue = maxHeight >= 900.dp
             // Short split-screen windows shrink the centred artwork to a sliver; show it beside the title as lyrics do.
             val artworkBesideTitle = !useLandscapeLayout && !isTv && !usesFullscreenThumbnail && maxHeight < ArtworkBesideTitleMaxHeight
             val primaryControlSize =
@@ -1832,18 +1835,23 @@ fun PlayerScreen(
                 )
             }
             val lensBottomRow: @Composable (PaddingValues) -> Unit = { contentPadding ->
+                val queueInFront = if (useLandscapeLayout) landscapeQueueVisible else queueSheetState.isExpanded
                 LensBottomRow(
-                    isLyricsVisible = uiState.isLyricsVisible,
+                    // The queue takes the place of the lyrics, so only its button is on.
+                    isLyricsVisible = uiState.isLyricsVisible && !queueInFront,
                     onToggleLyrics = {
-                        // The queue and the lyrics share the side of a wide player.
-                        if (landscapeQueueVisible) queueSheetState.collapseSoft()
-                        viewModel.setLyricsVisible(!uiState.isLyricsVisible)
+                        if (queueInFront) {
+                            viewModel.setLyricsVisible(true)
+                            queueSheetState.collapseSoft()
+                        } else {
+                            viewModel.setLyricsVisible(!uiState.isLyricsVisible)
+                        }
                     },
                     onOpenSound = { showEqualizer = true },
                     onOpenOutputs = openOutputs,
                     isPlayingElsewhere = playsOnOtherDevice,
                     onOpenJam = JamWindow::open,
-                    isQueueVisible = if (useLandscapeLayout) landscapeQueueVisible else queueSheetState.isExpanded,
+                    isQueueVisible = queueInFront,
                     onOpenQueue = { if (queueSheetState.isExpanded) queueSheetState.collapseSoft() else openQueueSheet() },
                     color = textBackgroundColor,
                     contentPadding = contentPadding,
@@ -4035,7 +4043,7 @@ fun PlayerScreen(
                                                                             isPlaying = isPlaying,
                                                                             isLoading = isPlayerLoading && contentActive,
                                                                             transport = transport,
-                                                                            volume = lensVolume.takeUnless { compactPortraitHeight },
+                                                                            volume = lensVolume.takeIf { roomyQueue },
                                                                             bottomRow = lensBottomRow,
                                                                             bottomPadding = navigationBarBottomPadding,
                                                                         )
@@ -4076,10 +4084,21 @@ fun PlayerScreen(
                             style = MaterialTheme.typography.labelLarge,
                             color = if (isOnAppSurface) playerAppColorScheme.onSurface else textBackgroundColor,
                             modifier =
-                                Modifier
-                                    .align(Alignment.TopCenter)
-                                    .windowInsetsPadding(playerSystemBars().only(WindowInsetsSides.Top))
-                                    .padding(8.dp),
+                                if (playerType == PlayerType.LENS && !isTv && !useLandscapeLayout) {
+                                    // Beside the grab bar in the middle.
+                                    Modifier
+                                        .align(Alignment.TopStart)
+                                        .windowInsetsPadding(playerSystemBars().only(WindowInsetsSides.Top))
+                                        .padding(start = 24.dp, top = 10.dp)
+                                        .widthIn(max = 140.dp)
+                                } else {
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .windowInsetsPadding(playerSystemBars().only(WindowInsetsSides.Top))
+                                        .padding(8.dp)
+                                },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 

@@ -10,6 +10,7 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -59,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
@@ -93,6 +95,8 @@ import com.metrolist.shared.deviceconnect.OtherJamApp
 import com.metrolist.shared.deviceconnect.SpotifyJamStep
 import com.metrolist.shared.deviceconnect.SpotifyJams
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.apple_music_jam_subtitle
+import com.metrolist.shared.generated.resources.apple_music_jam_title
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.copied
@@ -128,11 +132,20 @@ import com.metrolist.shared.generated.resources.jam_join
 import com.metrolist.shared.generated.resources.jam_join_question
 import com.metrolist.shared.generated.resources.jam_join_title
 import com.metrolist.shared.generated.resources.jam_leave
-import com.metrolist.shared.generated.resources.jam_link_label
+import com.metrolist.shared.generated.resources.jam_link_friend
+import com.metrolist.shared.generated.resources.jam_link_friend_description
+import com.metrolist.shared.generated.resources.jam_link_or_paste
+import com.metrolist.shared.generated.resources.jam_link_paste_here
+import com.metrolist.shared.generated.resources.jam_nearby_none
 import com.metrolist.shared.generated.resources.jam_nearby_row
+import com.metrolist.shared.generated.resources.jam_nearby_title
 import com.metrolist.shared.generated.resources.jam_no_guests
+import com.metrolist.shared.generated.resources.jam_no_scanner
 import com.metrolist.shared.generated.resources.jam_open_other_app
 import com.metrolist.shared.generated.resources.jam_other_app
+import com.metrolist.shared.generated.resources.jam_other_app_code
+import com.metrolist.shared.generated.resources.jam_other_app_row
+import com.metrolist.shared.generated.resources.jam_other_app_then
 import com.metrolist.shared.generated.resources.jam_person_here
 import com.metrolist.shared.generated.resources.jam_playing_here
 import com.metrolist.shared.generated.resources.jam_playing_on
@@ -140,11 +153,12 @@ import com.metrolist.shared.generated.resources.jam_remove
 import com.metrolist.shared.generated.resources.jam_remove_device
 import com.metrolist.shared.generated.resources.jam_request
 import com.metrolist.shared.generated.resources.jam_request_code
-import com.metrolist.shared.generated.resources.jam_scan
 import com.metrolist.shared.generated.resources.jam_scan_ask
+import com.metrolist.shared.generated.resources.jam_scan_friend
+import com.metrolist.shared.generated.resources.jam_scan_friend_description
 import com.metrolist.shared.generated.resources.jam_scan_open
+import com.metrolist.shared.generated.resources.jam_scan_qr
 import com.metrolist.shared.generated.resources.jam_scan_title
-import com.metrolist.shared.generated.resources.jam_searching
 import com.metrolist.shared.generated.resources.jam_settings
 import com.metrolist.shared.generated.resources.jam_start
 import com.metrolist.shared.generated.resources.jam_title
@@ -155,12 +169,15 @@ import com.metrolist.shared.generated.resources.jam_your_jam
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.generated.resources.spotify_jam_elsewhere
 import com.metrolist.shared.generated.resources.spotify_jam_found
 import com.metrolist.shared.generated.resources.spotify_jam_join_here
 import com.metrolist.shared.generated.resources.spotify_jam_setting
 import com.metrolist.shared.generated.resources.spotify_jam_setting_description
 import com.metrolist.shared.generated.resources.spotify_jam_subtitle
 import com.metrolist.shared.generated.resources.spotify_jam_title
+import com.metrolist.shared.generated.resources.spotify_jam_turn_on
+import com.metrolist.shared.generated.resources.spotify_jam_warning
 import com.metrolist.shared.generated.resources.start
 import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.settings.Settings
@@ -180,8 +197,10 @@ import com.metrolist.shared.ui.design.lens.LensTopButton
 import com.metrolist.shared.ui.design.lens.LensTopButtonsHeight
 import com.metrolist.shared.ui.design.lens.LensWaitingBar
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.theme.LensMotion
 import com.metrolist.shared.ui.utils.setText
+import com.metrolist.shared.utils.isDesktop
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -202,11 +221,15 @@ internal data class JamAccess(
     }
 }
 
-private enum class JamStep { MENU, INVITE, HOST, GUEST, SPOTIFY }
+private enum class JamStep { MENU, OTHER_APP, INVITE, HOST, GUEST, SPOTIFY }
 
 private val TwoColumnWidth = 720.dp
 private const val HOST_ANSWER_GRACE_MS = 800
 private const val STEP_SCALE = 0.94f
+private const val OFF_ALPHA = 0.4f
+
+private val SpotifyColor = Color(0xFF1A9C48)
+private val AppleMusicColor = Color(0xFFE8304F)
 
 private val PersonColors = listOf(0xFF8A5BD6, 0xFF2F8F83, 0xFFC9683A, 0xFF3F73C8, 0xFFB84A7D, 0xFF6F7F2C).map(::Color)
 
@@ -266,6 +289,16 @@ internal fun JamContent(
     var problem by remember { mutableStateOf<StringResource?>(null) }
     var otherApp by remember { mutableStateOf<Pair<OtherJamApp, String>?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    // The app whose page with the way to join is open.
+    var guide by remember { mutableStateOf<OtherJamApp?>(null) }
+    val spotify = SpotifyJams.controller
+
+    fun openGuide(app: OtherJamApp?) {
+        problem = null
+        otherApp = null
+        manager.dismissJamError()
+        guide = app
+    }
 
     fun run(action: suspend () -> Unit) {
         problem = null
@@ -276,15 +309,33 @@ internal fun JamContent(
     }
 
     fun join(link: String) {
-        otherApp = null
+        val fromGuide = guide
+        openGuide(null)
         if (AppleMusicJamWindow.offer(link) || PhoneMicWindow.offer(link)) {
             JamWindow.close()
             return
         }
-        OtherJamApp.of(link)?.let {
-            problem = null
-            manager.dismissJamError()
-            otherApp = it
+        OtherJamApp.of(link)?.let { other ->
+            when {
+                other.first != OtherJamApp.SPOTIFY || spotify == null -> {
+                    otherApp = other
+                }
+
+                // The page with the warning keeps the link, and joins once Spotify Jams are turned on.
+                !Settings.shared.spotifyJamEnabled -> {
+                    JamWindow.clearInvite()
+                    openGuide(OtherJamApp.SPOTIFY)
+                    otherApp = other
+                }
+
+                fromGuide == OtherJamApp.SPOTIFY -> {
+                    spotify.join(other.second)
+                }
+
+                else -> {
+                    otherApp = other
+                }
+            }
             return
         }
         run {
@@ -293,7 +344,6 @@ internal fun JamContent(
         }
     }
 
-    val spotify = SpotifyJams.controller
     val spotifyState = spotify?.state?.collectAsState()?.value
     val step =
         when {
@@ -301,8 +351,11 @@ internal fun JamContent(
             spotifyState != null && spotifyState.step != SpotifyJamStep.IDLE -> JamStep.SPOTIFY
             jam.role == JamRole.HOST -> JamStep.HOST
             jam.role == JamRole.GUEST -> JamStep.GUEST
+            guide != null -> JamStep.OTHER_APP
             else -> JamStep.MENU
         }
+    val inGuide = step == JamStep.OTHER_APP
+    if (!isDesktop) NavigationBackHandler(enabled = inGuide) { openGuide(null) }
     val host =
         deviceState.peers
             .firstOrNull { it.id == jam.hostId }
@@ -315,7 +368,15 @@ internal fun JamContent(
         maxWidth = 1100.dp,
         background = background,
         top = {
-            if (onBack != null) LensTopButton(backIcon, backLabel, onBack)
+            if (inGuide) {
+                LensTopButton(
+                    MetrolistIcons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    stringResource(Res.string.back),
+                    onClick = { openGuide(null) },
+                )
+            } else if (onBack != null) {
+                LensTopButton(backIcon, backLabel, onBack)
+            }
             Spacer(Modifier.weight(1f))
             if (step != JamStep.INVITE || actions != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -363,15 +424,18 @@ internal fun JamContent(
                         JamStep.HOST -> Res.string.jam_your_jam
                         JamStep.GUEST -> if (host == null) Res.string.jam_title else Res.string.jam_guest_title
                         JamStep.SPOTIFY -> Res.string.spotify_jam_title
+                        JamStep.OTHER_APP -> guide?.jamTitle() ?: Res.string.jam_title
                     },
                 subtitle =
                     when {
                         step == JamStep.HOST -> stringResource(Res.string.jam_playing_here)
                         step == JamStep.GUEST && host != null -> stringResource(Res.string.jam_playing_on, host)
                         step == JamStep.SPOTIFY -> stringResource(Res.string.spotify_jam_subtitle)
+                        guide == OtherJamApp.SPOTIFY && inGuide -> stringResource(Res.string.spotify_jam_subtitle)
+                        guide == OtherJamApp.APPLE_MUSIC && inGuide -> stringResource(Res.string.apple_music_jam_subtitle)
                         else -> null
                     },
-                besideButtons = onBack == null,
+                besideButtons = onBack == null && !inGuide,
             )
             AnimatedVisibility(showSettings && step != JamStep.INVITE) { JamSettings() }
             val spotifyError = spotifyState?.error.takeIf { step == JamStep.MENU && problem == null && jam.error == null }
@@ -390,14 +454,42 @@ internal fun JamContent(
                         JamColumns(
                             first = { StartCard { run { manager.startJam(access.platformContext) } } },
                             second = {
-                                JoinCard(
-                                    access = access,
-                                    onJoinNearby = { run { manager.joinNearbyJam(it, access.platformContext) } },
-                                    onJoin = ::join,
-                                    onNoCamera = { problem = Res.string.jam_error_camera },
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                                    Column {
+                                        JamSection(stringResource(Res.string.jam_join_title))
+                                        JoinCard(
+                                            scan = access.scan,
+                                            description =
+                                                stringResource(
+                                                    if (access.scan == null) {
+                                                        Res.string.jam_link_friend_description
+                                                    } else {
+                                                        Res.string.jam_scan_friend_description
+                                                    },
+                                                ),
+                                            onJoin = ::join,
+                                            onNoCamera = { problem = Res.string.jam_error_camera },
+                                        ) { OtherAppRows(::openGuide) }
+                                    }
+                                    Column { NearbyCard(access) { run { manager.joinNearbyJam(it, access.platformContext) } } }
+                                }
                             },
                         )
+                    }
+
+                    JamStep.OTHER_APP -> {
+                        guide?.let { app ->
+                            OtherAppGuide(
+                                app = app,
+                                scan = access.scan,
+                                onTurnOn = {
+                                    Settings.shared.spotifyJamEnabled = true
+                                    otherApp?.let { (_, link) -> join(link) }
+                                },
+                                onJoin = ::join,
+                                onNoCamera = { problem = Res.string.jam_error_camera },
+                            )
+                        }
                     }
 
                     JamStep.INVITE -> {
@@ -594,14 +686,134 @@ private fun StartCard(onStart: () -> Unit) {
     }
 }
 
+private fun OtherJamApp.jamTitle(): StringResource =
+    when (this) {
+        OtherJamApp.APPLE_MUSIC -> Res.string.apple_music_jam_title
+        OtherJamApp.SPOTIFY -> Res.string.spotify_jam_title
+    }
+
+/** Scanning comes first. A device that cannot scan says so and asks for the link. */
 @Composable
 private fun JoinCard(
-    access: JamAccess,
-    onJoinNearby: (NearbyJam) -> Unit,
+    scan: JamScanner?,
+    description: String,
+    onJoin: (String) -> Unit,
+    onNoCamera: () -> Unit,
+    enabled: Boolean = true,
+    more: @Composable ColumnScope.() -> Unit = {},
+) {
+    val link = rememberTextFieldState()
+    val join = { onJoin(link.text.toString()) }
+    LensCard(contentPadding = PaddingValues(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            LensIconTile(
+                if (scan == null) MetrolistIcons.Outlined.VideocamOff else MetrolistIcons.Outlined.QrCodeScanner,
+                strong = scan != null,
+                large = true,
+            )
+            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+                Text(
+                    stringResource(if (scan == null) Res.string.jam_link_friend else Res.string.jam_scan_friend),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                JamNote(description)
+            }
+        }
+        if (scan != null) {
+            LensPill(
+                onClick = { scan(onJoin, onNoCamera) },
+                modifier = Modifier.padding(top = 14.dp),
+                prominent = true,
+                large = true,
+                enabled = enabled,
+            ) { Text(stringResource(Res.string.jam_scan_qr)) }
+        }
+        LensTextField(
+            state = link,
+            placeholder = stringResource(if (scan == null) Res.string.jam_link_paste_here else Res.string.jam_link_or_paste),
+            modifier = Modifier.padding(top = 12.dp),
+            icon = MetrolistIcons.Outlined.Link,
+            enabled = enabled,
+            action = {
+                if (scan != null && link.text.isNotBlank()) {
+                    LensPill(onClick = join, prominent = true) { Text(stringResource(Res.string.jam_join)) }
+                }
+            },
+        )
+        if (scan == null) {
+            LensPill(
+                onClick = join,
+                modifier = Modifier.padding(top = 12.dp),
+                prominent = true,
+                large = true,
+                enabled = enabled && link.text.isNotBlank(),
+            ) { Text(stringResource(Res.string.jam_join)) }
+        }
+        more()
+    }
+}
+
+/** The card above joins these jams too. The rows say so, and lead to what each app needs. */
+@Composable
+private fun OtherAppRows(onOpen: (OtherJamApp) -> Unit) {
+    HorizontalDivider(Modifier.padding(top = 14.dp, bottom = 4.dp))
+    listOf(OtherJamApp.SPOTIFY to SpotifyColor, OtherJamApp.APPLE_MUSIC to AppleMusicColor).forEach { (app, color) ->
+        JamRow(
+            title = stringResource(app.jamTitle()),
+            subtitle = stringResource(Res.string.jam_other_app_row),
+            leading = { LensIconTile(MetrolistIcons.Outlined.MusicNote, color = color, contentColor = Color.White) },
+            modifier =
+                Modifier
+                    .materialFocusOutline(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) { onOpen(app) },
+        ) {
+            Icon(MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** How to join a friend's jam from another app. Spotify's warning comes before anything else there. */
+@Composable
+private fun OtherAppGuide(
+    app: OtherJamApp,
+    scan: JamScanner?,
+    onTurnOn: () -> Unit,
     onJoin: (String) -> Unit,
     onNoCamera: () -> Unit,
 ) {
-    val link = rememberTextFieldState()
+    val canJoinSpotify = SpotifyJams.controller != null
+    val off = app == OtherJamApp.SPOTIFY && canJoinSpotify && !Settings.shared.spotifyJamEnabled
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        if (app == OtherJamApp.SPOTIFY && !canJoinSpotify) JamNote(stringResource(Res.string.spotify_jam_elsewhere))
+        AnimatedVisibility(off) {
+            LensCard(contentPadding = PaddingValues(16.dp)) {
+                Text(stringResource(Res.string.spotify_jam_warning), color = MaterialTheme.colorScheme.error)
+                LensPill(onClick = onTurnOn, modifier = Modifier.padding(top = 14.dp), prominent = true, large = true) {
+                    Text(stringResource(Res.string.spotify_jam_turn_on))
+                }
+            }
+        }
+        val alpha by animateFloatAsState(if (off) OFF_ALPHA else 1f)
+        Column(Modifier.graphicsLayer { this.alpha = alpha }) {
+            JamSection(stringResource(if (off) Res.string.jam_other_app_then else Res.string.jam_join))
+            val code = stringResource(Res.string.jam_other_app_code, stringResource(app.jamTitle()))
+            JoinCard(
+                scan = scan,
+                description = if (scan == null) stringResource(Res.string.jam_no_scanner) + " " + code else code,
+                onJoin = onJoin,
+                onNoCamera = onNoCamera,
+                enabled = !off,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NearbyCard(
+    access: JamAccess,
+    onJoin: (NearbyJam) -> Unit,
+) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var nearby by remember { mutableStateOf(emptyList<NearbyJam>()) }
     var canSearch by remember { mutableStateOf(false) }
@@ -613,7 +825,7 @@ private fun JoinCard(
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { access.manager.nearbyJams(context).collect { nearby = it } }
         }
     }
-    JamSection(stringResource(Res.string.jam_join_title))
+    JamSection(stringResource(Res.string.jam_nearby_title))
     LensCard {
         Column(Modifier.animateContentSize(LensMotion.morph(IntSize.VisibilityThreshold))) {
             if (nearby.isEmpty()) {
@@ -623,7 +835,7 @@ private fun JoinCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LensIconTile(MetrolistIcons.Outlined.Wifi)
-                    JamNote(stringResource(Res.string.jam_searching))
+                    JamNote(stringResource(Res.string.jam_nearby_none))
                 }
             }
             nearby.forEachIndexed { index, jam ->
@@ -632,36 +844,13 @@ private fun JoinCard(
                     JamRow(
                         title = jam.name,
                         subtitle = stringResource(Res.string.jam_nearby_row),
-                        leading = { LensIconTile(MetrolistIcons.Outlined.Wifi) },
+                        leading = { LensIconTile(MetrolistIcons.Outlined.Speaker) },
                     ) {
-                        LensPill(onClick = { onJoinNearby(jam) }, prominent = true) { Text(stringResource(Res.string.jam_join)) }
+                        LensPill(onClick = { onJoin(jam) }, prominent = true) { Text(stringResource(Res.string.jam_join)) }
                     }
                 }
             }
         }
-        access.scan?.let { open ->
-            HorizontalDivider()
-            JamRow(
-                title = stringResource(Res.string.jam_scan),
-                leading = { LensIconTile(MetrolistIcons.Outlined.QrCodeScanner) },
-                modifier =
-                    Modifier
-                        .materialFocusOutline(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button) { open(onJoin, onNoCamera) },
-            )
-        }
-        LensTextField(
-            state = link,
-            placeholder = stringResource(Res.string.jam_link_label),
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-            action = {
-                if (link.text.isNotBlank()) {
-                    LensPill(onClick = { onJoin(link.text.toString()) }, prominent = true) {
-                        Text(stringResource(Res.string.jam_join))
-                    }
-                }
-            },
-        )
     }
 }
 

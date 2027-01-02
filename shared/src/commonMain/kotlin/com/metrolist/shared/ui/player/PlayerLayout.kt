@@ -235,6 +235,9 @@ private val LensTabletLyricsGap = 24.dp
 private val LensTabletVolumeHeight = 48.dp
 private val LensModeSwitcherHeight = 44.dp
 
+/** The round buttons below the lyrics with the space around them. */
+private val LensLyricsButtonsHeight = 68.dp
+
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal fun TabletPlayerContent(
@@ -2464,6 +2467,13 @@ internal fun LyricsViewWithPosition(
             songId = uiState.currentSong?.id,
             isCasting = isCasting,
             isBuffering = isBuffering,
+            // The lines end above the buttons.
+            modifier =
+                if (onShowLyricsMenu != null || onToggleExpanded != null || showKaraoke) {
+                    Modifier.padding(bottom = LensLyricsButtonsHeight)
+                } else {
+                    Modifier
+                },
         )
         if (onShowLyricsMenu != null || onToggleExpanded != null) {
             Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomStart) {
