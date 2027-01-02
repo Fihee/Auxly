@@ -193,6 +193,28 @@ def playkey(d):
     step("timer after turning", lambda: ending(d, "turned", True))
 
 
+def hunt(d, kind=0):
+    """Repeats a song's end, with and without the timer, until one gets stuck."""
+    for k in range(4):
+        d.sh(f"pm clear {P}"); d.setup(apk); import_songs(d, False); print(play_downloads(d)); d.sh("logcat -c")
+        timed = k % 2 == 0
+        if kind % 2 == 0:
+            d.swipe(.002, .4, .6, .4, 300); d.player(); d.key("MEDIA_PLAY"); d.tap("Lyrics"); time.sleep(4); d.tap("Karaoke"); time.sleep(6); d.tap("Karaoke"); d.tap("Lyrics"); d.tap("Queue"); d.key("BACK"); d.player()
+            d.sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(5); d.sh("settings put system user_rotation 0"); time.sleep(5); d.player()
+        else: time.sleep(20 + 15 * k)
+        if timed:
+            d.tap("Queue"); d.tap("Sleep timer.*"); d.tap("End of song"); d.tap("Start"); time.sleep(2); n = d.find(".*(timer|stop|end of|current song).*"); print("TIMER", n and n["c"]); d.key("BACK"); d.player()
+        d.key("MEDIA_PLAY"); d.seek(.93); r = watch(d, 9); last = r[-1]; n = d.find("Playback position")
+        stuck = last[0] == "PLAYING" and last[1].startswith("Never") if last[1] else True
+        print("ROUND", k, "timed" if timed else "plain", "STUCK" if stuck else "fine", last, r[3:6])
+        if stuck: d.shot(f"stuck{k}"); record(5, f"stuck{k}"); log(d, "EVT", 200); log(d, "FATAL|AndroidRuntime|ExoPlayerImpl", 20)
+
+
+def hunt1(d): hunt(d, 1)
+def hunt2(d): hunt(d, 2)
+def hunt3(d): hunt(d, 4)
+
+
 def romaji(d):
     import_songs(d, False); print(play_downloads(d, "アイドル")); d.tap("Lyrics"); time.sleep(12); d.shot("before"); d.key("MEDIA_PAUSE")
     d.key("HOME"); d.start(3); d.key("BACK"); d.key("BACK"); d.start(3); d.tap("Profile"); d.tap("Settings"); d.scroll_to("Lyrics"); d.tap("Lyrics"); d.scroll_to("Romanization"); d.tap("Romanization", last=True); d.tap("Show romanization"); d.shot("switched")
