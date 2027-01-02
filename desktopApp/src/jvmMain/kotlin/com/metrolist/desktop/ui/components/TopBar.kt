@@ -194,6 +194,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.PlayerControlColors
 import com.metrolist.shared.ui.components.playbackMarquee
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.LocalNavigator
@@ -218,6 +219,7 @@ fun DesktopWindowScope.CustomTitleBar(
     onMaximize: () -> Unit,
     requestBackgroundFocus: () -> Unit,
     hideSearch: Boolean = false,
+    searchInSidebar: Boolean = false,
     canGoBack: Boolean,
     canGoForward: Boolean,
     onBack: () -> Unit,
@@ -235,7 +237,7 @@ fun DesktopWindowScope.CustomTitleBar(
 
     val titlebarContent: @Composable () -> Unit = {
         TitleBarLayout(
-            background = colorScheme.surfaceContainer,
+            background = if (usesLensLook()) colorScheme.surface else colorScheme.surfaceContainer,
             start = {
                 if (isMacOS) {
                     Spacer(Modifier.width(12.dp))
@@ -249,6 +251,7 @@ fun DesktopWindowScope.CustomTitleBar(
                 DevtoolsButton(colorScheme)
             },
             center = {
+                if (searchInSidebar) return@TitleBarLayout
                 if (hideSearch) {
                     IconButton(onClick = { UiState.showFloatingSearch = true }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
@@ -330,7 +333,7 @@ fun DesktopWindowScope.TopBarWithPlayer(
         )
     val titlebarContent2: @Composable () -> Unit = {
         TitleBarLayout(
-            background = colorScheme.surfaceContainer,
+            background = if (usesLensLook()) colorScheme.surface else colorScheme.surfaceContainer,
             startSpacing = 4.dp,
             start = {
                 TopBarNavigationButtons(

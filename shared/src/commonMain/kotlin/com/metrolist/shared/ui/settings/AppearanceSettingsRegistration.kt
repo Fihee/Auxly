@@ -28,6 +28,7 @@ import com.metrolist.shared.settings.AndroidRefreshRateMode
 import com.metrolist.shared.settings.AnimatedCoverResolution
 import com.metrolist.shared.settings.AppLayout
 import com.metrolist.shared.settings.AppLook
+import com.metrolist.shared.settings.CoverArtSource
 import com.metrolist.shared.settings.DensityScale
 import com.metrolist.shared.settings.LibraryGridColumnsRange
 import com.metrolist.shared.settings.MusicVideoQuality
@@ -900,6 +901,29 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
         ) {
             val isAndroid = host.platform == SettingsPlatform.ANDROID
             val canvasEnabled = settings.isCanvasEnabled
+            group("coverArt", stringResource(Res.string.cover_art)) {
+                val coverArtChoices =
+                    CoverArtSource.entries.map { source ->
+                        SettingsChoice(
+                            source.name,
+                            stringResource(
+                                when (source) {
+                                    CoverArtSource.AUTOMATIC -> Res.string.automatic
+                                    CoverArtSource.APPLE_MUSIC -> Res.string.canvas_source_apple_music
+                                    CoverArtSource.YOUTUBE_MUSIC -> Res.string.youtube_music
+                                },
+                            ),
+                        )
+                    }
+                choice(
+                    id = "coverArtSource",
+                    title = stringResource(Res.string.cover_art_source),
+                    description = stringResource(Res.string.cover_art_source_desc),
+                    valueLabel = coverArtChoices.first { it.id == settings.coverArtSource.name }.label,
+                    choices = coverArtChoices,
+                    selectedChoiceId = settings.coverArtSource.name,
+                ) { settings.coverArtSource = CoverArtSource.valueOf(it) }
+            }
             group("animatedCovers", stringResource(Res.string.settings_playback)) {
                 if (isAndroid) {
                     switch(

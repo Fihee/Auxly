@@ -543,6 +543,8 @@
     <string name="persistent_queue">Restore queue on startup</string>
     <!-- Translators: Supporting text beneath the persistent queue option in the settings. -->
     <string name="persistent_queue_desc">Restore your last queue when the app starts</string>
+    <!-- Switch in the queue: similar songs keep playing after the last one -->
+    <string name="autoplay">Autoplay</string>
     <!-- Translators: Option or section label for auto load more in the settings. -->
     <string name="auto_load_more">Add similar songs automatically</string>
     <!-- Translators: Supporting text beneath the auto load more option in the settings. -->
@@ -681,7 +683,7 @@
     <string name="disable_animated_artwork_on_mobile_data">Disable animated artwork on mobile data</string>
     <string name="disable_animated_artwork_on_mobile_data_desc">Show static artwork on mobile data, even when animations are cached</string>
     <!-- Translators: Supporting text beneath the enable animated covers option in the settings. -->
-    <string name="enable_animated_covers_desc">Show animated covers from Spotify and Apple Music when available. Uses more storage and mobile data.</string>
+    <string name="enable_animated_covers_desc">Show animated covers from Spotify and Apple Music when available. They stop in battery saver. Uses more storage and mobile data.</string>
     <!-- Translators: Label for the iTunes (Apple Music) artist artwork source; keep the brand name untranslated. -->
     <string name="settings_artist_source_itunes" translatable="false">Apple Music</string>
 
@@ -1214,6 +1216,9 @@
     <string name="progress_bar">Progress bar</string>
     <!-- Translators: Option or section label for artwork sources in the settings. -->
     <string name="artwork_sources">Artwork sources</string>
+    <string name="cover_art">Cover art</string>
+    <string name="cover_art_source">Cover art source</string>
+    <string name="cover_art_source_desc">Automatic keeps YouTube Music covers and replaces video pictures with the Apple Music cover. Songs without a match keep their YouTube cover.</string>
     <!-- Translators: Option or section label for immersive player in the settings. -->
     <string name="immersive_player">Immersive player</string>
     <!-- Translators: Supporting text beneath the immersive player option in the settings. -->
@@ -6220,7 +6225,7 @@
     <string name="settings_supported_links_overview">Choose which YouTube links open in Auxly</string>
     <string name="settings_equalizer_overview">Sound presets, frequency bands and profiles</string>
     <string name="settings_fonts_overview">Font selection and font imports</string>
-    <string name="settings_artwork_overview">Animated covers, artwork sources and video quality</string>
+    <string name="settings_artwork_overview">Cover art source, animated covers and video quality</string>
     <string name="settings_mini_player_overview">Layout, artwork and playback buttons</string>
     <string name="settings_lyrics_sources_overview">Enable lyric providers and set their priority</string>
     <string name="settings_lyrics_translation_overview">Translation languages, providers and models</string>
@@ -6268,6 +6273,17 @@
     <string name="accessibility_animations_off_description">Changes appear at once, and lyrics highlight by line</string>
     <string name="accessibility_animations_system_reduced">Your system settings reduce motion</string>
     <string name="accessibility_animations_system_off">Your system settings turn animations off</string>
+    <!-- Translators: Setting that makes the app look simpler and run faster on slow devices. -->
+    <string name="accessibility_compatibility">Compatibility mode</string>
+    <string name="accessibility_compatibility_description">Simpler glass and shorter animations, for slow devices</string>
+    <!-- Translators: Compatibility mode choices. -->
+    <string name="accessibility_compatibility_on">On</string>
+    <string name="accessibility_compatibility_off">Off</string>
+    <!-- Translators: Compatibility mode descriptions while Automatic is chosen. -->
+    <string name="accessibility_compatibility_not_needed">Not needed now, because this device runs smoothly</string>
+    <string name="accessibility_compatibility_slow_device">On, to keep this device smooth</string>
+    <string name="accessibility_compatibility_battery_saver">On while battery saver is on</string>
+    <string name="accessibility_compatibility_system">On, because your system settings reduce effects</string>
     <string name="accessibility_disable_blur">Turn off blur</string>
     <string name="accessibility_disable_blur_description">Replace blurred backgrounds with plain colors and gradients</string>
     <string name="settings_interface_density_summary">Size of text, icons and controls across the app</string>

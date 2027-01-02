@@ -44,9 +44,11 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.settings.BlockedContent
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.menu.cursorContextMenu
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.navigation.LocalNavigator
+import com.metrolist.shared.ui.navigation.NEW_MUSIC_BROWSE_ID
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.screens.BrowseContent
 import com.metrolist.shared.viewmodels.BrowseViewModel
@@ -56,6 +58,10 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun BrowseScreen(section: Screen.HomeSection? = null) {
     val navigator = LocalNavigator.current
+    val goBack: () -> Unit = { navigator.goBack() }
+
+    // New is a place of its own in the Lens sidebar, so it opens without a way back.
+    val isNewTab = usesLensLook() && section == null && BrowseState.selectedBrowseId == NEW_MUSIC_BROWSE_ID
     val menu = rememberCursorContextMenuState()
     val selectedSong = remember { mutableStateOf<SongItem?>(null) }
     val selectedAlbum = remember { mutableStateOf<AlbumItem?>(null) }
@@ -94,7 +100,7 @@ fun BrowseScreen(section: Screen.HomeSection? = null) {
             sectionPage = section != null,
             isLoading = sectionModel?.isLoading ?: (section == null && BrowseState.isBrowseLoading),
             isLoadingMore = sectionModel?.isLoadingMore ?: (section == null && BrowseState.isLoadingMore),
-            onBackClick = { navigator.goBack() },
+            onBackClick = if (isNewTab) null else goBack,
             onItemClick = ::openBrowseItem,
             onItemLongClick = {
                 if (it is SongItem) {

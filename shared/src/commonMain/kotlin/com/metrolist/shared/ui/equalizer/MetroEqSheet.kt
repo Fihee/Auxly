@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,9 +23,11 @@ import com.metrolist.shared.generated.resources.equalizer
 import com.metrolist.shared.generated.resources.playback_speed
 import com.metrolist.shared.generated.resources.tempo_and_pitch
 import com.metrolist.shared.ui.components.ModalBottomSheet
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.PlayerMenuActionGroup
 import com.metrolist.shared.ui.components.SheetCloseButton
 import com.metrolist.shared.ui.components.SheetHeader
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.tempoPitchMenuAction
@@ -69,8 +69,8 @@ fun MetroEqSheet(
                     navigationIcon =
                         if (tempoPitch) {
                             {
-                                IconButton(onClick = { showTempoPitch = false }, shapes = IconButtonDefaults.shapes()) {
-                                    Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                                PageBarButton(onClick = { showTempoPitch = false }) {
+                                    Icon(pageBackIcon(), stringResource(Res.string.back))
                                 }
                             }
                         } else {

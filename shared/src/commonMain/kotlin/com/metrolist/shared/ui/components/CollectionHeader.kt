@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -57,9 +59,20 @@ internal fun mediumCollectionArtworkSize(
 
 /** How much of the page the cover takes in Lens, where it sits centered above the title. */
 private const val LENS_COVER_WIDTH = 0.66f
+private val LensCoverMaxWidth = 260.dp
+
+/** Keeps Play and Shuffle together under the cover on wide pages. */
+internal val LensHeaderActionsMaxWidth = 440.dp
 
 @Composable
-internal fun collectionCoverFraction(isWide: Boolean): Float = if (usesLensLook() && !isWide) LENS_COVER_WIDTH else 1f
+internal fun Modifier.collectionCoverWidth(isWide: Boolean): Modifier =
+    if (usesLensLook() &&
+        !isWide
+    ) {
+        fillMaxWidth(LENS_COVER_WIDTH).wrapContentWidth().widthIn(max = LensCoverMaxWidth).fillMaxWidth()
+    } else {
+        fillMaxWidth()
+    }
 
 @Composable
 fun collectionTitleStyle(): TextStyle =
@@ -117,7 +130,7 @@ internal fun CollectionHeader(
                 artwork(
                     Modifier
                         .align(Alignment.CenterHorizontally)
-                        .fillMaxWidth(collectionCoverFraction(isWide))
+                        .collectionCoverWidth(isWide)
                         .aspectRatio(1f),
                     12.dp,
                 )

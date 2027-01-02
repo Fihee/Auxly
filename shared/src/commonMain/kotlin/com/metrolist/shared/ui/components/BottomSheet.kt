@@ -405,7 +405,18 @@ fun BottomSheet(
                     if (morphCollapsedContainer) {
                         val color = if (style != null) lerp(style.color.copy(alpha = 1f), expandedColor, progress) else expandedColor
                         val backdrop = style?.backdrop
-                        drawOutline(outline, color)
+                        drawOutline(
+                            outline,
+                            color,
+                            alpha =
+                                if (style?.glass ==
+                                    true
+                                ) {
+                                    (progress / BACKDROP_MAX_PROGRESS).coerceIn(0f, 1f)
+                                } else {
+                                    1f
+                                },
+                        )
                         // Turn opaque early in the expansion, so the blur never has to cover a large part of the screen.
                         if (backdrop != null && bounds != null && progress < BACKDROP_MAX_PROGRESS) {
                             drawContentBackdrop(backdrop, container.coordinates, playerSheetBounds(bounds, size, progress))

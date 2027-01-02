@@ -154,6 +154,12 @@ enum class FontOption {
     CUSTOM,
 }
 
+enum class CoverArtSource {
+    AUTOMATIC,
+    APPLE_MUSIC,
+    YOUTUBE_MUSIC,
+}
+
 enum class AnimatedCoverResolution {
     LOW_360,
     MEDIUM_720,
@@ -240,6 +246,14 @@ enum class DensityScale(
     companion object {
         fun fromValue(value: Float): DensityScale = entries.find { it.value == value } ?: NATIVE
     }
+}
+
+/** Lighter glass and shorter movement for slow devices. */
+enum class CompatibilityMode {
+    /** On when the device is slow, misses frames, saves battery or asks for less motion or transparency. */
+    AUTOMATIC,
+    ON,
+    OFF,
 }
 
 enum class AnimationPreference {

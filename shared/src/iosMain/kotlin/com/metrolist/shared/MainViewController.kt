@@ -134,6 +134,7 @@ import com.metrolist.shared.ui.theme.parseThemeSeedColor
 import com.metrolist.shared.ui.utils.FilteredSkiaImageDecoder
 import com.metrolist.shared.update.IosUpdateNotice
 import com.metrolist.shared.utils.ArtworkSizingInterceptor
+import com.metrolist.shared.utils.ChosenCoverInterceptor
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.formatHistoryMonth
 import com.metrolist.shared.utils.isCrashReportingAvailable
@@ -884,6 +885,7 @@ internal fun configureIosImageLoader() {
                 .Builder(context)
                 .components {
                     add(IosPlaylistCoverMapper())
+                    add(ChosenCoverInterceptor())
                     add(ArtworkSizingInterceptor { imageLoader })
                     add(FilteredSkiaImageDecoder.Factory())
                     add(
