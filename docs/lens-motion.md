@@ -21,7 +21,7 @@ With the Lens look, `MaterialTheme.motionScheme` uses the same springs for its s
 
 - `Modifier.popupMotion()` grows a menu or dialog out of the button that opened it. The button needs `Modifier.navigationPopupSource()`.
 - `rememberLensHighlight`, `Modifier.lensHighlight` and `Modifier.lensHighlightItem` move one drop between tabs, chips or segments.
-- `Modifier.miniPlayerCover()` and `Modifier.fullPlayerCover()` mark the two places of the player's cover. `PlayerCoverFlight` carries the cover between them and follows the sheet, so a finger can stop it or turn it around. It is drawn by `BottomSheet` with `morphCollapsedContainer` and only while the sheet moves.
+- `Modifier.miniPlayerCover()` and `Modifier.fullPlayerCover()` mark the two places of the player's cover. `PlayerCoverFlight` carries the cover between them and follows the sheet, so a finger can stop it or turn it around. It is drawn by `BottomSheet` with `morphCollapsedContainer` and only while the sheet moves. Desktop has no sheet; there `Modifier.desktopPlayerArtwork()` does the same with a shared element.
 - `rememberAlbumArtworkSource(item, onClick)` lets an album or playlist cover grow into the cover of its page. `YTGridItem`, `YTListItem` and the two page headers already use it. Cards in the Library do not.
 - `ModalBottomSheet` stretches when its opening spring passes the resting place, so its lower edge stays at the bottom of the screen.
 - `LensSwap` changes one icon or short label into another.
