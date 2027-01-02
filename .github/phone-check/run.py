@@ -11,6 +11,9 @@ for _ in range(6):
     if d.has("Library"): break
     if not any(d.tap(x, t=1) for x in ("Skip", "Not now", "Continue", "Get started", "Next", "Done", "Close", "Never show this again")): break
 d.shot("home"); crash("start")
+d.tap("Library", wait=4); d.show("lib")
+for x in (r"Edit.*", r"Customi.*", r"More.*"):
+    if d.has(x): d.tap(x, wait=3); d.shot("library-edit"); d.key("BACK"); break
 for t in ("New", "Jam", "Library", "Search", "Home"):
     d.tap(t, wait=6); d.shot(t); crash(t)
 n = d.find("Search"); d.tap("Search"); d.tap(".*songs, artists.*")
@@ -23,3 +26,4 @@ crash("player"); d.sh(f"am force-stop {P}")
 print("COLD", [d.sh(f"am start -W -n $(cmd package resolve-activity --brief {P} | tail -1) | grep TotalTime; am force-stop {P}") for _ in range(4)])
 d.sh("cmd uimode night no"); d.sh(f"am start -n $(cmd package resolve-activity --brief {P} | tail -1)"); time.sleep(12); d.shot("light"); crash("light")
 print("EXITINFO", d.sh(f"dumpsys activity exit-info {P} | grep -E 'reason=' | head"))
+# with the Library pins
