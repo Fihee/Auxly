@@ -48,11 +48,12 @@ internal fun LensSidebar(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    attached: Boolean = false,
 ) {
     val playlists = rememberSidebarPlaylists(remember { GlobalContext.get().get<MusicDatabase>() })
     val visibleIds = LibraryState.sidebarNavItems.filter { it.visible }.map { it.id }
     val newLabel = stringResource(Res.string.new_label)
-    LensSidebarPane(modifier = modifier, compact = compact, footer = { AccountRow() }) {
+    LensSidebarPane(modifier = modifier, compact = compact, attached = attached, footer = { AccountRow() }) {
         item(key = "search") {
             LensSidebarRow(stringResource(Res.string.search), LensIcons.Search, route == Screen.Search) {
                 DesktopNavigation.navigate(Screen.Search)

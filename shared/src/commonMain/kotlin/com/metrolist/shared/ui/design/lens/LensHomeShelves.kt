@@ -142,9 +142,9 @@ internal fun LensHeroCard(
                 val shade =
                     Brush.verticalGradient(
                         // Dark enough to hide the title that many playlist covers carry themselves.
-                        0.42f to Color.Transparent,
-                        0.72f to Color.Black.copy(alpha = 0.62f),
-                        1f to Color.Black.copy(alpha = 0.86f),
+                        0.4f to Color.Transparent,
+                        0.62f to Color.Black.copy(alpha = 0.88f),
+                        1f to Color.Black.copy(alpha = 0.95f),
                     )
                 onDrawBehind { drawRect(shade) }
             },

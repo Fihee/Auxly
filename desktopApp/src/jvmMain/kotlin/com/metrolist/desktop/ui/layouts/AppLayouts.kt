@@ -400,6 +400,7 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
                             modifier = sidebarModifier,
                             // Narrow windows have no room for more than the icons.
                             compact = adaptiveLayout.widthBreakpoint < AdaptiveWidthBreakpoint.EXPANDED,
+                            attached = sidebarIsAttached(),
                         )
                     }
                 } else {

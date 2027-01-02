@@ -186,6 +186,7 @@ import com.metrolist.desktop.window.runOnDesktopUiThread
 import com.metrolist.desktop.window.setWindowPlacement
 import com.metrolist.desktop.youtube.DesktopPageBoundTokenHost
 import com.metrolist.desktop.youtube.DesktopPageBoundTokenRuntime
+import com.metrolist.desktop.window.jna.structure.isWindows11OrLater
 import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.auth.YouTubeSessionState
@@ -454,7 +455,8 @@ private fun DesktopWindowScope.AppContent(
                         )
                     }
                 } else {
-                    if (UiState.isWindowFocused) colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent
+                    // Windows 11 rounds the window and draws its edge itself. A square line would be cut off at the corners.
+                    if (UiState.isWindowFocused && !isWindows11OrLater()) colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent
                 }
             } else {
                 Color.Transparent

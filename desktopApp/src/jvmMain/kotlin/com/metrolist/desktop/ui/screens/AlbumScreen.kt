@@ -304,6 +304,7 @@ fun AlbumScreen(albumId: String) {
             isPlaying = PlayerState.isPlaying,
             description = page.description,
             otherVersions = page.otherVersions,
+            recommendations = page.artistAlbums.distinctBy { it.id },
             onAlbumClick = { PlaylistAlbumState.fetchAlbumData(it) },
             onAlbumArtworkClick = { id, token -> PlaylistAlbumState.fetchAlbumData(id, artworkSource = token) },
         )

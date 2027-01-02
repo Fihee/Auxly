@@ -63,6 +63,7 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.repeatContentDescription
 import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensPaneTint
 import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -104,7 +105,8 @@ internal fun LensBottomPlayer(toggleWindowFullscreen: () -> Unit) {
                     .padding(BarMargin)
                     .widthIn(max = MaximumWidth)
                     .fillMaxWidth()
-                    .lensGlass(CircleShape)
+                    // Small text sits on the bar, so bright covers behind it must not show through as much as on a button.
+                    .lensGlass(CircleShape, tint = lensPaneTint().copy(alpha = 0.5f), blur = 12.dp)
                     .clip(CircleShape)
                     .cursorContextMenu(menu)
                     .height(BarHeight)

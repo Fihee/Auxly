@@ -20,7 +20,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.ui.components.DesktopPlayerVisibility
@@ -67,7 +66,9 @@ internal fun LensWindow(
         LocalFloatingPlayerInset provides inset,
     ) {
         Row(Modifier.fillMaxSize().background(surface)) {
-            sidebar?.invoke(Modifier.padding(start = WindowMargin, top = sidebarTopMargin(), bottom = WindowMargin))
+            sidebar?.invoke(
+                if (sidebarIsAttached()) Modifier else Modifier.padding(start = WindowMargin, top = DesktopTitleBarHeight, bottom = WindowMargin),
+            )
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 titleBar()
                 if (showPlayer && playerAtTop) WindowPlayer(toggleWindowFullscreen)
@@ -98,6 +99,9 @@ private fun WindowPlayer(toggleWindowFullscreen: () -> Unit) {
 private val TabBarHeight = 84.dp
 private val WindowMargin = 8.dp
 
-/** macOS draws its window buttons over the corner that the sidebar would reach. */
+/**
+ * Whether the sidebar fills its side of the window. Windows are square or barely rounded there, so a rounded pane would
+ * leave an empty corner. macOS draws its window buttons over that corner, so the sidebar floats below them.
+ */
 @Composable
-private fun sidebarTopMargin(): Dp = if (OsUtil.isMac && !Settings.shared.enableSystemWindowFrame) DesktopTitleBarHeight else WindowMargin
+internal fun sidebarIsAttached(): Boolean = !OsUtil.isMac || Settings.shared.enableSystemWindowFrame

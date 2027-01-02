@@ -27,6 +27,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,6 +99,13 @@ internal fun PaddingValues.plusTop(extra: Dp): PaddingValues {
 private const val LENS_COVER_WIDTH = 0.67f
 private val LensCoverMaxWidth = 260.dp
 
+/** On a wide desktop page the cover stands beside the title, the description and the buttons, as large as this. */
+private val LensBesideCoverSize = 280.dp
+private val LensBesideTextMaxWidth = 760.dp
+
+/** Whether the title stands beside the cover, and so starts at its edge, rather than centered below it. */
+internal val LocalCollectionTextBesideCover = staticCompositionLocalOf { false }
+
 /** Keeps Play and Shuffle together under the cover on wide pages. */
 internal val LensHeaderActionsMaxWidth = 420.dp
 
@@ -114,7 +122,11 @@ internal fun Modifier.collectionCoverWidth(isWide: Boolean): Modifier =
 @Composable
 fun collectionTitleStyle(): TextStyle =
     if (usesLensLook()) {
-        MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        if (LocalCollectionTextBesideCover.current) {
+            MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold)
+        } else {
+            MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        }
     } else {
         MaterialTheme.typography.headlineMediumEmphasized
     }
@@ -126,7 +138,11 @@ internal fun collectionSectionStyle(): TextStyle =
 @Composable
 fun collectionCreatorStyle(): TextStyle =
     if (usesLensLook()) {
-        MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center)
+        if (LocalCollectionTextBesideCover.current) {
+            MaterialTheme.typography.titleLarge
+        } else {
+            MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center)
+        }
     } else {
         MaterialTheme.typography.titleLarge
     }
@@ -142,10 +158,30 @@ internal fun CollectionHeader(
     isMedium: Boolean,
     modifier: Modifier = Modifier,
     mediumArtworkSize: Dp = 176.dp,
+    besideCover: Boolean = false,
     artwork: @Composable (Modifier, Dp) -> Unit,
     actions: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (besideCover) {
+        Row(
+            modifier.fillMaxWidth().padding(horizontal = collectionHorizontalPadding()).padding(bottom = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(32.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(LensBesideCoverSize).lensCoverShadow(collectionCoverShape())) { artwork(Modifier.fillMaxSize(), 12.dp) }
+            CompositionLocalProvider(LocalCollectionTextBesideCover provides true) {
+                Column(Modifier.weight(1f)) {
+                    CollectionInfoCard(Modifier.widthIn(max = LensBesideTextMaxWidth), content)
+                    actions?.let {
+                        Spacer(Modifier.height(24.dp))
+                        it()
+                    }
+                }
+            }
+        }
+        return
+    }
     val headerModifier =
         when {
             isWide -> Modifier.fillMaxWidth()
@@ -195,7 +231,7 @@ fun CollectionInfoCard(
         Column(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = if (LocalCollectionTextBesideCover.current) Alignment.Start else Alignment.CenterHorizontally,
             content = content,
         )
         return
