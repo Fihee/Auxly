@@ -3,13 +3,10 @@ apk = sys.argv[2]
 d = Dev()
 def crash(w):
     o = d.sh("logcat -d -b crash | tail -40"); print("CRASH", w, o[-2500:] if P in o else "none", flush=True)
-print(subprocess.run(["adb", "install", "-r", "-g", apk], capture_output=True, text=True).stdout)
-d.sh("logcat -c; cmd uimode night yes")
-print(d.sh(f"am start -W -n $(cmd package resolve-activity --brief {P} | tail -1)")); time.sleep(20)
+d.sh("cmd uimode night yes")
+d.setup(apk); time.sleep(8)
 d.shot("first")
-for _ in range(6):
-    if d.has("Library"): break
-    if not any(d.tap(x, t=1) for x in ("Skip", "Not now", "Continue", "Get started", "Next", "Done", "Close", "Never show this again")): break
+d.tap("Never show this again|Not now|Skip", t=2)
 d.shot("home"); crash("start")
 d.tap("Library", wait=4); d.show("lib")
 for x in (r"Edit.*", r"Customi.*", r"More.*"):
