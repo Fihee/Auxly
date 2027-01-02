@@ -285,8 +285,8 @@ internal fun SharedSettingsRegistryScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (canNavigateBackFromSettings(pageStack, expanded = true)) {
-                                IconButton(onClick = ::closePage, shapes = IconButtonDefaults.shapes()) {
-                                    Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                                PageBarButton(onClick = ::closePage) {
+                                    Icon(pageBackIcon(), stringResource(Res.string.back))
                                 }
                             }
                             AnimatedContent(

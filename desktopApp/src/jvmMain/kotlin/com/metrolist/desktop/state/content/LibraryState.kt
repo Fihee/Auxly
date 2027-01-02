@@ -12,6 +12,7 @@ import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.storage.DownloadManager
 import com.metrolist.desktop.storage.DownloadedFile
+import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.NavItem
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.desktopDefaultOpenTab
@@ -65,6 +66,10 @@ object LibraryState {
     var sidebarNavItems by mutableStateOf(Settings.shared.desktopSidebarNavItems())
 
     var isEditingSidebar by mutableStateOf(false)
+
+    /** The part of the library on screen, and the one the sidebar asks for. */
+    var shownFilter by mutableStateOf(LibraryFilterType.ALL)
+    var requestedFilter by mutableStateOf<LibraryFilterType?>(null)
 
     fun saveSidebarNavItems(items: List<NavItem>) {
         sidebarNavItems = items

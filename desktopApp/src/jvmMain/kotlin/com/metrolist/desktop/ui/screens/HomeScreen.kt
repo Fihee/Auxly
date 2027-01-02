@@ -44,6 +44,7 @@ import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.RetryableError
 import com.metrolist.desktop.ui.components.SongContextMenu
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.home_load_failed
 import com.metrolist.shared.generated.resources.pin_to_speed_dial
 import com.metrolist.shared.generated.resources.refetch
@@ -65,6 +66,8 @@ import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.DesktopHorizontalScrollControls
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.PlayerMenuAction
+import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.menu.MediaContextMenu
@@ -100,6 +103,7 @@ fun HomeScreen() {
         return
     }
 
+    val lens = usesLensLook()
     val homeError = uiState.error?.localizedYouTubeRequestError(Res.string.home_load_failed)
     if (homeError != null && uiState.hasNoHomeContent()) {
         RetryableError(homeError, HomeState::refresh)
@@ -153,6 +157,16 @@ fun HomeScreen() {
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = MdSpacing.sm, bottom = 32.dp),
             header = { horizontalShelves ->
+                if (lens) {
+                    item(key = "home_title") {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            LensTitle(
+                                stringResource(Res.string.home),
+                                Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(start = 16.dp, top = 20.dp, bottom = 4.dp),
+                            )
+                        }
+                    }
+                }
                 if (uiState.chips.isNotEmpty() && (!Settings.shared.hideHomeGenreChips || uiState.selectedChip != null)) {
                     item(key = "chips") {
                         val scrollState = rememberScrollState()

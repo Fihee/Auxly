@@ -86,6 +86,7 @@ import com.metrolist.desktop.ui.components.DesktopPlayerVisibility
 import com.metrolist.desktop.ui.components.DesktopQueueContent
 import com.metrolist.desktop.ui.components.DeviceConnectModalSideSheet
 import com.metrolist.desktop.ui.components.DeviceConnectSideSheet
+import com.metrolist.desktop.ui.components.LensBottomPlayer
 import com.metrolist.desktop.ui.components.LyricsDrawer
 import com.metrolist.desktop.ui.components.PersistentPlayerDrawer
 import com.metrolist.desktop.ui.components.StandardBottomPlayer
@@ -110,6 +111,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.defaultOpenTabRoot
 import com.metrolist.shared.settings.desktopDefaultOpenTab
 import com.metrolist.shared.ui.components.PlayerControlColors
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveLayout
@@ -170,9 +172,10 @@ private fun DesktopNavigationScaffold(
     content: @Composable () -> Unit,
 ) {
     val isNavigationRail = !adaptiveLayout.navigationSuiteType.isNavigationBar
+    val usesLensLook = usesLensLook()
     val allItems =
         LibraryState.sidebarNavItems.mapNotNull { item ->
-            if (item.id == NavigationId.LISTEN_TOGETHER && !Settings.shared.listenTogetherEnabled) return@mapNotNull null
+            if (item.id == NavigationId.LISTEN_TOGETHER && !Settings.shared.listenTogetherEnabled && !usesLensLook) return@mapNotNull null
             val icons = navIcons(item.id)
             val labelResource =
                 when (item.id) {
@@ -196,21 +199,13 @@ private fun DesktopNavigationScaffold(
         layout = adaptiveLayout,
         items = allItems,
         selectedKey = selectedNavId,
-        onSelect = { id ->
-            val destination = screenForNavigationId(id) ?: return@AdaptiveNavigationScaffold
-            val reselectLibrary =
-                destination == Screen.Library && DesktopNavigation.navigator.state.topLevelRoute == Screen.Library
-            selectedNavId = id
-            searchText = ""
-            DesktopNavigation.navigate(destination)
-            if (reselectLibrary) onLibraryReselect()
-        },
+        onSelect = { selectNavigationItem(it, onLibraryReselect) },
         modifier = modifier.fillMaxSize(),
         navigationSuiteColors =
             NavigationSuiteDefaults.colors(
                 wideNavigationRailColors =
                     WideNavigationRailDefaults.colors(
-                        containerColor = colorScheme.surfaceContainer,
+                        containerColor = if (usesLensLook) colorScheme.surface else colorScheme.surfaceContainer,
                     ),
             ),
         containerColor = colorScheme.background,
@@ -308,6 +303,10 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
     val routeNavigationId = route.navigationId
     val adaptiveLayout = currentAdaptiveLayout(AdaptiveFormFactor.DESKTOP, Settings.shared.forceBottomNavBar)
     val isNavigationRail = !adaptiveLayout.navigationSuiteType.isNavigationBar
+    // The rail has the editor for the sidebar, and narrow windows have no room for more than the rail.
+    val showLensSidebar =
+        usesLensLook() && isNavigationRail && !LibraryState.isEditingSidebar &&
+            adaptiveLayout.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
 
     // Only the rail can show the editor and its Done button.
     LaunchedEffect(isNavigationRail) {
@@ -361,6 +360,7 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
                 onSearchFocusChange = layoutState.onSearchFocusChange,
                 onMaximize = onMaximized,
                 hideSearch = adaptiveLayout.widthBreakpoint < AdaptiveWidthBreakpoint.MEDIUM,
+                searchInSidebar = showLensSidebar,
                 canGoBack = navigator.canGoBack,
                 canGoForward = navigator.canGoForward,
                 onBack = { navigator.goBack() },
@@ -368,35 +368,69 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
             )
         }
 
-        DesktopNavigationScaffold(
-            adaptiveLayout = adaptiveLayout,
-            colorScheme = colorScheme,
-            onLibraryReselect = { activeLibraryGridState.requestScrollToItem(0) },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) {
-            Column(Modifier.fillMaxSize()) {
-                MainLayoutContent(
-                    // The rail already spaces its items from the content.
-                    startPadding = if (isNavigationRail) 0.dp else MainContentPadding,
-                    layoutState = layoutState,
-                    colorScheme = colorScheme,
-                    route = route,
-                    libraryGridState = libraryGridState,
-                    onLibraryScrollStateChange = { activeLibraryGridState = it },
-                )
+        val onLibraryReselect = { activeLibraryGridState.requestScrollToItem(0) }
+        val showBottomPlayer = !playerInTopBar && PlayerState.currentTrack != null
+        val pages: @Composable ColumnScope.() -> Unit = {
+            MainLayoutContent(
+                // The rail already spaces its items from the content.
+                startPadding = if (isNavigationRail) 0.dp else MainContentPadding,
+                layoutState = layoutState,
+                colorScheme = colorScheme,
+                route = route,
+                libraryGridState = libraryGridState,
+                onLibraryScrollStateChange = { activeLibraryGridState = it },
+            )
 
-                AddToPlaylistDialog()
-            }
+            AddToPlaylistDialog()
         }
+        if (showLensSidebar) {
+            Row(Modifier.weight(1f).fillMaxWidth().background(colorScheme.surface)) {
+                LensSidebar(
+                    route = route,
+                    onNavigate = { selectNavigationItem(it, onLibraryReselect) },
+                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+                )
+                Column(Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp)) {
+                    pages()
+                    if (showBottomPlayer) {
+                        DesktopPlayerVisibility(visible = !PlayerState.isExpanded) {
+                            PlayerControlColors { LensBottomPlayer(toggleWindowFullscreen) }
+                        }
+                    }
+                }
+            }
+        } else {
+            DesktopNavigationScaffold(
+                adaptiveLayout = adaptiveLayout,
+                colorScheme = colorScheme,
+                onLibraryReselect = onLibraryReselect,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                Column(Modifier.fillMaxSize(), content = pages)
+            }
 
-        if (!playerInTopBar && PlayerState.currentTrack != null) {
-            DesktopPlayerVisibility(visible = !PlayerState.isExpanded) {
-                PlayerControlColors {
-                    StandardBottomPlayer(MaterialTheme.colorScheme, toggleWindowFullscreen)
+            if (showBottomPlayer) {
+                DesktopPlayerVisibility(visible = !PlayerState.isExpanded) {
+                    PlayerControlColors {
+                        StandardBottomPlayer(MaterialTheme.colorScheme, toggleWindowFullscreen)
+                    }
                 }
             }
         }
     }
+}
+
+private fun selectNavigationItem(
+    id: String,
+    onLibraryReselect: () -> Unit,
+) {
+    val destination = screenForNavigationId(id) ?: return
+    val reselectLibrary =
+        destination == Screen.Library && DesktopNavigation.navigator.state.topLevelRoute == Screen.Library
+    selectedNavId = id
+    searchText = ""
+    DesktopNavigation.navigate(destination)
+    if (reselectLibrary) onLibraryReselect()
 }
 
 private val MainContentPadding = 8.dp
@@ -509,7 +543,7 @@ private fun ColumnScope.MainLayoutContent(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(colorScheme.surfaceContainer)
+                        .background(if (usesLensLook()) colorScheme.surface else colorScheme.surfaceContainer)
                         .padding(start = startPadding, end = MainContentPadding, bottom = MainContentPadding),
             ) {
                 StandardContentSurface(
