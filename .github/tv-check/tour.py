@@ -194,7 +194,7 @@ def f_karaoke():
     if not go('Karaoke', 12): return result('f07', False, 'mic not reached')
     key('DPAD_CENTER', wait=8); shot('karaoke-on'); bar = go('Vocal level', 4)
     print('  bar', name(focused(dump()))); key(*['DPAD_RIGHT'] * 6, wait=.5); shot('karaoke-bar'); print('  bar', name(focused(dump()))); key(*['DPAD_LEFT'] * 6, wait=.5)
-    back = go('Karaoke', 4); mic = go('Phone mic', 3)
+    back = go('Karaoke', 4); mic = go('Karaoke mic|Phone mic', 3)
     if mic:
         key('DPAD_CENTER', wait=6); shot('phone-mic'); r = dump(); qr = bool(find(r, 'QR code for using.*')); f = focused(r); key('BACK', wait=3); gone = not has('QR code for using.*'); shot('phone-mic-closed')
         result('f08', qr and f is not None and gone, 'focus %s, closed %s, after %s' % (name(f), gone, name(focused(dump()))))
@@ -206,7 +206,7 @@ def f_jam():
     player()
     if not go('Jam', 12): return result('f47', False, 'button not reached')
     key('DPAD_CENTER', wait=4); shot('jam-menu'); print('  focus', name(focused(dump())))
-    if not go('Start a jam', 8): return result('f47', False, 'start not reached')
+    if not go('Start', 8): return result('f47', False, 'start not reached')
     key('DPAD_CENTER', wait=8); shot('jam-host'); qr = has('QR code for joining.*'); print('  ', screen()); end = go('End jam', 8)
     if end: key('DPAD_CENTER', wait=4)
     key('BACK', wait=2); shot('jam-closed'); f = focused(dump()); result('f47', qr and end and f is not None, 'qr %s end %s focus after %s' % (qr, end, name(f)))
@@ -247,8 +247,8 @@ def f_eq():
     menu('.*Equalizer.*', 'f15', a)
 def f_together():
     def a():
-        f = page('f35', 'listen-together'); h = go('Host a room|Host|Create.*|Connect', 14); result('f35', f is not None and h, 'focus ' + name(focused(dump()))); key('BACK', wait=2)
-    menu('Listen Together', 'f35', a)
+        f = page('f35', 'listen-together'); h = go('Start|Host a room|Host', 14); result('f35', f is not None and h, 'focus ' + name(focused(dump()))); key('BACK', wait=2)
+    menu('Jam|Listen Together', 'f35', a)
 def f_offline():
     play(); player(); go('Lyrics', 12); key('DPAD_CENTER', wait=15); shot('online-lyrics')
     # Moves the emulator into its own group and cuts that group off the internet, which no setting inside it can undo.
