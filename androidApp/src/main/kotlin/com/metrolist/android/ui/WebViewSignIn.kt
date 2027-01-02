@@ -4,7 +4,6 @@ import android.content.pm.PackageManager
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -13,6 +12,7 @@ import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.login_webview_unsupported
 import com.metrolist.shared.generated.resources.token_login
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.signInBlockedByOfflineMode
 import org.jetbrains.compose.resources.stringResource
 

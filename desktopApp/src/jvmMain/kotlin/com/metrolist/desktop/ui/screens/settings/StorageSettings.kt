@@ -11,7 +11,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,6 +82,7 @@ import com.metrolist.shared.storage.songCacheLimitIndex
 import com.metrolist.shared.storage.storageUsageFraction
 import com.metrolist.shared.ui.components.LocalVisualWorkActive
 import com.metrolist.shared.ui.components.PopupContent
+import com.metrolist.shared.ui.components.controls.Switch
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.StorageConfirmationDialog
 import com.metrolist.shared.ui.settings.StorageSection
@@ -95,6 +95,8 @@ import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.containsNormalized
 import com.metrolist.shared.utils.normalizeForSearch
+import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -105,8 +107,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import java.io.File
-import kotlin.math.roundToInt
 
 private data class StorageUsage(
     val downloads: Long,

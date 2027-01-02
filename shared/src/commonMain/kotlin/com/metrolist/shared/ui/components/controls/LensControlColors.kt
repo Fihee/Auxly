@@ -1,0 +1,68 @@
+package com.metrolist.shared.ui.components.controls
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+
+/** What the buttons of a dialog do, so Lens can set the main one apart without every dialog naming its colors. */
+internal enum class DialogActionRole { CONFIRM, DISMISS }
+
+internal val LocalDialogActionRole = staticCompositionLocalOf<DialogActionRole?> { null }
+
+/** The quiet fill of controls and rows. Translucent, so it works on a plain page and on glass alike. */
+@Composable
+@ReadOnlyComposable
+internal fun lensFill(strong: Boolean = false): Color {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val alpha = if (ink.luminance() > 0.5f) 0.13f else 0.075f
+    return ink.copy(alpha = if (strong) alpha * 1.8f else alpha)
+}
+
+/** The saturated accent behind white marks: switches, sliders, check marks and the main button. */
+@Composable
+@ReadOnlyComposable
+internal fun lensAccentFill(): Color {
+    val scheme = MaterialTheme.colorScheme
+    // A white accent belongs to pages drawn over a cover, where there is no second tone.
+    val onCover = scheme.primary == Color.White
+    return if (!onCover && scheme.primary.luminance() > 0.35f) scheme.inversePrimary else scheme.primary
+}
+
+@Composable
+@ReadOnlyComposable
+internal fun lensOnAccentFill(): Color = if (lensAccentFill().luminance() > 0.5f) MaterialTheme.colorScheme.onPrimary else Color.White
+
+/** How far a press has gone, from 0 at rest to 1 while held. Read it while drawing, so a press never lays anything out again. */
+@Composable
+fun rememberLensPress(interactionSource: InteractionSource): State<Float> {
+    val pressed by interactionSource.collectIsPressedAsState()
+    return animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 632f),
+        label = "lensPress",
+    )
+}
+
+/** Grows under the finger and springs back, as Apple's glass buttons do. */
+@Composable
+fun Modifier.lensPress(
+    interactionSource: InteractionSource,
+    pressedScale: Float = 1.04f,
+    press: State<Float> = rememberLensPress(interactionSource),
+): Modifier =
+    graphicsLayer {
+        val scale = 1f + (pressedScale - 1f) * press.value
+        scaleX = scale
+        scaleY = scale
+    }

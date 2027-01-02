@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
@@ -71,13 +70,14 @@ import com.metrolist.shared.generated.resources.lyrics_offset_later
 import com.metrolist.shared.generated.resources.milliseconds_unit
 import com.metrolist.shared.generated.resources.settings_reset_to_default
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.controls.Slider
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.tv.tvFocusHighlight
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 private const val OFFSET_STEP_MS = 50
 private const val OFFSET_SLIDER_LIMIT_MS = 3_000

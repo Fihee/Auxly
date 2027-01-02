@@ -5,7 +5,6 @@ package com.metrolist.shared.ui.components
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -18,6 +17,7 @@ import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.jam_open
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
 import com.metrolist.shared.ui.design.lens.LensGlow
 import com.metrolist.shared.ui.design.lens.LensGlowDialog
 import com.metrolist.shared.ui.icons.MetrolistIcons

@@ -3,7 +3,6 @@ package com.metrolist.shared.update
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +17,7 @@ import com.metrolist.shared.generated.resources.updates_available_title
 import com.metrolist.shared.network.OfflineModeGuard
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.theme.MetrolistTheme
 import com.metrolist.shared.ui.theme.parseThemeSeedColor
 import com.metrolist.shared.utils.openUrl
@@ -28,9 +28,9 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 private const val CHECK_INTERVAL_MS = 60 * 60 * 1_000L
 

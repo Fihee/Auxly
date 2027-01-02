@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -102,14 +101,15 @@ import com.metrolist.shared.generated.resources.video_viewer
 import com.metrolist.shared.generated.resources.volume
 import com.metrolist.shared.model.RepeatMode
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.controls.DropdownMenuItem
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.currentAppLocaleList
 import com.metrolist.shared.ui.utils.measureAtLookaheadSize
-import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.stringResource
 import java.text.NumberFormat
 import java.util.Locale
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DesktopPlayerConnectedButtonGroup(

@@ -15,13 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -37,6 +34,9 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add_to_favorites
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.remove_from_favorites
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.DropdownMenuItem
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
 import com.metrolist.shared.ui.design.lens.LensPillButton
 import com.metrolist.shared.ui.design.lens.LensPillHeight
 import com.metrolist.shared.ui.design.lens.usesLensLook

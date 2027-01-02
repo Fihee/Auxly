@@ -16,7 +16,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,9 +37,10 @@ import com.metrolist.shared.generated.resources.support_prompt_title
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.images.AsyncImage
-import org.jetbrains.compose.resources.stringResource
 import kotlin.random.Random
+import org.jetbrains.compose.resources.stringResource
 
 private val SupportedDeveloperHandles = listOf("nyxiereal", "mostafaalagamy", "l6t9", "adrielGGmotion")
 private val SupportPromptLaunchRange = 8..20

@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -63,6 +61,8 @@ import com.metrolist.shared.crash.device
 import com.metrolist.shared.crash.summary
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.crash_app_version
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.materialFocusOutline
 import com.metrolist.shared.ui.icons.MetrolistIcons
