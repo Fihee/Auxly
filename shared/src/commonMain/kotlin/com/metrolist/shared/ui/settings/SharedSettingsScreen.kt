@@ -299,6 +299,7 @@ internal fun SharedSettingsRegistryScreen(
                                 Text(
                                     text = pageId?.let(registry::get)?.title.orEmpty(),
                                     style = MaterialTheme.typography.headlineMediumEmphasized,
+                                    fontWeight = if (usesLensLook()) FontWeight.Bold else null,
                                     maxLines = 1,
                                     modifier = Modifier.singleLineMarquee(),
                                 )
@@ -574,6 +575,7 @@ private fun SettingsNavigationPane(
     onSearchResultSelected: (SettingsPageId, String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val lens = usesLensLook()
     Column(modifier = modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
         var query by rememberSaveable { mutableStateOf("") }
         SettingsSearchField(query = query, onQueryChange = { query = it })
@@ -590,15 +592,15 @@ private fun SettingsNavigationPane(
                 state = navigationListState,
                 modifier = Modifier.fillMaxSize().desktopArrowScroll(navigationListState),
                 contentPadding = PaddingValues(bottom = bottomContentPadding),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(if (lens) 0.dp else 4.dp),
             ) {
                 registry.rootGroups.filter { it.pages.isNotEmpty() }.forEach { group ->
                     item(group.title) {
                         Text(
                             text = group.title,
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
+                            color = if (lens) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = if (lens) 12.dp else 16.dp, top = 16.dp, bottom = if (lens) 4.dp else 8.dp),
                         )
                     }
                     items(group.pages.size, key = { group.pages[it].name }) { index ->
@@ -1476,40 +1478,45 @@ private fun NavigationPaneItem(
     last: Boolean,
     onClick: () -> Unit,
 ) {
+    val lens = usesLensLook()
     val background by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        when {
+            lens -> MaterialTheme.colorScheme.onSurface.copy(alpha = if (selected) 0.16f else 0f)
+            selected -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        },
         label = "settingsNavigationItem",
     )
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .clip(connectedShape(first, last, outer = 20.dp, inner = 5.dp))
+                .heightIn(min = if (lens) 48.dp else 64.dp)
+                .clip(if (lens) RoundedCornerShape(10.dp) else connectedShape(first, last, outer = 20.dp, inner = 5.dp))
                 .background(background)
                 .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = if (lens) 12.dp else 16.dp, vertical = if (lens) 6.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(if (lens) 24.dp else 32.dp), contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = page.icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (lens) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp),
             )
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(if (lens) 12.dp else 16.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 page.title,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                fontWeight = if (selected || lens) FontWeight.SemiBold else FontWeight.Normal,
             )
             page.subtitle?.let {
                 Text(
                     it,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (lens) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

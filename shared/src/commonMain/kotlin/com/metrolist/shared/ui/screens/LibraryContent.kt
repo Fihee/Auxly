@@ -548,7 +548,7 @@ fun LibraryContent(
                     pinchColumns.takeIf { it > 0 }?.let { GridCells.Fixed(it) }
                         ?: if (lens && Settings.shared.gridItemSize == GridItemSize.BIG) SectionGridCells else currentGridCells()
                 } else {
-                    LibraryGridCells(gridColumns)
+                    LibraryGridCells(gridColumns, tileWidth = if (lens) 520.dp / gridColumns else 360.dp / gridColumns)
                 },
                 horizontalGap = if (sizedGrid || (lens && isGridView)) (if (lens) 12.dp else GridTileSpacing) else gridGap,
                 verticalGap = if (sizedGrid || (lens && isGridView)) (if (lens) 16.dp else GridRowSpacing) else gridGap,
@@ -1588,6 +1588,7 @@ internal fun dispatchLibraryItemClick(
 /** Fixed columns fill a compact-width grid; wider grids keep the same cell size and add columns instead. */
 private data class LibraryGridCells(
     private val columns: Int,
+    private val tileWidth: Dp,
 ) : GridCells {
     override fun Density.calculateCrossAxisCellSizes(
         availableSize: Int,
@@ -1597,7 +1598,7 @@ private data class LibraryGridCells(
             if (availableSize.toDp().widthBreakpoint == AdaptiveWidthBreakpoint.COMPACT) {
                 GridCells.Fixed(columns)
             } else {
-                GridCells.Adaptive((360f / columns).dp)
+                GridCells.Adaptive(tileWidth)
             }
         return with(cells) { calculateCrossAxisCellSizes(availableSize, spacing) }
     }

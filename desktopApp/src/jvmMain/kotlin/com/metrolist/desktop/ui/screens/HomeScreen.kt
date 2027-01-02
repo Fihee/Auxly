@@ -3,6 +3,7 @@
 package com.metrolist.desktop.ui.screens
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.state.content.ArtistState
@@ -73,8 +75,10 @@ import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.menu.MediaContextMenu
 import com.metrolist.shared.ui.menu.contextMenuAnchor
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
+import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.Screen
+import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.screens.HomeContent
 import com.metrolist.shared.ui.screens.forOfflineMode
 import com.metrolist.shared.ui.screens.homeContentText
@@ -159,10 +163,14 @@ fun HomeScreen() {
             header = { horizontalShelves ->
                 if (lens) {
                     item(key = "home_title") {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                             LensTitle(
                                 stringResource(Res.string.home),
-                                Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(start = 16.dp, top = 20.dp, bottom = 4.dp),
+                                Modifier
+                                    .widthIn(
+                                        max = ContentMaxWidth,
+                                    ).fillMaxWidth()
+                                    .padding(start = 16.dp + shelfIndent(maxWidth), top = 20.dp, bottom = 4.dp),
                             )
                         }
                     }
@@ -170,8 +178,9 @@ fun HomeScreen() {
                 if (uiState.chips.isNotEmpty() && (!Settings.shared.hideHomeGenreChips || uiState.selectedChip != null)) {
                     item(key = "chips") {
                         val scrollState = rememberScrollState()
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                            Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
+                        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            val indent = if (lens) shelfIndent(maxWidth) else 0.dp
+                            Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(start = indent)) {
                                 DesktopHorizontalScrollControls(scrollState) {
                                     ChipShelf(
                                         options = uiState.chips,
@@ -327,3 +336,6 @@ private fun openHomeItem(item: YTItem) {
         }
     }
 }
+
+/** How much further in the shelves below the title start on wide pages. */
+private fun shelfIndent(pageWidth: Dp): Dp = if (pageWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED) 8.dp else 0.dp
