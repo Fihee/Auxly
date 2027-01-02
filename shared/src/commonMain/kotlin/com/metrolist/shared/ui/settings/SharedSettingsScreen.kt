@@ -113,7 +113,9 @@ import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SwipeBackLayout
+import com.metrolist.shared.ui.components.controls.LensFlatRowShape
 import com.metrolist.shared.ui.components.controls.lensFill
+import com.metrolist.shared.ui.components.controls.lensFlatRow
 import com.metrolist.shared.ui.components.controls.lensGroupRow
 import com.metrolist.shared.ui.components.controls.lensGroupShape
 import com.metrolist.shared.ui.components.focusOutline
@@ -1073,6 +1075,7 @@ internal fun SettingsNavigationRow(
     titleColor: Color = Color.Unspecified,
     containerColor: Color? = null,
     tileColor: Color? = null,
+    grouped: Boolean = false,
     trailingContent: (@Composable () -> Unit)? = {
         if (usesLensLook()) {
             LensChevron()
@@ -1085,7 +1088,13 @@ internal fun SettingsNavigationRow(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val lens = usesLensLook()
-    val shape = if (lens) lensGroupShape(first, last) else segmentedGroupShape(first, last, pressed)
+    val flat = lens && !grouped
+    val shape =
+        when {
+            flat -> LensFlatRowShape
+            lens -> lensGroupShape(first, last)
+            else -> segmentedGroupShape(first, last, pressed)
+        }
     val rowColor by animateColorAsState(
         when {
             lens -> lensRowColor(pressed)
@@ -1099,9 +1108,22 @@ internal fun SettingsNavigationRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = if (lens) 56.dp else 72.dp)
-                .then(if (lens) Modifier.lensGroupRow(first, last, dividerInset = 62.dp) else Modifier)
-                .then(focusModifier(shape))
+                .then(
+                    when {
+                        flat -> Modifier.lensFlatRow()
+                        lens -> Modifier.lensGroupRow(first, last, dividerInset = 62.dp)
+                        else -> Modifier
+                    },
+                ).heightIn(
+                    min =
+                        if (flat) {
+                            64.dp
+                        } else if (lens) {
+                            56.dp
+                        } else {
+                            72.dp
+                        },
+                ).then(focusModifier(shape))
                 .clip(shape)
                 .background(rowColor)
                 .focusOutline(shape)
@@ -1110,29 +1132,38 @@ internal fun SettingsNavigationRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val resolvedIconTint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant
-        if (lens && tileColor != null) {
-            LensIconTile(tileColor) {
-                if (customIcon != null) customIcon(Color.White) else Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-        } else {
-            Box(
-                modifier = Modifier.size(iconSize + 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (customIcon != null) {
-                    customIcon(resolvedIconTint)
-                } else {
-                    Icon(icon, null, tint = resolvedIconTint, modifier = Modifier.size(iconSize))
+        if (!flat) {
+            if (lens && tileColor != null) {
+                LensIconTile(tileColor) {
+                    if (customIcon !=
+                        null
+                    ) {
+                        customIcon(Color.White)
+                    } else {
+                        Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier.size(iconSize + 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (customIcon != null) {
+                        customIcon(resolvedIconTint)
+                    } else {
+                        Icon(icon, null, tint = resolvedIconTint, modifier = Modifier.size(iconSize))
+                    }
                 }
             }
+            Spacer(Modifier.width(16.dp))
         }
-        Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (lens) Color.Unspecified else titleColor,
                 fontSize = titleFontSize,
+                fontWeight = if (flat) FontWeight.Medium else null,
             )
             subtitle?.let {
                 Text(
@@ -1272,8 +1303,8 @@ private fun SettingsItemRow(
     }
     if (item.control == SettingsControl.CUSTOM) {
         Surface(
-            modifier = Modifier.fillMaxWidth().then(if (usesLensLook()) Modifier.lensGroupRow(first, last, 16.dp) else Modifier),
-            shape = if (usesLensLook()) lensGroupShape(first, last) else connectedShape(first, last, outer = 20.dp, inner = 5.dp),
+            modifier = Modifier.fillMaxWidth().then(if (usesLensLook()) Modifier.lensFlatRow() else Modifier),
+            shape = if (usesLensLook()) LensFlatRowShape else connectedShape(first, last, outer = 20.dp, inner = 5.dp),
             color = if (usesLensLook()) Color.Transparent else MaterialTheme.colorScheme.settingsRowContainerColor(),
         ) {
             Box(Modifier.alpha(if (item.enabled) 1f else 0.38f)) {
@@ -1285,7 +1316,7 @@ private fun SettingsItemRow(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val lens = usesLensLook()
-    val shape = if (lens) lensGroupShape(first, last) else segmentedGroupShape(first, last, pressed)
+    val shape = if (lens) LensFlatRowShape else segmentedGroupShape(first, last, pressed)
     val background by animateColorAsState(
         targetValue =
             when {
@@ -1330,13 +1361,18 @@ private fun SettingsItemRow(
                 Modifier
                     .bringIntoViewRequester(bringIntoViewRequester)
                     .fillMaxWidth()
-                    .then(if (lens) Modifier.lensGroupRow(first, last, 16.dp) else Modifier)
+                    .then(if (lens) Modifier.lensFlatRow(divider = false) else Modifier)
                     .clip(shape)
                     .background(background)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(item.title, style = MaterialTheme.typography.bodyLarge, color = titleColor.copy(alpha = if (item.enabled) 1f else 0.38f))
+            Text(
+                item.title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = titleColor.copy(alpha = if (item.enabled) 1f else 0.38f),
+            )
             LensChoicePills(
                 labels = item.choices.map { it.label },
                 selectedIndex = item.choices.indexOfFirst { it.id == item.selectedChoiceId },
@@ -1364,8 +1400,8 @@ private fun SettingsItemRow(
                 Modifier
                     .bringIntoViewRequester(bringIntoViewRequester)
                     .fillMaxWidth()
-                    .heightIn(min = if (lens) 56.dp else 72.dp)
-                    .then(if (lens) Modifier.lensGroupRow(first, last, 16.dp) else Modifier)
+                    .then(if (lens) Modifier.lensFlatRow() else Modifier)
+                    .heightIn(min = if (lens) 64.dp else 72.dp)
                     .clip(shape)
                     .background(background)
                     .focusOutline(shape)
@@ -1404,6 +1440,7 @@ private fun SettingsItemRow(
                     Text(
                         item.title,
                         style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (lens) FontWeight.Medium else null,
                         color =
                             if (item.enabled) {
                                 titleColor

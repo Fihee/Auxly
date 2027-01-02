@@ -57,8 +57,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.update_available_title
-import com.metrolist.shared.ui.components.controls.lensGroupRow
-import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.components.controls.LensFlatRowShape
+import com.metrolist.shared.ui.components.controls.lensFlatRow
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
@@ -137,7 +137,7 @@ private fun Material3SettingsItemRow(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val lens = usesLensLook()
-    val shape = if (lens) lensGroupShape(isFirst, isLast) else segmentedGroupShape(isFirst, isLast, isPressed)
+    val shape = if (lens) LensFlatRowShape else segmentedGroupShape(isFirst, isLast, isPressed)
     val isFocused by interactionSource.collectIsFocusedAsState()
     val hapticManager = rememberMetrolistHaptics()
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -158,8 +158,9 @@ private fun Material3SettingsItemRow(
                 .fillMaxWidth()
                 .bringIntoViewRequester(bringIntoViewRequester)
                 .padding(horizontal = horizontalPadding)
+                .then(if (lens) Modifier.lensFlatRow() else Modifier)
                 .clip(shape)
-                .then(if (lens) Modifier.lensGroupRow(isFirst, isLast, 16.dp) else Modifier.background(color = backgroundColor))
+                .then(if (lens) Modifier else Modifier.background(color = backgroundColor))
                 .focusOutline(shape)
                 .then(
                     if (item.checked != null) {
@@ -191,13 +192,13 @@ private fun Material3SettingsItemRow(
                     if (item.showBadge) {
                         stateDescription = badgeDescription
                     }
-                }.padding(horizontal = 16.dp, vertical = 16.dp),
+                }.padding(horizontal = 16.dp, vertical = if (lens) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (item.leadingContent != null) {
             item.leadingContent.invoke()
             Spacer(modifier = Modifier.width(16.dp))
-        } else if (item.icon != null) {
+        } else if (item.icon != null && !lens) {
             Box(
                 modifier = Modifier.size(32.dp),
                 contentAlignment = Alignment.Center,
@@ -223,7 +224,7 @@ private fun Material3SettingsItemRow(
         ) {
             ProvideTextStyle(
                 MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.Normal,
+                    fontWeight = if (lens) FontWeight.Medium else FontWeight.Normal,
                     color =
                         if (!item.enabled) {
                             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)

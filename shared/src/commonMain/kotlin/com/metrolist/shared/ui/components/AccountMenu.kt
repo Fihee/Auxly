@@ -326,6 +326,7 @@ internal fun AccountMenuContent(
             AccountMenuGroup(Modifier.expressiveEntrance(1)) {
                 if (showHistory) {
                     SettingsNavigationRow(
+                        grouped = true,
                         title = stringResource(Res.string.menu_history),
                         tileColor = LensTileColors.Orange,
                         icon = MetrolistIcons.Filled.MusicHistory,
@@ -342,6 +343,7 @@ internal fun AccountMenuContent(
                 }
                 if (statisticsVisible) {
                     SettingsNavigationRow(
+                        grouped = true,
                         title = stringResource(Res.string.statistics),
                         tileColor = LensTileColors.Pink,
                         icon = MetrolistIcons.Filled.SsidChart,
@@ -362,6 +364,7 @@ internal fun AccountMenuContent(
         AccountMenuGroup(Modifier.expressiveEntrance(2)) {
             if (showIntegrations) {
                 SettingsNavigationRow(
+                    grouped = true,
                     title = stringResource(Res.string.integrations),
                     tileColor = LensTileColors.Purple,
                     icon = MetrolistIcons.Outlined.Api,
@@ -377,6 +380,7 @@ internal fun AccountMenuContent(
                 )
             }
             SettingsNavigationRow(
+                grouped = true,
                 title = stringResource(Res.string.settings),
                 tileColor = LensTileColors.Gray,
                 icon = MetrolistIcons.Outlined.Settings,
