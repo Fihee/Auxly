@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 
 /** A translucent pill to type in. The [action] sits at its end. */
@@ -98,12 +99,12 @@ internal fun LensTextField(
     )
 }
 
-/** A light that glides along a thin bar while the app waits. It only redraws the bar, and rests with reduced motion. */
+/** A light that glides along a thin bar while the app waits. It only redraws the bar, and rests with reduced motion or in compatibility mode. */
 @Composable
 internal fun LensWaitingBar(modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.primary
     val progress =
-        if (rememberReducedMotion()) {
+        if (rememberReducedMotion() || Settings.shared.usesCompatibilityMode) {
             null
         } else {
             rememberInfiniteTransition(label = "lensWaitingBar").animateFloat(

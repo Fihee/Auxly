@@ -64,6 +64,7 @@ import com.metrolist.shared.karaoke.mic.PhoneMic
 import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -106,6 +107,7 @@ fun LensKaraoke(
                     Modifier
                         .padding(bottom = 8.dp)
                         .size(48.dp)
+                        .navigationPopupSource()
                         .background(color.copy(alpha = color.alpha * if (connected) 0.92f else 0.26f), CircleShape)
                         .focusedPlayerBorder(CircleShape, color = color)
                         .semantics { selected = connected },

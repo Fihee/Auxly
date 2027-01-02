@@ -16,6 +16,7 @@ import com.metrolist.shared.ui.design.lens.LensGlow
 import com.metrolist.shared.ui.design.lens.LensGlowDialog
 import com.metrolist.shared.ui.design.lens.LensPillButton
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.navigationPopupSource
 import org.jetbrains.compose.resources.stringResource
 
 /** Runs an action once the app has a permission, or reports that the user refused. */
@@ -50,7 +51,12 @@ fun JamButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LensPillButton(stringResource(Res.string.jam_open), MetrolistIcons.Filled.Groups, onClick, modifier.fillMaxWidth())
+    LensPillButton(
+        stringResource(Res.string.jam_open),
+        MetrolistIcons.Filled.Groups,
+        onClick,
+        modifier.fillMaxWidth().navigationPopupSource(),
+    )
 }
 
 @Composable

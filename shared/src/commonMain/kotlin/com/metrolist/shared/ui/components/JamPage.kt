@@ -3,8 +3,18 @@
 package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -153,10 +164,12 @@ import com.metrolist.shared.ui.design.lens.LensGlowSurface
 import com.metrolist.shared.ui.design.lens.LensIconTile
 import com.metrolist.shared.ui.design.lens.LensPill
 import com.metrolist.shared.ui.design.lens.LensRoundButton
+import com.metrolist.shared.ui.design.lens.LensSwap
 import com.metrolist.shared.ui.design.lens.LensTextField
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensWaitingBar
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LensMotion
 import com.metrolist.shared.ui.utils.setText
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
@@ -183,6 +196,7 @@ private enum class JamStep { MENU, INVITE, HOST, GUEST }
 
 private val TwoColumnWidth = 720.dp
 private const val HOST_ANSWER_GRACE_MS = 800
+private const val STEP_SCALE = 0.94f
 
 private val PersonColors = listOf(0xFF8A5BD6, 0xFF2F8F83, 0xFFC9683A, 0xFF3F73C8, 0xFFB84A7D, 0xFF6F7F2C).map(::Color)
 
@@ -284,6 +298,7 @@ internal fun JamContent(
             .firstOrNull { it.id == jam.hostId }
             ?.name
             .takeIf { jam.connected }
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     Column(modifier, verticalArrangement = Arrangement.SpaceBetween) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             JamHeader(
@@ -320,7 +335,7 @@ internal fun JamContent(
                 error = jam.error,
                 other = otherApp.takeIf { step == JamStep.MENU },
             )
-            AnimatedContent(step) { shown ->
+            AnimatedContent(step, transitionSpec = { jamStepMotion(effects) }) { shown ->
                 when (shown) {
                     JamStep.MENU -> {
                         JamColumns(
@@ -368,6 +383,12 @@ internal fun JamContent(
         }
     }
 }
+
+/** The next step comes forward in place, as on Apple's own screens, instead of sliding in. */
+private fun AnimatedContentTransitionScope<JamStep>.jamStepMotion(effects: FiniteAnimationSpec<Float>): ContentTransform =
+    (fadeIn(effects) + scaleIn(LensMotion.morph(), STEP_SCALE))
+        .togetherWith(fadeOut(effects) + scaleOut(LensMotion.morph(), STEP_SCALE))
+        .using(SizeTransform(clip = false) { _, _ -> LensMotion.morph(IntSize.VisibilityThreshold) })
 
 /** A tab has no way back, so its title sits beside the buttons as on the other tabs. */
 @Composable
@@ -555,7 +576,7 @@ private fun JoinCard(
     }
     JamSection(stringResource(Res.string.jam_join_title))
     LensGlassCard {
-        Column(Modifier.animateContentSize()) {
+        Column(Modifier.animateContentSize(LensMotion.morph(IntSize.VisibilityThreshold))) {
             if (nearby.isEmpty()) {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 62.dp),
@@ -643,7 +664,7 @@ private fun PeopleCard(
     val deviceState by manager.state.collectAsState()
     val guests = deviceState.peers.filter { it.id in deviceState.jamPeerIds }
     LensGlassCard {
-        Column(Modifier.animateContentSize()) {
+        Column(Modifier.animateContentSize(LensMotion.morph(IntSize.VisibilityThreshold))) {
             jam.requests.forEachIndexed { index, request ->
                 key(request.id) {
                     if (index > 0) HorizontalDivider()
@@ -772,7 +793,7 @@ private fun JamPlayerButton(
         onClick = onClick,
         modifier = Modifier.size(56.dp).materialFocusOutline(CircleShape),
         shapes = IconButtonDefaults.shapes(),
-    ) { Icon(icon, label, Modifier.size(38.dp)) }
+    ) { LensSwap(icon) { Icon(it, label, Modifier.size(38.dp)) } }
 }
 
 @Composable
