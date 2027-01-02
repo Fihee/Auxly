@@ -96,7 +96,9 @@ import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.parseDisplayCount
 import com.metrolist.shared.model.playableSongs
 import com.metrolist.shared.model.playlistLibraryKey
+import com.metrolist.shared.model.songsFirst
 import com.metrolist.shared.model.toSongItem
+import com.metrolist.shared.model.videosLast
 import com.metrolist.shared.playlist.LibraryBookmarkMutations
 import com.metrolist.shared.playlist.LibraryDeletionTracker
 import com.metrolist.shared.playlist.PlaylistChanges
@@ -1967,7 +1969,7 @@ class YouTubeRepository(
             } else {
                 null
             }
-        if (remote != null && !remote.onlineSearchFailed) return remote
+        if (remote != null && !remote.onlineSearchFailed) return remote.songsFirst()
         val local = searchOffline(query)
         return SearchSummaryPage(
             listOf(
@@ -1981,7 +1983,8 @@ class YouTubeRepository(
         )
     }
 
-    suspend fun getSearchSuggestions(query: String): SearchSuggestions? = searchOperations.getSearchSuggestions(query)
+    suspend fun getSearchSuggestions(query: String): SearchSuggestions? =
+        searchOperations.getSearchSuggestions(query)?.let { it.copy(recommendedItems = it.recommendedItems.videosLast()) }
 
     internal val sessionFlow get() = innerTube.sessionFlow
 
