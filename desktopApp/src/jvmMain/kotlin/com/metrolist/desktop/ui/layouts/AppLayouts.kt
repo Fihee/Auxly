@@ -96,11 +96,11 @@ import com.metrolist.desktop.ui.components.deviceConnectSideSheetWidth
 import com.metrolist.desktop.ui.components.transitionEditorSideSheetWidth
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.desktop_navigation_together
 import com.metrolist.shared.generated.resources.done
 import com.metrolist.shared.generated.resources.edit_sidebar
 import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.home
+import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.musiclink.parseExternalMusicLink
@@ -172,7 +172,6 @@ private fun DesktopNavigationScaffold(
     val isNavigationRail = !adaptiveLayout.navigationSuiteType.isNavigationBar
     val allItems =
         LibraryState.sidebarNavItems.mapNotNull { item ->
-            if (item.id == NavigationId.LISTEN_TOGETHER && !Settings.shared.listenTogetherEnabled) return@mapNotNull null
             val icons = navIcons(item.id)
             val labelResource =
                 when (item.id) {
@@ -180,7 +179,7 @@ private fun DesktopNavigationScaffold(
                     NavigationId.LIBRARY -> Res.string.filter_library
                     NavigationId.HISTORY -> Res.string.menu_history
                     NavigationId.STATISTICS -> Res.string.statistics
-                    NavigationId.LISTEN_TOGETHER -> Res.string.desktop_navigation_together
+                    NavigationId.LISTEN_TOGETHER -> Res.string.jam_title
                     else -> return@mapNotNull null
                 }
             AdaptiveNavigationItem(

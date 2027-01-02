@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -147,6 +146,7 @@ import com.metrolist.shared.ui.UploadQueuePanel
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.CollectionFilterBar
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -156,6 +156,7 @@ import com.metrolist.shared.ui.components.TopPlaylistOrderControls
 import com.metrolist.shared.ui.components.TouchPullToRefreshBox
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.libraryCover
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
 import com.metrolist.shared.ui.components.topPlaylistOrderControlsText
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -168,7 +169,6 @@ import com.metrolist.shared.ui.screens.collectionFilterBarText
 import com.metrolist.shared.ui.screens.playlistContentText
 import com.metrolist.shared.ui.screens.playlistOrderControlsText
 import com.metrolist.shared.ui.selection.rememberSelectionState
-import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -762,19 +762,17 @@ fun AutoPlaylistScreen(
                 TopAppBar(
                     title = {},
                     navigationIcon = {
-                        IconButton(
+                        PageBarButton(
                             onClick = onBackClick,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
-                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.padding(horizontal = 4.dp),
                         ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                            Icon(pageBackIcon(), contentDescription = stringResource(Res.string.back))
                         }
                     },
                     actions = {
-                        IconButton(
+                        PageBarButton(
                             onClick = { editingCover = currentType },
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
-                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.padding(horizontal = 4.dp),
                         ) {
                             Icon(MetrolistIcons.Outlined.Edit, contentDescription = stringResource(Res.string.edit_playlist_cover))
                         }
@@ -797,19 +795,17 @@ fun AutoPlaylistScreen(
                                 }
                             }
                         if (currentType != "liked") {
-                            IconButton(
+                            PageBarButton(
                                 onClick = { showCollectionMenu = true },
-                                modifier = Modifier.tvFocusHighlight(CircleShape),
-                                shapes = IconButtonDefaults.shapes(),
+                                modifier = Modifier.padding(horizontal = 4.dp),
                             ) {
                                 Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_actions))
                             }
                         }
                         if (action != null) {
-                            IconButton(
-                                modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                            PageBarButton(
+                                modifier = Modifier.padding(horizontal = 4.dp).navigationPopupSource(),
                                 onClick = action,
-                                shapes = IconButtonDefaults.shapes(),
                             ) {
                                 if (currentType == "uploaded" && isUploading) {
                                     LoadingIndicator(

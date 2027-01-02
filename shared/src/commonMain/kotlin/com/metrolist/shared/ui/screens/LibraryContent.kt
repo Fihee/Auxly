@@ -17,9 +17,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -82,6 +84,7 @@ import com.metrolist.shared.constants.ArtistFilter
 import com.metrolist.shared.constants.GridRowSpacing
 import com.metrolist.shared.constants.GridScreenPadding
 import com.metrolist.shared.constants.GridTileSpacing
+import com.metrolist.shared.constants.SectionGridCells
 import com.metrolist.shared.constants.currentGridCells
 import com.metrolist.shared.constants.gridTileColumns
 import com.metrolist.shared.generated.resources.Res
@@ -91,8 +94,10 @@ import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.library_albums_liked_empty
 import com.metrolist.shared.generated.resources.library_artists_subscribed_empty
 import com.metrolist.shared.generated.resources.library_load_failed
+import com.metrolist.shared.generated.resources.library_recently_added
 import com.metrolist.shared.generated.resources.liked
 import com.metrolist.shared.generated.resources.song_count
+import com.metrolist.shared.generated.resources.songs
 import com.metrolist.shared.generated.resources.subscribed
 import com.metrolist.shared.generated.resources.try_again
 import com.metrolist.shared.generated.resources.you
@@ -115,6 +120,7 @@ import com.metrolist.shared.model.parseDisplayCount
 import com.metrolist.shared.model.thumbnailAspectRatio
 import com.metrolist.shared.settings.ArtistNameAliases
 import com.metrolist.shared.settings.BlockedContent
+import com.metrolist.shared.settings.GridItemSize
 import com.metrolist.shared.settings.HiddenLibraryItem
 import com.metrolist.shared.settings.HiddenLibraryItemKey
 import com.metrolist.shared.settings.HiddenLibraryItemType
@@ -146,6 +152,11 @@ import com.metrolist.shared.ui.components.libraryArtwork
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.menuAnchorSemantics
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.design.lens.LensActionButton
+import com.metrolist.shared.ui.design.lens.LensLibraryBack
+import com.metrolist.shared.ui.design.lens.LensLibraryRow
+import com.metrolist.shared.ui.design.lens.LensSortRow
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -492,11 +503,15 @@ fun LibraryContent(
         if (isSearchOpen) onSearchQueryChange?.invoke("")
         onSearchToggle()
     }
-    Box(modifier.fillMaxSize()) {
+    val lens = usesLensLook()
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // Wide windows keep the row of filters, where a list across the page would be mostly empty.
+        val showsLensList = lens && maxWidth < LensListMaxWidth
+        val showsLensRoot = showsLensList && effectiveFilter == null && !isSearchOpen && searchQuery.isBlank()
         val prepared = preparedItems
         if (prepared == null) {
             ContainedLoadingIndicator(Modifier.align(Alignment.Center))
-            return@Box
+            return@BoxWithConstraints
         }
         val searchedItems =
             remember(prepared, reorderEnabled, reorderOrder) {
@@ -530,12 +545,13 @@ fun LibraryContent(
                 if (!isGridView) {
                     GridCells.Fixed(1)
                 } else if (useGridItemSize) {
-                    pinchColumns.takeIf { it > 0 }?.let { GridCells.Fixed(it) } ?: currentGridCells()
+                    pinchColumns.takeIf { it > 0 }?.let { GridCells.Fixed(it) }
+                        ?: if (lens && Settings.shared.gridItemSize == GridItemSize.BIG) SectionGridCells else currentGridCells()
                 } else {
                     LibraryGridCells(gridColumns)
                 },
-                horizontalGap = if (sizedGrid) GridTileSpacing else gridGap,
-                verticalGap = if (sizedGrid) GridRowSpacing else gridGap,
+                horizontalGap = if (sizedGrid) (if (lens) 12.dp else GridTileSpacing) else gridGap,
+                verticalGap = if (sizedGrid) (if (lens) 16.dp else GridRowSpacing) else gridGap,
             )
         val retainedScrollState = scrollState
         val motionScheme = MaterialTheme.motionScheme
@@ -606,6 +622,20 @@ fun LibraryContent(
                         verticalArrangement = Arrangement.spacedBy(layout.verticalGap),
                     ) {
                         item(key = "library_header", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
+                            if (showsLensList) {
+                                LensLibraryHeader(
+                                    text = text,
+                                    selectedFilter = effectiveFilter,
+                                    showsRows = showsLensRoot,
+                                    isGridView = isGridView,
+                                    sortType = effectiveSortType,
+                                    isSearchOpen = isSearchOpen,
+                                    onSearchToggle = toggleSearch,
+                                    onFilterChange = onFilterChange,
+                                    onGridViewChange = onGridViewChange,
+                                )
+                                return@item
+                            }
                             LibraryHeader(
                                 text = text,
                                 selectedFilter = effectiveFilter,
@@ -657,7 +687,8 @@ fun LibraryContent(
                             }
                         }
                         items(
-                            count = searchedAutoPlaylists.size,
+                            // The Lens Library shows these under Playlists.
+                            count = if (showsLensRoot) 0 else searchedAutoPlaylists.size,
                             key = { "auto_${searchedAutoPlaylists[it].type}" },
                             contentType = { "auto_playlist" },
                             span = { GridItemSpan(if (isGridView) 1 else maxLineSpan) },
@@ -679,7 +710,7 @@ fun LibraryContent(
                                 }
                             }
                         }
-                        if (searchedItems.isEmpty() && searchedAutoPlaylists.isEmpty() && !error) {
+                        if (searchedItems.isEmpty() && (searchedAutoPlaylists.isEmpty() || showsLensRoot) && !error) {
                             item(key = "library_empty", contentType = "status", span = { GridItemSpan(maxLineSpan) }) {
                                 Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                                     if (isLoading) {
@@ -856,34 +887,7 @@ private fun LibraryHeader(
             label = { text.filterLabels.getValue(it) },
             modifier = Modifier.padding(top = 1.dp),
             contentPadding = PaddingValues(horizontal = 2.dp),
-            trailingContent = {
-                if (selectedFilter == LibraryFilter.ALBUMS) {
-                    AlbumFilter.entries.forEach { filter ->
-                        LibrarySourceChip(
-                            label =
-                                when (filter) {
-                                    AlbumFilter.LIKED -> Res.string.liked
-                                    AlbumFilter.LIBRARY -> Res.string.filter_library
-                                },
-                            selected = Settings.shared.albumFilter == filter,
-                            onClick = { Settings.shared.albumFilter = filter },
-                        )
-                    }
-                }
-                if (selectedFilter == LibraryFilter.ARTISTS) {
-                    ArtistFilter.entries.forEach { filter ->
-                        LibrarySourceChip(
-                            label =
-                                when (filter) {
-                                    ArtistFilter.LIKED -> Res.string.subscribed
-                                    ArtistFilter.LIBRARY -> Res.string.filter_library
-                                },
-                            selected = Settings.shared.artistFilter == filter,
-                            onClick = { Settings.shared.artistFilter = filter },
-                        )
-                    }
-                }
-            },
+            trailingContent = { LibrarySourceChips(selectedFilter) },
         )
         Row(
             // LazyVerticalGrid supplies unbounded height, which can inflate expressive buttons under release optimizations.
@@ -991,6 +995,125 @@ private fun LibraryHeader(
                     )
                 }
             }
+        }
+    }
+}
+
+private val LensListMaxWidth = 600.dp
+
+private val LensLibraryRows =
+    listOf(
+        LibraryFilter.PLAYLISTS to MetrolistIcons.AutoMirrored.Filled.PlaylistPlay,
+        LibraryFilter.ARTISTS to MetrolistIcons.Outlined.Person,
+        LibraryFilter.ALBUMS to MetrolistIcons.Outlined.Album,
+        LibraryFilter.TRACKS to MetrolistIcons.Outlined.MusicNote,
+        LibraryFilter.LIKED to MetrolistIcons.Outlined.FavoriteBorder,
+        LibraryFilter.DOWNLOADED to MetrolistIcons.Outlined.Download,
+        LibraryFilter.PODCASTS to MetrolistIcons.Outlined.Podcasts,
+    )
+
+@Composable
+private fun LibraryContentText.lensLabel(filter: LibraryFilter): String =
+    if (filter == LibraryFilter.TRACKS) stringResource(Res.string.songs) else filterLabels.getValue(filter)
+
+/** The Lens Library opens with a list of what it holds, as in Apple Music, and each line leads to one kind of item. */
+@Composable
+private fun LensLibraryHeader(
+    text: LibraryContentText,
+    selectedFilter: LibraryFilter?,
+    showsRows: Boolean,
+    isGridView: Boolean,
+    sortType: LibrarySortType,
+    isSearchOpen: Boolean,
+    onSearchToggle: () -> Unit,
+    onFilterChange: (LibraryFilter?) -> Unit,
+    onGridViewChange: (Boolean) -> Unit,
+) {
+    val sortingFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
+    val sorting = Settings.shared.librarySorting(sortingFilter)
+    Column(Modifier.fillMaxWidth()) {
+        if (showsRows) {
+            val rows = LensLibraryRows.filterNot { (filter, _) -> filter == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts }
+            rows.forEachIndexed { index, (filter, icon) ->
+                LensLibraryRow(
+                    icon = icon,
+                    label = text.lensLabel(filter),
+                    showDivider = index < rows.lastIndex,
+                    onClick = { onFilterChange(filter) },
+                )
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+        if (selectedFilter != null) {
+            LensLibraryBack(text.lensLabel(selectedFilter)) { onFilterChange(null) }
+            if (selectedFilter == LibraryFilter.ALBUMS || selectedFilter == LibraryFilter.ARTISTS) {
+                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LibrarySourceChips(selectedFilter)
+                }
+            }
+        }
+        LensSortRow(
+            options = LibrarySortType.entries.filter { it.isAvailableFor(selectedFilter) },
+            selectedOption = sortType,
+            title =
+                if (sortType == LibrarySortType.RECENTLY_ADDED && selectedFilter == null) {
+                    stringResource(Res.string.library_recently_added)
+                } else {
+                    text.sortLabels.getValue(sortType)
+                },
+            optionLabel = { text.sortLabels.getValue(it) },
+            onOptionSelected = { option ->
+                Settings.shared.setLibrarySorting(
+                    sortingFilter,
+                    LibrarySorting(LibraryContentSort.valueOf(option.name), option.defaultDirection),
+                )
+            },
+            direction = sorting.direction,
+            onDirectionChange = { Settings.shared.setLibrarySorting(sortingFilter, sorting.copy(direction = it)) },
+            directionEnabled = sortType != LibrarySortType.MANUAL,
+            large = selectedFilter == null,
+        ) {
+            LensActionButton(
+                if (isSearchOpen) MetrolistIcons.Default.Close else MetrolistIcons.Default.Search,
+                text.search,
+                onSearchToggle,
+                selected = isSearchOpen,
+            )
+            LensActionButton(
+                if (isGridView) MetrolistIcons.AutoMirrored.Outlined.List else MetrolistIcons.Default.GridView,
+                if (isGridView) text.list else text.grid,
+                { onGridViewChange(!isGridView) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibrarySourceChips(selectedFilter: LibraryFilter?) {
+    if (selectedFilter == LibraryFilter.ALBUMS) {
+        AlbumFilter.entries.forEach { filter ->
+            LibrarySourceChip(
+                label =
+                    when (filter) {
+                        AlbumFilter.LIKED -> Res.string.liked
+                        AlbumFilter.LIBRARY -> Res.string.filter_library
+                    },
+                selected = Settings.shared.albumFilter == filter,
+                onClick = { Settings.shared.albumFilter = filter },
+            )
+        }
+    }
+    if (selectedFilter == LibraryFilter.ARTISTS) {
+        ArtistFilter.entries.forEach { filter ->
+            LibrarySourceChip(
+                label =
+                    when (filter) {
+                        ArtistFilter.LIKED -> Res.string.subscribed
+                        ArtistFilter.LIBRARY -> Res.string.filter_library
+                    },
+                selected = Settings.shared.artistFilter == filter,
+                onClick = { Settings.shared.artistFilter = filter },
+            )
         }
     }
 }

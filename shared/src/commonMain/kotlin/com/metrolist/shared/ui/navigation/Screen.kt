@@ -216,3 +216,8 @@ fun visibleSidebarScreens(configuration: String): List<Screen> =
             if (parts.getOrNull(1)?.toBooleanStrictOrNull() != true) return@mapNotNull null
             screenForNavigationId(parts[0])
         }.distinct()
+
+/** The page behind the New tab of the Lens look: new albums, charts, moods and music videos. */
+const val NEW_MUSIC_BROWSE_ID = "FEmusic_explore"
+
+val NewMusicScreen: Screen = Screen.Browse(NEW_MUSIC_BROWSE_ID)

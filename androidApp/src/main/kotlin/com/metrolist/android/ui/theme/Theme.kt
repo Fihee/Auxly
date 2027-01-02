@@ -40,6 +40,7 @@ import com.metrolist.shared.ui.theme.LocalPlayerDarkThemeColorScheme
 import com.metrolist.shared.ui.theme.MetrolistShapes
 import com.metrolist.shared.ui.theme.ThemeColorExtractor
 import com.metrolist.shared.ui.theme.animateColorScheme
+import com.metrolist.shared.ui.theme.appLook
 import com.metrolist.shared.ui.theme.orIfIllegible
 import com.metrolist.shared.ui.theme.pureBlack
 import com.metrolist.shared.ui.theme.rememberAppMotionScheme
@@ -67,11 +68,19 @@ fun MetrolistTheme(
         if (darkTheme) baseColorScheme else rememberAppColorScheme(true, themeColor, themeColorFromArtwork, dynamicColor)
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
-            } else {
-                baseColorScheme
+        remember(
+            isTv,
+            baseColorScheme,
+            pureBlack,
+            darkTheme,
+            Settings.shared.usesLensLook,
+            Settings.shared.lensThemeColors,
+            Settings.shared.usesHighContrast,
+        ) {
+            when {
+                !isTv -> baseColorScheme.appLook(darkTheme, pureBlack)
+                darkTheme && pureBlack -> baseColorScheme.pureBlack()
+                else -> baseColorScheme
             }
         }
 
@@ -86,7 +95,7 @@ fun MetrolistTheme(
     CompositionLocalProvider(LocalPlayerDarkThemeColorScheme provides playerDarkColorScheme) {
         MaterialExpressiveTheme(
             colorScheme = animatedColorScheme,
-            typography = getAppTypography(),
+            typography = getAppTypography().appLook(),
             shapes = MetrolistShapes,
             motionScheme = motionScheme,
         ) {

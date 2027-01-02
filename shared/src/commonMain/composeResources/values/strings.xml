@@ -236,6 +236,7 @@
 
     <!-- Sort menu -->
     <!-- Translators: Label for sort by create date in the Home and browse screens and Library. -->
+    <string name="library_recently_added">Recently added</string>
     <string name="sort_by_create_date">Date added</string>
     <!-- Translators: Label for sort by name in the Library and Home and browse screens. -->
     <string name="sort_by_name">Name</string>
@@ -1047,6 +1048,16 @@
     <string name="appearance_title">Appearance</string>
     <!-- Translators: Option or section label for theme in the Appearance settings. -->
     <string name="appearance_theme">Theme</string>
+    <!-- Translators: Title of the setting that chooses how the whole app looks: Lens or Metrolist. -->
+    <string name="app_look">App look</string>
+    <!-- Translators: Supporting text for the App look setting. -->
+    <string name="app_look_description">Lens has large covers, plain backgrounds and glass bars. Metrolist has the Material design of the original app</string>
+    <!-- Translators: Name of a look in the App look setting. Metrolist is the name of an app. -->
+    <string name="app_look_metrolist">Metrolist</string>
+    <!-- Translators: Title of a switch. Lens is the name of a look. Off, Lens uses its own blue for buttons and selected items. -->
+    <string name="lens_theme_colors">Use theme colors in Lens</string>
+    <!-- Translators: Supporting text for the switch "Use theme colors in Lens". -->
+    <string name="lens_theme_colors_description">Color buttons and selected items from the theme, wallpaper or song instead of blue</string>
     <!-- Translators: Option or section label for style in the Appearance settings. -->
     <string name="appearance_style">Style</string>
     <!-- Translators: Option or section label for app icon in the Appearance settings. -->
@@ -6504,7 +6515,31 @@
     <!-- Translators: A jam is a shared listening session where one device plays and friends nearby control the queue. -->
     <string name="jam_title">Jam</string>
     <string name="jam_open">Start or join a jam</string>
-    <string name="jam_description">One device plays the music. Friends on the same Wi-Fi join to add songs, pause and skip from their own devices.</string>
+    <string name="jam_together">We're together</string>
+    <string name="jam_together_description">Music plays on this device. Everyone on your Wi-Fi controls the queue from their own phone.</string>
+    <string name="jam_join_title">Join a jam</string>
+    <string name="jam_searching">Jams on this Wi-Fi appear here</string>
+    <string name="jam_your_jam">Your jam</string>
+    <string name="jam_playing_here">Music plays on this device</string>
+    <string name="jam_scan_title">Scan to join</string>
+    <string name="jam_scan_open">Friends on the same Wi-Fi join right away.</string>
+    <string name="jam_scan_ask">Friends on the same Wi-Fi join once you accept them.</string>
+    <string name="jam_person_here">In the jam</string>
+    <string name="jam_remove">Remove</string>
+    <!-- Screen reader label. %1$s is the name of a device. -->
+    <string name="jam_remove_device">Remove %1$s</string>
+    <string name="jam_settings">Jam settings</string>
+    <string name="jam_ask">Ask before someone joins</string>
+    <string name="jam_ask_description">When this is off, anyone on the same Wi-Fi can join your jam</string>
+    <string name="jam_guests_control">Everyone controls the queue</string>
+    <string name="jam_guests_control_description">When this is off, friends can only add songs to your jam</string>
+    <!-- %1$s is the name of the device that plays the music. -->
+    <string name="jam_playing_on">Music plays on %1$s</string>
+    <string name="jam_guest_help">Play any song and it joins the queue. You can also pause, skip, reorder and remove songs, unless the host turned that off.</string>
+    <string name="jam_guest_title">In a jam</string>
+    <string name="jam_waiting_for_host">Waiting for the host to let you in</string>
+    <string name="jam_error_refused">The host did not let you in.</string>
+    <string name="jam_error_removed">The host removed you from this jam.</string>
     <string name="jam_start">Start a jam</string>
     <string name="jam_scan">Scan code</string>
     <string name="jam_scan_hint">Point the camera at the code on the host's screen</string>
@@ -6512,13 +6547,8 @@
     <string name="jam_join">Join</string>
     <!-- Translators: Question shown after the user opens a jam link. -->
     <string name="jam_join_question">Join this jam? Music on this device pauses while you control the host's music.</string>
-    <string name="jam_share_hint">Friends on the same Wi-Fi join right away with this code. Anyone who finds the jam without it needs you to accept them.</string>
     <!-- Translators: Heading above the jams that other devices on this network are hosting. -->
-    <string name="jam_nearby">Jams on this Wi-Fi</string>
-    <!-- Translators: %1$s is the name of the device that hosts the jam. -->
-    <string name="jam_join_nearby">Ask to join %1$s</string>
-    <!-- Translators: %1$s is the name of the host's device. -->
-    <string name="jam_waiting">Waiting for %1$s to let you in</string>
+    <string name="jam_nearby_row">Jam on your Wi-Fi</string>
     <!-- Translators: %1$s is a number that both people can compare on their screens. -->
     <string name="jam_request_code">Code: %1$s</string>
     <!-- Translators: %1$s is the name of the device that asks to join. -->
@@ -6527,24 +6557,27 @@
     <string name="jam_decline">Decline</string>
     <string name="jam_code_description">QR code for joining this jam</string>
     <string name="jam_no_guests">Nobody has joined yet</string>
-    <!-- Translators: %1$s is a list of device names. -->
-    <string name="jam_guests">In the jam: %1$s</string>
     <string name="jam_copy_link">Copy link</string>
     <string name="jam_end">End jam</string>
     <string name="jam_leave">Leave jam</string>
-    <!-- Translators: %1$s is the name of the device that plays the music. -->
-    <string name="jam_connected">You control the music on %1$s. Songs you play are added to its queue.</string>
     <string name="jam_connecting">Connecting to the jam…</string>
-    <string name="jam_error_invalid_link">This is not a jam code.</string>
+    <string name="jam_error_unknown_code">This is not a jam code. On the other device, open Jam and press Start a jam. Then scan the code it shows, or copy its link.</string>
+    <string name="jam_error_update_needed">This jam comes from a newer version of the app. Update this device to join it.</string>
+    <!-- %1$s is the name of another music app, such as Apple Music. -->
+    <string name="jam_other_app">This is a jam from %1$s, so only %1$s can join it.</string>
+    <!-- %1$s is the name of another music app, such as Apple Music. -->
+    <string name="jam_open_other_app">Open in %1$s</string>
+    <string name="jam_error_not_reached">The other device could not be reached.</string>
+    <string name="jam_fix_same_wifi">Connect both devices to the same Wi-Fi, and keep this app open on both.</string>
+    <string name="jam_fix_hotspot">Work, school and guest Wi-Fi often keep devices apart. If that is yours, connect both devices to a phone's hotspot instead.</string>
+    <string name="jam_fix_permissions">On an iPhone or iPad, allow Local Network for this app in Settings. On Windows, allow this app through the firewall.</string>
     <string name="jam_error_no_network">Connect to Wi-Fi first. A jam works only between devices on the same network.</string>
     <string name="jam_error_start_failed">The jam could not start. Check your network and try again.</string>
     <string name="jam_error_room_active">Leave your Listen Together room before you start or join a jam.</string>
-    <string name="jam_error_unreachable">The host could not be reached. Check that both devices are on the same Wi-Fi.</string>
-    <string name="jam_error_declined">The host did not let you in. You can still join with the host's code.</string>
     <string name="jam_error_ended">This jam has ended.</string>
-    <string name="phone_mic">Phone mic</string>
-    <string name="phone_mic_title">Sing with a phone</string>
-    <string name="phone_mic_open">Use a phone as the microphone</string>
+    <string name="phone_mic">Karaoke mic</string>
+    <string name="phone_mic_title">Karaoke mic</string>
+    <string name="phone_mic_open">Use a phone as the karaoke mic</string>
     <string name="phone_mic_description">One device plays the song and your voice. A phone on the same Wi-Fi is the microphone. Both need this app.</string>
     <string name="phone_mic_be_speaker">Play on this device</string>
     <string name="phone_mic_be_microphone">Use this phone as the microphone</string>
@@ -6575,7 +6608,7 @@
     <string name="phone_mic_unmute">Unmute</string>
     <string name="phone_mic_stop">Stop microphone</string>
     <string name="phone_mic_error_permission">Allow the microphone in the system settings to sing with this phone.</string>
-    <string name="phone_mic_error_invalid_link">This is not a microphone code.</string>
+    <string name="phone_mic_error_invalid_link">This is not a karaoke mic code.</string>
     <string name="phone_mic_error_no_network">Connect to Wi-Fi first. Both devices must be on the same network.</string>
     <string name="phone_mic_error_no_microphone">The microphone could not start. Disconnect Bluetooth headsets and close other apps that record.</string>
     <string name="phone_mic_error_no_speaker">This device could not play your voice. Check its sound output and try again.</string>

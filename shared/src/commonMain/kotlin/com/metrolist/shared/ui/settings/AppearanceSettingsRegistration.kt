@@ -18,10 +18,16 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.app_look
+import com.metrolist.shared.generated.resources.app_look_description
+import com.metrolist.shared.generated.resources.app_look_metrolist
+import com.metrolist.shared.generated.resources.lens_theme_colors
+import com.metrolist.shared.generated.resources.lens_theme_colors_description
 import com.metrolist.shared.generated.resources.player_type_lens
 import com.metrolist.shared.settings.AndroidRefreshRateMode
 import com.metrolist.shared.settings.AnimatedCoverResolution
 import com.metrolist.shared.settings.AppLayout
+import com.metrolist.shared.settings.AppLook
 import com.metrolist.shared.settings.CoverArtSource
 import com.metrolist.shared.settings.DensityScale
 import com.metrolist.shared.settings.LibraryGridColumnsRange
@@ -102,6 +108,27 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                 selectedChoiceId = selectedThemeMode.name,
             ) { id ->
                 settings.themeMode = ThemeMode.valueOf(id)
+            }
+            val appLookChoices =
+                listOf(
+                    SettingsChoice(AppLook.LENS.name, stringResource(Res.string.player_type_lens)),
+                    SettingsChoice(AppLook.METROLIST.name, stringResource(Res.string.app_look_metrolist)),
+                )
+            choice(
+                id = "appLook",
+                title = stringResource(Res.string.app_look),
+                description = stringResource(Res.string.app_look_description),
+                valueLabel = appLookChoices.first { it.id == settings.appLook.name }.label,
+                choices = appLookChoices,
+                selectedChoiceId = settings.appLook.name,
+            ) { settings.selectAppLook(AppLook.valueOf(it)) }
+            if (settings.usesLensLook) {
+                switch(
+                    id = "lensThemeColors",
+                    title = stringResource(Res.string.lens_theme_colors),
+                    description = stringResource(Res.string.lens_theme_colors_description),
+                    checked = settings.lensThemeColors,
+                ) { settings.lensThemeColors = it }
             }
             val appIconChoices = host.hostChoices[SettingsHostChoice.APP_ICON].orEmpty()
             if (appIconChoices.isNotEmpty()) {

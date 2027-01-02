@@ -88,9 +88,10 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.state.setArtistSubscribed
 import com.metrolist.shared.ui.components.AddSongSheetContent
+import com.metrolist.shared.ui.components.CollectionHeaderNavigation
+import com.metrolist.shared.ui.components.CollectionLoadingPlaceholder
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
-import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -165,20 +166,11 @@ internal fun MobileAlbumScreen(
 
     when {
         isLoading && albumPage == null -> {
-            LoadingScreen(modifier.fillMaxSize())
+            Box(modifier) { CollectionHeaderNavigation(onBack) { CollectionLoadingPlaceholder() } }
         }
 
         albumPage == null -> {
-            Column(
-                modifier = modifier.fillMaxSize().padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(loadError ?: errorText)
-                Button(onClick = loader::load, modifier = Modifier.padding(top = 12.dp), shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.retry))
-                }
-            }
+            DetailLoadError(loadError ?: errorText, onRetry = loader::load, onBack = onBack, modifier = modifier)
         }
 
         else -> {
@@ -619,20 +611,11 @@ internal fun MobilePlaylistScreen(
 
     when {
         isLoading -> {
-            LoadingScreen(modifier.fillMaxSize())
+            Box(modifier) { CollectionHeaderNavigation(onBack) { CollectionLoadingPlaceholder() } }
         }
 
         loadError != null || playlistData == null -> {
-            Column(
-                modifier = modifier.fillMaxSize().padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(loadError ?: errorText)
-                Button(onClick = { reloadKey++ }, modifier = Modifier.padding(top = 12.dp), shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.retry))
-                }
-            }
+            DetailLoadError(loadError ?: errorText, onRetry = { reloadKey++ }, onBack = onBack, modifier = modifier)
         }
 
         else -> {
@@ -1166,4 +1149,27 @@ internal fun MobileAboutArtistScreen(
         onBackClick = onBack,
         bottomContentPadding = bottomContentPadding,
     )
+}
+
+@Composable
+private fun DetailLoadError(
+    message: String,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier) {
+        CollectionHeaderNavigation(onBack) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(message)
+                Button(onClick = onRetry, modifier = Modifier.padding(top = 12.dp), shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.retry))
+                }
+            }
+        }
+    }
 }

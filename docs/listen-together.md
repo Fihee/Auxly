@@ -1,5 +1,7 @@
 # Listen Together
 
+This build hides Listen Together. `Settings.listenTogetherAvailable` is off, so `listenTogetherEnabled` reads as off whatever people saved, no screen, menu, setting or link opens a room, and nothing contacts the server. Set it on to bring the feature back. The Jam button opens the [same Wi-Fi jam](device-connect.md#jam) instead.
+
 ## Protocol
 
 Coordinate schema changes upstream. Do not modify `metroproto` here. Keep these representations synchronized:

@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.queue_current_paused
 import com.metrolist.shared.generated.resources.queue_current_playing
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.LocalContentObscured
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
@@ -74,6 +75,7 @@ fun animatedCurrentSongArtworkShape(
     isCurrent: Boolean,
     inactiveShape: Shape,
 ): Shape {
+    if (Settings.shared.usesLensLook) return inactiveShape
     val initialCurrent = remember { isCurrent }
     var hasBeenCurrent by remember { mutableStateOf(initialCurrent) }
     if (isCurrent) hasBeenCurrent = true
@@ -196,6 +198,7 @@ fun rememberCurrentSongArtworkRotation(
     isCurrent: Boolean,
     isPlaying: Boolean,
 ): State<Float> {
+    if (Settings.shared.usesLensLook) return ZeroFloatState
     var hasBeenCurrent by remember { mutableStateOf(isCurrent) }
     if (isCurrent) hasBeenCurrent = true
     if (!hasBeenCurrent) return ZeroFloatState

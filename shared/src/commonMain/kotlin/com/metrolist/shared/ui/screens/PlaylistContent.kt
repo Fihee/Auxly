@@ -82,10 +82,12 @@ import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.components.ScrollableListBox
 import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.SongListItem
+import com.metrolist.shared.ui.components.collectionSectionStyle
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.rememberSongTempos
+import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.components.totalDurationText
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -633,7 +635,7 @@ fun PlaylistContent(
                                                     item(key = "suggestions_title") {
                                                         Text(
                                                             text = text.suggestions,
-                                                            style = MaterialTheme.typography.titleLargeEmphasized,
+                                                            style = collectionSectionStyle(),
                                                             modifier = Modifier.padding(16.dp),
                                                         )
                                                     }
@@ -804,7 +806,7 @@ fun PlaylistContent(
                                         count = displayedSongs.size,
                                         sourceIndex = displayedIndices?.get(index) ?: index,
                                         itemKey = songKeys[index],
-                                        modifier = itemModifier.padding(horizontal = CollectionHeaderHorizontalPadding),
+                                        modifier = itemModifier.padding(horizontal = songRowHorizontalPadding()),
                                         currentSongId = currentSongIdState,
                                         currentQueueItemId = currentQueueItemIdState,
                                         preferQueueItemId = preferQueueItemIdState,
@@ -834,7 +836,7 @@ fun PlaylistContent(
                                     Box(itemModifier) {
                                         Text(
                                             text = text.suggestions,
-                                            style = MaterialTheme.typography.titleLargeEmphasized,
+                                            style = collectionSectionStyle(),
                                             modifier = Modifier.padding(16.dp),
                                         )
                                     }
@@ -852,7 +854,7 @@ fun PlaylistContent(
                                         index = index,
                                         count = effectiveSuggestions.size,
                                         offset = displayedSongs.size,
-                                        modifier = itemModifier.padding(horizontal = CollectionHeaderHorizontalPadding),
+                                        modifier = itemModifier.padding(horizontal = songRowHorizontalPadding()),
                                         currentSongId = currentSongIdState,
                                         currentQueueItemId = currentQueueItemIdState,
                                         preferQueueItemId = preferQueueItemIdState,

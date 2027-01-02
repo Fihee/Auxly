@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -180,8 +181,19 @@ class DeviceConnectManager
 
         @Volatile private var jamKnock: JamKnock? = null
 
-        // Devices the host turned away stay out until the next jam, unless they scan the code.
+        // Devices the host turned away or removed stay out until the next jam.
         @Volatile private var declinedGuests = emptySet<String>()
+
+        @Volatile private var removedGuests = emptySet<String>()
+
+        // Guests who were let in may return with the secret they had, even after the host asked for a new one.
+        @Volatile private var admittedGuests = emptySet<String>()
+
+        @Volatile private var retiredSecrets = emptyList<ByteArray>()
+
+        private val asksBeforeJoining: Boolean get() = settings.jamAskBeforeJoining
+
+        private var jamRulesJob: Job? = null
         private var jamVisitJob: Job? = null
         private val jamActive: Boolean get() = hostSecret != null || jamVisit != null || jamKnock != null
 
@@ -254,6 +266,7 @@ class DeviceConnectManager
                 send = ::sendPlayback,
                 useLegacyShuffle = { settings.useLegacyShuffle },
                 onJamLeft = { scope.launch { stopJam() } },
+                jamGuestsControlQueue = { settings.jamGuestsControlQueue },
                 defaultDeviceId = {
                     settings.deviceConnectDefaultDeviceId.takeIf { id ->
                         state.value.pairedDevices.any { it.deviceId == id }
@@ -318,6 +331,9 @@ class DeviceConnectManager
                         if (jamAddresses(localAddressProvider()).isEmpty()) return@withLock failJam(JamError.NO_NETWORK)
                         hostSecret = DeviceCrypto.secureRandomBytes(JAM_SECRET_BYTES)
                         declinedGuests = emptySet()
+                        removedGuests = emptySet()
+                        admittedGuests = emptySet()
+                        retiredSecrets = emptyList()
                         startOrRestartRuntime(context)
                         if (!_state.value.enabled) {
                             stopJamLocked()
@@ -326,9 +342,24 @@ class DeviceConnectManager
                         _jam.value = JamState(role = JamRole.HOST, hostId = _state.value.localDeviceId)
                         refreshJamLink()
                         lifecycleMutex.withLock { if (!advertisesJam) restartDiscovery() }
+                        jamRulesJob =
+                            scope.launch { snapshotFlow { asksBeforeJoining }.drop(1).collect { asks -> applyJoinRule(asks) } }
                         logInfo("Jam started.")
                     }
                 }.await()
+
+        private suspend fun applyJoinRule(asks: Boolean) {
+            jamMutex.withLock {
+                val secret = hostSecret ?: return
+                if (asks) {
+                    // Links shared until now would let anyone in without asking.
+                    retiredSecrets += secret
+                    hostSecret = DeviceCrypto.secureRandomBytes(JAM_SECRET_BYTES)
+                }
+                refreshJamLink()
+            }
+            if (!asks) _jam.value.requests.forEach { answerJamRequest(it.id, accept = true) }
+        }
 
         /** Joins the jam in [link] as a guest. Progress and failures appear in [jam]. */
         suspend fun joinJam(
@@ -337,8 +368,18 @@ class DeviceConnectManager
         ) = scope
             .async {
                 jamMutex.withLock {
-                    val invite = JamInvite.parse(link) ?: return@withLock failJam(JamError.INVALID_LINK)
+                    val invite =
+                        JamInvite.parse(link) ?: return@withLock failJam(
+                            if (JamInvite.isFromNewerVersion(link)) JamError.UPDATE_NEEDED else JamError.INVALID_LINK,
+                        )
                     if (invite.hostId == localInfoProvider().deviceId) return@withLock
+                    if (invite.needsApproval) {
+                        val addresses = invite.reachableOrder(localAddressProvider())
+                        return@withLock askToJoin(
+                            JamKnock(NearbyJam(invite.hostId, "", addresses.first(), invite.port), addresses),
+                            context,
+                        )
+                    }
                     if (jamVisit?.invite?.secret?.contentEquals(invite.secret) == true) return@withLock
                     if (remote.transferBlocked()) return@withLock failJam(JamError.ROOM_ACTIVE)
                     stopJamLocked()
@@ -358,24 +399,27 @@ class DeviceConnectManager
         suspend fun joinNearbyJam(
             jam: NearbyJam,
             context: Any?,
-        ) = scope
-            .async {
-                jamMutex.withLock {
-                    if (jam.hostId == localInfoProvider().deviceId || jamKnock?.jam?.hostId == jam.hostId) return@withLock
-                    if (jamVisit?.invite?.hostId == jam.hostId) return@withLock
-                    if (remote.transferBlocked()) return@withLock failJam(JamError.ROOM_ACTIVE)
-                    stopJamLocked()
-                    val knock = JamKnock(jam)
-                    jamKnock = knock
-                    _jam.value = JamState(role = JamRole.GUEST, hostId = jam.hostId, waitingFor = jam.name)
-                    startOrRestartRuntime(context)
-                    if (!_state.value.enabled) {
-                        stopJamLocked()
-                        return@withLock failJam(JamError.START_FAILED)
-                    }
-                    jamVisitJob = scope.launch { knockAndVisit(knock) }
-                }
-            }.await()
+        ) = scope.async { jamMutex.withLock { askToJoin(JamKnock(jam), context) } }.await()
+
+        /** Caller must hold [jamMutex]. */
+        private suspend fun askToJoin(
+            knock: JamKnock,
+            context: Any?,
+        ) {
+            val jam = knock.jam
+            if (jam.hostId == localInfoProvider().deviceId || jamKnock?.jam?.hostId == jam.hostId) return
+            if (jamVisit?.invite?.hostId == jam.hostId) return
+            if (remote.transferBlocked()) return failJam(JamError.ROOM_ACTIVE)
+            stopJamLocked()
+            jamKnock = knock
+            _jam.value = JamState(role = JamRole.GUEST, hostId = jam.hostId, waitingFor = jam.name)
+            startOrRestartRuntime(context)
+            if (!_state.value.enabled) {
+                stopJamLocked()
+                return failJam(JamError.START_FAILED)
+            }
+            jamVisitJob = scope.launch { knockAndVisit(knock) }
+        }
 
         /** Answers one of the [JamState.requests]. */
         fun answerJamRequest(
@@ -383,6 +427,16 @@ class DeviceConnectManager
             accept: Boolean,
         ) {
             scope.launch { stateMutex.withLock { connections[requestId] }?.answerKnock(accept) }
+        }
+
+        /** Takes a guest out of this device's jam and keeps it out until the next one. */
+        fun removeJamGuest(deviceId: String) {
+            removedGuests += deviceId
+            scope.launch {
+                stateMutex
+                    .withLock { connections.values.filter { it.isJam && it.device.id == deviceId } }
+                    .forEach { it.close(intentional = true, byeReason = REJECT_JAM_REMOVED) }
+            }
         }
 
         /** Looks for jams on this network for as long as the flow is collected, whether or not Device Connect is on. */
@@ -450,6 +504,7 @@ class DeviceConnectManager
             jamVisit = null
             jamKnock = null
             jamVisitJob?.cancel()
+            jamRulesJob?.cancel()
             jamVisitJob = null
             hostId?.let(remote::unfollow)
             stateMutex.withLock { connections.values.toList() }.forEach { it.leaveJam() }
@@ -480,8 +535,12 @@ class DeviceConnectManager
                 remote.follow(jam.hostId)
                 return finishKnock(knock, null)
             }
-            connectTo(jam.host, jam.port, jam.hostId, jam.name, "", allowNewPairing = true, knock = knock)
-            if (stateMutex.withLock { connections.values.none { it.knock === knock } }) knock.refuse(JamError.UNREACHABLE)
+            val reached =
+                knock.addresses.any { address ->
+                    connectTo(address, jam.port, jam.hostId, jam.name, "", allowNewPairing = true, knock = knock)
+                    knock.invite.isCompleted || stateMutex.withLock { connections.values.any { it.knock === knock } }
+                }
+            if (!reached) knock.refuse(JamError.UNREACHABLE)
             val invite = knock.invite.await() ?: return finishKnock(knock, knock.error)
             withTimeoutOrNull(HANDSHAKE_TIMEOUT.milliseconds) {
                 _state.first { state -> state.peers.none { it.id == jam.hostId && it.state.isLiveConnectionState() } }
@@ -517,13 +576,13 @@ class DeviceConnectManager
                         connectTo(address, invite.port, hostId, hostId, "", allowNewPairing = true, visit = visit)
                         withTimeoutOrNull(HANDSHAKE_TIMEOUT.milliseconds) {
                             combine(_state, ended) { state, over ->
-                                over || hostId in state.playbackPeerIds ||
+                                over != null || hostId in state.playbackPeerIds ||
                                     state.peers.none { it.id == hostId && it.state.isLiveConnectionState() }
                             }.first { it }
                         }
-                        if (ended.value || hostId in _state.value.playbackPeerIds) break
+                        if (ended.value != null || hostId in _state.value.playbackPeerIds) break
                     }
-                    if (ended.value) return finishVisit(visit, JamError.ENDED)
+                    ended.value?.let { return finishVisit(visit, it) }
                     if (hostId !in _state.value.playbackPeerIds) {
                         delay(JAM_RETRY_DELAY.milliseconds)
                         continue
@@ -545,7 +604,7 @@ class DeviceConnectManager
                     combine(_state, remote.state) { state, _ -> hostId !in state.playbackPeerIds || !remote.isJamGuest }.first { it }
                     _jam.update { it.copy(connected = false) }
                 }
-                if (ended.value) return finishVisit(visit, JamError.ENDED)
+                ended.value?.let { return finishVisit(visit, it) }
                 delay(JAM_RETRY_DELAY.milliseconds)
             }
         }
@@ -555,7 +614,8 @@ class DeviceConnectManager
             val state = _state.value
             if (!state.serverRunning) return
             val addresses = jamAddresses(localAddressProvider())
-            val link = if (addresses.isEmpty()) "" else JamInvite(state.localDeviceId, state.serverPort, addresses, secret).toLink()
+            val shared = if (asksBeforeJoining) ByteArray(0) else secret
+            val link = if (addresses.isEmpty()) "" else JamInvite(state.localDeviceId, state.serverPort, addresses, shared).toLink()
             _jam.update { it.copy(link = link, error = if (link.isEmpty()) JamError.NO_NETWORK else null) }
         }
 
@@ -676,6 +736,7 @@ class DeviceConnectManager
                 jamVisit = null
                 jamKnock = null
                 jamVisitJob?.cancel()
+                jamRulesJob?.cancel()
                 jamVisitJob = null
                 _jam.value = JamState()
             }
@@ -1903,7 +1964,7 @@ class DeviceConnectManager
 
                     is ByePayload -> {
                         logInfo("$logTag peer said bye.")
-                        visit?.ended?.value = true
+                        visit?.ended?.value = if (payload.reason == REJECT_JAM_REMOVED) JamError.REMOVED else JamError.ENDED
                         close(intentional = true, sendBye = false)
                     }
 
@@ -2199,18 +2260,21 @@ class DeviceConnectManager
             }
 
             private suspend fun admitGuest(payload: IdentityPayload) {
-                val secret = hostSecret
-                val valid = secret != null && isIncoming && jamProofMatches(secret, payload.jamProof.orEmpty(), PROOF_JAM_JOIN)
-                if (secret == null || !valid) {
+                if (hostSecret != null && device.id in removedGuests) return rejectAndClose(REJECT_JAM_REMOVED)
+                val secrets = listOfNotNull(hostSecret) + if (device.id in admittedGuests) retiredSecrets else emptyList()
+                val secret = secrets.firstOrNull { jamProofMatches(it, payload.jamProof.orEmpty(), PROOF_JAM_JOIN) }
+                if (hostSecret == null || secret == null || !isIncoming) {
                     logWarn("$logTag jam invitation is not valid any more.")
                     return rejectAndClose(REJECT_JAM_ENDED)
                 }
                 val (_, proof) = createPairProof(secret, PROOF_JAM_ACCEPT) ?: return
                 peerIdentity = payload
                 isJam = true
+                admittedGuests += device.id
                 sendEncrypted(DcMessageTypes.JAM_ACCEPT, JamAcceptPayload(proof))
                 // The jam can end while this guest is being admitted.
-                if (hostSecret !== secret) return close(intentional = true)
+                if (hostSecret == null) return close(intentional = true)
+                if (device.id in removedGuests) return close(intentional = true, byeReason = REJECT_JAM_REMOVED)
                 if (!notifyPeerState(device.id, device.name, PeerState.CONNECTED)) return
                 sendDeviceInfo()
                 logInfo("$logTag jam guest admitted.")
@@ -2221,6 +2285,11 @@ class DeviceConnectManager
                 name: String,
             ) {
                 if (hostSecret == null || !isIncoming) return rejectAndClose(REJECT_JAM_ENDED)
+                if (device.id in removedGuests) return rejectAndClose(REJECT_JAM_REMOVED)
+                if (!asksBeforeJoining) {
+                    peerIdentity = payload
+                    return inviteGuest()
+                }
                 if (device.id in declinedGuests || _jam.value.requests.size >= MAX_JAM_REQUESTS) return rejectAndClose(REJECT_JAM_DECLINED)
                 val code = deviceConnectSas(pairSecret ?: return)
                 val safeName = sanitizeDeviceName(name).take(MAX_JAM_NAME_CHARS).ifBlank { device.name }
@@ -2242,11 +2311,16 @@ class DeviceConnectManager
             suspend fun answerKnock(accept: Boolean) {
                 if (!awaitsHost || closing) return
                 clearJamRequest()
-                val secret = hostSecret ?: return rejectAndClose(REJECT_JAM_ENDED)
                 if (!accept) {
                     declinedGuests += device.id
                     return rejectAndClose(REJECT_JAM_DECLINED)
                 }
+                inviteGuest()
+            }
+
+            private suspend fun inviteGuest() {
+                val secret = hostSecret ?: return rejectAndClose(REJECT_JAM_ENDED)
+                admittedGuests += device.id
                 val _ = runCatching { sendEncrypted(DcMessageTypes.JAM_INVITE, JamInvitePayload(secret.toBase64())) }
                 // The guest comes back with the secret, exactly like someone who scanned the code.
                 close()
@@ -2545,10 +2619,14 @@ class DeviceConnectManager
                 }
                 val peer = peerHello ?: return
                 val knownReason = payload.reason.takeIf(::isKnownAuthRejectionReason)
-                if (knownReason == REJECT_JAM_ENDED) visit?.ended?.value = true
+                when (knownReason) {
+                    REJECT_JAM_ENDED -> visit?.ended?.value = JamError.ENDED
+                    REJECT_JAM_REMOVED -> visit?.ended?.value = JamError.REMOVED
+                }
                 knock?.refuse(
                     when (knownReason) {
                         REJECT_JAM_DECLINED -> JamError.DECLINED
+                        REJECT_JAM_REMOVED -> JamError.REMOVED
                         REJECT_JAM_ENDED -> JamError.ENDED
                         else -> JamError.UNREACHABLE
                     },
@@ -2578,6 +2656,7 @@ class DeviceConnectManager
                         REJECT_STORAGE_FAILED,
                         REJECT_JAM_ENDED,
                         REJECT_JAM_DECLINED,
+                        REJECT_JAM_REMOVED,
                     )
 
             private fun hasPendingPairing(): Boolean = pairRequestSent || pairRequestReceived
@@ -2846,6 +2925,7 @@ class DeviceConnectManager
             fun close(
                 intentional: Boolean = false,
                 sendBye: Boolean = intentional,
+                byeReason: String = "",
             ) {
                 if (intentional) intentionalClosure = true
                 if (closing) return
@@ -2861,7 +2941,7 @@ class DeviceConnectManager
                 scope.launch {
                     try {
                         if (notifyPeer) {
-                            withTimeoutOrNull(500.milliseconds) { sendEncrypted(DcMessageTypes.BYE, ByePayload()) }
+                            withTimeoutOrNull(500.milliseconds) { sendEncrypted(DcMessageTypes.BYE, ByePayload(byeReason)) }
                             // Give the peer time to consume BYE so it does not treat intentional closure as transport loss.
                             withTimeoutOrNull(500.milliseconds) { done.await() }
                         }
@@ -3302,6 +3382,7 @@ class DeviceConnectManager
             private const val REJECT_STORAGE_FAILED = "pairing-storage-failed"
             private const val REJECT_JAM_ENDED = "jam-ended"
             private const val REJECT_JAM_DECLINED = "jam-declined"
+            private const val REJECT_JAM_REMOVED = "jam-removed"
             private const val MAX_JAM_REQUESTS = 8
             private const val MAX_JAM_NAME_CHARS = 48
             private const val MAX_NEARBY_JAMS = 16
