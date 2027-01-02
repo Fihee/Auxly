@@ -65,6 +65,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
@@ -161,11 +162,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Cursor
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 private val standardMiniplayerSize = DpSize(420.dp, 160.dp)
 private val lensMiniplayerSize = DpSize(460.dp, 172.dp)
+private val minimumMiniplayerSize = DpSize(230.dp, 110.dp)
+private val maximumMiniplayerSize = DpSize(480.dp, 480.dp)
 
 @Composable
 fun MiniplayerWindow() {
@@ -235,6 +240,9 @@ fun MiniplayerWindow() {
     ) {
         val windowDensity = LocalDensity.current.density
         val frame = awtFrame
+        val magnetScope = rememberCoroutineScope()
+        val magnet = remember(frame) { frame?.let { MiniplayerMagnet(it, magnetScope) }.takeUnless { OsUtil.isLinux } }
+        var isResizing by remember { mutableStateOf(false) }
         val pointerOverWindow = remember { MutableInteractionSource() }
         if (frame != null && remember { supportsWindowOpacity() }) {
             val hovered by pointerOverWindow.collectIsHoveredAsState()
@@ -263,6 +271,19 @@ fun MiniplayerWindow() {
                 LaunchedEffect(size, scaleX, scaleY) {
                     windowState.size = DpSize(size.width * scaleX, size.height * scaleY)
                 }
+                if (frame != null && magnet != null) {
+                    DisposableEffect(frame, magnet, isResizing) {
+                        if (!isResizing) magnet.onSizeChanged()
+                        val listener =
+                            object : ComponentAdapter() {
+                                override fun componentResized(event: ComponentEvent) {
+                                    if (!isResizing) magnet.onSizeChanged()
+                                }
+                            }
+                        frame.addComponentListener(listener)
+                        onDispose { frame.removeComponentListener(listener) }
+                    }
+                }
                 val adaptive =
                     canResize && (size.width < miniplayerDefaultSize.width || size.height < miniplayerDefaultSize.height)
                 val resizeGrip: @Composable BoxScope.() -> Unit = {
@@ -274,6 +295,7 @@ fun MiniplayerWindow() {
                                 preferredSize = DpSize(newSize.width, height)
                                 if (showLyricsOnPlayer && changesHeight) manuallyResizedWithLyrics = true
                             },
+                            onResizingChange = { isResizing = it },
                             modifier = Modifier.align(AbsoluteAlignment.BottomRight),
                         )
                     }
@@ -286,7 +308,14 @@ fun MiniplayerWindow() {
                                 content = {
                                     val colorScheme = MaterialTheme.colorScheme
                                     Box(Modifier.fillMaxSize()) {
-                                        composeFrameScope.WindowDraggableArea {
+                                        val dragArea: @Composable (@Composable () -> Unit) -> Unit = { dragged ->
+                                            if (frame != null && magnet != null) {
+                                                MiniplayerDragArea(frame, magnet, content = dragged)
+                                            } else {
+                                                composeFrameScope.WindowDraggableArea(content = dragged)
+                                            }
+                                        }
+                                        dragArea {
                                             if (isFocusMode) {
                                                 FocusModeMiniplayer(colorScheme, isNightMode, transparentWindow)
                                             } else {
@@ -308,11 +337,19 @@ fun MiniplayerWindow() {
                             val colorScheme = MaterialTheme.colorScheme
 
                             Box(Modifier.fillMaxSize()) {
-                                WindowDragHandle(
-                                    isMaximized = false,
-                                    onRestoreFromMaximized = {},
-                                    canStartDrag = { position -> lyricBounds?.contains(position) != true },
-                                ) {
+                                val dragArea: @Composable (@Composable () -> Unit) -> Unit = { dragged ->
+                                    if (frame != null && magnet != null) {
+                                        MiniplayerDragArea(frame, magnet, content = dragged)
+                                    } else {
+                                        this@DesktopWindow.WindowDragHandle(
+                                            isMaximized = false,
+                                            onRestoreFromMaximized = {},
+                                            canStartDrag = { position -> lyricBounds?.contains(position) != true },
+                                            content = dragged,
+                                        )
+                                    }
+                                }
+                                dragArea {
                                     if (isFocusMode) {
                                         FocusModeMiniplayer(colorScheme, isNightMode, transparentWindow)
                                     } else {
@@ -339,10 +376,12 @@ fun MiniplayerWindow() {
 private fun MiniplayerResizeGrip(
     size: DpSize,
     onResize: (size: DpSize, changesHeight: Boolean) -> Unit,
+    onResizingChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val currentSize by rememberUpdatedState(size)
     val currentOnResize by rememberUpdatedState(onResize)
+    val currentOnResizingChange by rememberUpdatedState(onResizingChange)
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     val cursor = remember { PointerIcon(Cursor.getPredefinedCursor(Cursor.SE_RESIZE_CURSOR)) }
     Canvas(
@@ -354,7 +393,10 @@ private fun MiniplayerResizeGrip(
                 var delta = Offset.Zero
                 var changesHeight = false
                 detectDragGestures(
+                    onDragEnd = { currentOnResizingChange(false) },
+                    onDragCancel = { currentOnResizingChange(false) },
                     onDragStart = {
+                        currentOnResizingChange(true)
                         start = currentSize
                         delta = Offset.Zero
                         changesHeight = false
@@ -362,10 +404,10 @@ private fun MiniplayerResizeGrip(
                 ) { change, amount ->
                     change.consume()
                     delta += amount
-                    val height = (start.height + delta.y.toDp()).coerceAtLeast(110.dp)
+                    val height = (start.height + delta.y.toDp()).coerceIn(minimumMiniplayerSize.height, maximumMiniplayerSize.height)
                     changesHeight = changesHeight || height != start.height
                     currentOnResize(
-                        DpSize((start.width + delta.x.toDp()).coerceAtLeast(230.dp), height),
+                        DpSize((start.width + delta.x.toDp()).coerceIn(minimumMiniplayerSize.width, maximumMiniplayerSize.width), height),
                         changesHeight,
                     )
                 }

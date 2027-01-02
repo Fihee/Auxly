@@ -97,6 +97,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.metrolist.desktop.state.app.UiState
+import com.metrolist.desktop.state.playback.FullPlayerLyrics
+import com.metrolist.desktop.state.playback.LyricsState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close_fullscreen_player
@@ -236,6 +238,15 @@ fun FullscreenPlayerView(
             val dockedQueueWidth = if (dockQueue) animatedQueueWidth.coerceAtLeast(0.dp) else 0.dp
             // The window's minimum width is above the breakpoint, so the window's shape decides the layout too.
             val isWide = availableWidth - dockedQueueWidth >= 760.dp && windowSize.width > windowSize.height
+            val hasLyricsRoom = PlayerState.isExpanded && isWide && Settings.shared.playerType == PlayerType.LENS
+            LaunchedEffect(
+                hasLyricsRoom,
+                PlayerState.currentTrack?.id,
+                LyricsState.currentLyricsSongId,
+                LyricsState.isLyricsMissing,
+                LyricsState.currentLyrics.isNullOrBlank(),
+                UiState.showPersistentPlayerDrawer,
+            ) { FullPlayerLyrics.update(PlayerState.currentTrack, hasLyricsRoom) }
             // A wide player shows the artwork beside the controls, over the chosen background.
             val stackedArtwork = hasFullscreenArtwork && !isWide
             val bleedsArtwork = hasFullscreenArtwork && isWide

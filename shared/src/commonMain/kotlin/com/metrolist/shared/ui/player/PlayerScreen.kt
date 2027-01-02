@@ -1567,6 +1567,24 @@ fun PlayerScreen(
         }
     }
 
+    // A tablet on its side has room for the lyrics beside the cover, so they open without a tap.
+    val hasLyricsRoom = usesLensTablet && isLandscape && !usesCanvasThumbnail && bottomSheetState.isExpanded
+    var lyricsChosenFor by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun chooseLyrics(visible: Boolean) {
+        if (hasLyricsRoom) {
+            lyricsChosenFor = currentSong?.id
+            Settings.shared.opensLyricsInFullPlayer = visible
+        }
+        viewModel.setLyricsVisible(visible)
+    }
+    OpenLyricsByItself(
+        viewModel = viewModel,
+        uiState = uiState,
+        enabled = hasLyricsRoom && Settings.shared.opensLyricsInFullPlayer,
+        keepsEmptyLyrics = lyricsChosenFor == currentSong?.id,
+    )
+
     val nextSong = queueItems.getOrNull(currentQueueIndex + 1)
     LaunchedEffect(currentSong?.id, nextSong?.id, shouldFetchLyrics) {
         if (shouldFetchLyrics && nextSong != null) {
@@ -1844,7 +1862,7 @@ fun PlayerScreen(
                             viewModel.setLyricsVisible(true)
                             queueSheetState.collapseSoft()
                         } else {
-                            viewModel.setLyricsVisible(!uiState.isLyricsVisible)
+                            chooseLyrics(!uiState.isLyricsVisible)
                         }
                     },
                     onOpenSound = { showEqualizer = true },
@@ -2389,7 +2407,7 @@ fun PlayerScreen(
                                     onShowSleepTimer = { showSleepTimerDialog = true },
                                     onOpenQueue = ::openQueueSheet,
                                     onShowPlayerMenu = { showPlayerMenu = true },
-                                    onIsLyricsVisibleChange = { visible -> viewModel.setLyricsVisible(visible) },
+                                    onIsLyricsVisibleChange = ::chooseLyrics,
                                     onShareSong = { shareDisplayedSong() },
                                     onAltShareSong = copyDisplayedSongLink,
                                     onToggleLike = toggleDisplayedLike,
@@ -2443,7 +2461,7 @@ fun PlayerScreen(
                                     onShowLyricsMenu = { showLyricsMenu = true },
                                     onOpenQueue = ::openQueueSheet,
                                     onShowPlayerMenu = { showPlayerMenu = true },
-                                    onIsLyricsVisibleChange = { visible -> viewModel.setLyricsVisible(visible) },
+                                    onIsLyricsVisibleChange = ::chooseLyrics,
                                     onShareSong = { shareDisplayedSong() },
                                     onAltShareSong = copyDisplayedSongLink,
                                     onToggleLike = toggleDisplayedLike,
@@ -2528,7 +2546,7 @@ fun PlayerScreen(
                                                 hapticManager.toggle(!isLiked)
                                                 toggleDisplayedLike()
                                             },
-                                            onShowCover = { viewModel.setLyricsVisible(false) },
+                                            onShowCover = { chooseLyrics(false) },
                                             horizontalPadding = 0.dp,
                                         ) {
                                             with(sharedTransitionScope) {
@@ -3836,7 +3854,7 @@ fun PlayerScreen(
                                                 },
                                                 onLyricsClick = {
                                                     hapticManager.toggle(!uiState.isLyricsVisible)
-                                                    viewModel.setLyricsVisible(!uiState.isLyricsVisible)
+                                                    chooseLyrics(!uiState.isLyricsVisible)
                                                 },
                                                 iconColor = playerAccentContentColor(),
                                                 labelColor = playerControlContentColor(),
@@ -3863,7 +3881,7 @@ fun PlayerScreen(
                                                 onOpenQueue = ::openQueueSheet,
                                                 onShowPlayerMenu = { showPlayerMenu = true },
                                                 isLyricsVisible = uiState.isLyricsVisible,
-                                                onIsLyricsVisibleChange = { visible -> viewModel.setLyricsVisible(visible) },
+                                                onIsLyricsVisibleChange = ::chooseLyrics,
                                                 isListenTogetherGuest = isListenTogetherGuest,
                                                 onCastClick =
                                                     if (playerActionsAtBottom &&
@@ -4267,3 +4285,41 @@ private val ArtworkBesideTitleMaxHeight = 600.dp
 
 // Matches ComponentShapes.BottomSheetShape, which TopRoundedSurfaceShape draws without a path clip.
 private val QueueSheetCornerRadius = 32.dp
+
+/** Opens the lyrics while [enabled], and closes them again for a song that has none. */
+@Composable
+private fun OpenLyricsByItself(
+    viewModel: PlayerViewModel,
+    uiState: PlayerViewModel.PlayerUiState,
+    enabled: Boolean,
+    keepsEmptyLyrics: Boolean,
+) {
+    val song = uiState.currentSong ?: return
+    val hasLyrics = uiState.lyrics.isNotEmpty()
+    var hasLoaded by remember(song.id) { mutableStateOf(false) }
+    var isMissing by remember(song.id) { mutableStateOf(false) }
+    var lastSongHadNone by remember { mutableStateOf(false) }
+    LaunchedEffect(song.id, uiState.isLyricsLoading, hasLyrics) {
+        if (uiState.isLyricsLoading) hasLoaded = true
+        isMissing = hasLoaded && !uiState.isLyricsLoading && !hasLyrics
+    }
+    LaunchedEffect(enabled, song.id, isMissing, hasLyrics) {
+        when {
+            !enabled || uiState.isQueueVisible -> {}
+
+            isMissing -> {
+                lastSongHadNone = true
+                if (!keepsEmptyLyrics) viewModel.setLyricsVisible(false)
+            }
+
+            hasLyrics || !lastSongHadNone -> {
+                lastSongHadNone = false
+                viewModel.setLyricsVisible(true)
+            }
+
+            else -> {
+                viewModel.loadLyrics(song)
+            }
+        }
+    }
+}

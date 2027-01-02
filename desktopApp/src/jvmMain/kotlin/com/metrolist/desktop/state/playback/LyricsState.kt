@@ -73,6 +73,10 @@ open class DesktopLyricsState internal constructor(
     var currentLyricsSongwriters by mutableStateOf<List<String>>(emptyList())
     var currentLyricsEntries by mutableStateOf<List<LyricsEntry>>(emptyList())
     var isLyricsLoading by mutableStateOf(false)
+
+    /** Whether the last lookup for [currentLyricsSongId] ended without lyrics. */
+    var isLyricsMissing by mutableStateOf(false)
+        private set
     var translationProgress by mutableStateOf(LyricsTranslationProgress())
     private val translationFailures = Channel<LyricsTranslationFailure>(Channel.BUFFERED)
     val lyricsTranslationFailures = translationFailures.receiveAsFlow()
@@ -143,6 +147,7 @@ open class DesktopLyricsState internal constructor(
         currentLyricsEntries = emptyList()
         translationProgress = LyricsTranslationProgress()
         manualAiTranslationEnabled = false
+        isLyricsMissing = false
         currentLyricsSongId = null
         manuallyRequestedLyricsSongId = null
         isLyricsLoading = false
@@ -158,6 +163,7 @@ open class DesktopLyricsState internal constructor(
     fun toggleLyricsDrawer() {
         val showLyrics = !UiState.showLyricsDrawer
         UiState.showLyricsDrawer = showLyrics
+        FullPlayerLyrics.onUserToggle(showLyrics)
         if (showLyrics) UiState.showDeviceConnectPanel = false
         if (showLyrics && currentLyrics == null && !isLyricsLoading) {
             currentTrack()?.let(::fetchLyrics)
@@ -237,6 +243,7 @@ open class DesktopLyricsState internal constructor(
             mvLyricsRetimed = false
         }
         translationProgress = LyricsTranslationProgress()
+        isLyricsMissing = false
         currentLyricsSongId = song.id
         showLyricsOffsetEditor = false
         providerSearch = null
@@ -434,6 +441,7 @@ open class DesktopLyricsState internal constructor(
                 } finally {
                     if (currentTrack()?.id == song.id && requestId == lyricsRequestId) {
                         if (currentLyrics.isNullOrBlank() && lyricsMissExpiresAt == null) lyricsRequestKey = null
+                        isLyricsMissing = currentLyrics.isNullOrBlank()
                         isLyricsLoading = false
                     }
                 }

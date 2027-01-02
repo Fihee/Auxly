@@ -205,6 +205,7 @@ import com.metrolist.shared.constants.MusicVideoCacheJsonKey
 import com.metrolist.shared.constants.MusicVideoPlaybackEnabledKey
 import com.metrolist.shared.constants.MusicVideoQualityKey
 import com.metrolist.shared.constants.OfflineModeKey
+import com.metrolist.shared.constants.OpensLyricsInFullPlayerKey
 import com.metrolist.shared.constants.PauseOnMuteKey
 import com.metrolist.shared.constants.PendingContinuePlaybackKey
 import com.metrolist.shared.constants.PendingRemoteLibraryRemovalKeysJsonKey
@@ -1285,6 +1286,7 @@ class Settings(
         if (isDesktop) AnimatedCoverResolution.HIGH_1080 else AnimatedCoverResolution.MEDIUM_720,
     )
     var appleMusicArtistVideoResolution by preference(AppleMusicArtistVideoResolutionKey, AnimatedCoverResolution.MEDIUM_720)
+    var opensLyricsInFullPlayer by preference(OpensLyricsInFullPlayerKey, true)
     var animatedCoverCacheJson by preference(AnimatedCoverCacheJsonKey, "{}")
     var appleMusicArtistCacheJson by preference(AppleMusicArtistCacheJsonKey, "{}")
     var animatedArtworkCacheSize by preference(AnimatedArtworkCacheSizeKey, 2048)

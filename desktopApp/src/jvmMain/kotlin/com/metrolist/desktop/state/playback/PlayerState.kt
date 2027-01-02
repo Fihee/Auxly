@@ -1313,6 +1313,7 @@ object PlayerState {
     }
 
     fun exitExpanded() {
+        FullPlayerLyrics.leave()
         UiState.isPlayerExpanded = false
         UiState.playerPresentation.exitExpanded()
     }
