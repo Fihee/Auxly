@@ -90,15 +90,19 @@ import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.CollectionLoadingPlaceholder
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.LensCoverTop
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RetryButton
+import com.metrolist.shared.ui.components.SongRowActions
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
 import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.components.orderControlsPadding
 import com.metrolist.shared.ui.design.lens.SelectionCheckbox
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.PlaybackController
@@ -168,7 +172,11 @@ internal fun MobileAlbumScreen(
 
     when {
         isLoading && albumPage == null -> {
-            Box(modifier) { CollectionHeaderNavigation(onBack) { CollectionLoadingPlaceholder() } }
+            Box(modifier) {
+                CollectionHeaderNavigation(onBack, lensTitle = "") {
+                    CollectionLoadingPlaceholder(Modifier.padding(top = if (usesLensLook()) LensCoverTop else 0.dp))
+                }
+            }
         }
 
         albumPage == null -> {
@@ -218,6 +226,7 @@ internal fun MobileAlbumScreen(
                     playbackController.shuffleQueue(queue)
                 },
                 onMoreOptions = { onMoreOptions(page.album) },
+                onDownload = { onDownload(page.songs) },
                 isFavorite = isFavorite,
                 onFavorite = {
                     AlbumLikeState.toggleAlbumLike(page.album, page.songs) { result ->
@@ -264,13 +273,7 @@ internal fun MobileAlbumScreen(
                             val key = occurrenceKey(song)
                             SelectionCheckbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
                         } else {
-                            IconButton(
-                                modifier = Modifier.navigationPopupSource(),
-                                onClick = { onSongMenu(song) },
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
-                            }
+                            SongRowActions(song, { onSongMenu(song) })
                         }
                     }
                 },
@@ -609,7 +612,11 @@ internal fun MobilePlaylistScreen(
 
     when {
         isLoading -> {
-            Box(modifier) { CollectionHeaderNavigation(onBack) { CollectionLoadingPlaceholder() } }
+            Box(modifier) {
+                CollectionHeaderNavigation(onBack, lensTitle = "") {
+                    CollectionLoadingPlaceholder(Modifier.padding(top = if (usesLensLook()) LensCoverTop else 0.dp))
+                }
+            }
         }
 
         loadError != null || playlistData == null -> {
@@ -814,7 +821,7 @@ internal fun MobilePlaylistScreen(
                                 withEditablePlaylist { Settings.shared.playlistEditLock = false }
                             }
                         },
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        modifier = orderControlsPadding(),
                     )
                 },
                 durationSongs = page?.takeUnless { it.isOffline }?.songs ?: cachedSections?.playlistSongs().orEmpty(),
@@ -873,6 +880,7 @@ internal fun MobilePlaylistScreen(
                     }
                 },
                 onMoreOptions = { onMoreOptions(playlist) },
+                onDownload = { withPlaybackSongs(onDownload) },
                 onEdit = if (canEdit) ({ onEdit(playlist) }) else null,
                 onTrackClick = { song, index ->
                     if (selection.active) {
@@ -945,14 +953,7 @@ internal fun MobilePlaylistScreen(
                                 onCheckedChange = { selection.toggle(occurrenceKey) },
                             )
                         } else {
-                            IconButton(
-                                modifier = Modifier.navigationPopupSource(),
-                                onClick = { onSongMenu(song, playlist.title) },
-                                enabled = !reorderMode,
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
-                            }
+                            SongRowActions(song, { onSongMenu(song, playlist.title) }, enabled = !reorderMode)
                         }
                     }
                 },

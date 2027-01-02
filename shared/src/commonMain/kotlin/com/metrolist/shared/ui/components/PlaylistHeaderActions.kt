@@ -37,9 +37,10 @@ import com.metrolist.shared.generated.resources.remove_from_favorites
 import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.controls.DropdownMenuItem
 import com.metrolist.shared.ui.components.controls.FilledTonalButton
+import com.metrolist.shared.ui.design.lens.LensActionButton
 import com.metrolist.shared.ui.design.lens.LensPillButton
-import com.metrolist.shared.ui.design.lens.LensPillHeight
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
@@ -56,7 +57,7 @@ fun PlaylistHeaderActions(
     buttonHeight: Dp,
 ) {
     if (usesLensLook()) {
-        LensHeaderActions(onPlayAll, onShuffle, shuffleLabel, showPlayback, isFavorite, onFavorite)
+        if (showPlayback) LensHeaderActions(onPlayAll, onShuffle, shuffleLabel)
         return
     }
     Row(
@@ -87,15 +88,29 @@ fun PlaylistHeaderActions(
     }
 }
 
-/** Play and Shuffle as two equal quiet pills, with the heart beside them. */
+/** Saves an album or playlist, from the quiet row above its songs. Null outside Lens, which shows a heart beside Play. */
+@Composable
+internal fun collectionFavoriteButton(
+    isFavorite: Boolean,
+    onFavorite: (() -> Unit)?,
+): (@Composable () -> Unit)? {
+    if (onFavorite == null || !usesLensLook()) return null
+    return {
+        LensActionButton(
+            icon = if (isFavorite) LensIcons.HeartFilled else LensIcons.Heart,
+            contentDescription = stringResource(if (isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
+            onClick = onFavorite,
+            quiet = true,
+        )
+    }
+}
+
+/** Play and Shuffle as two equal quiet pills. The heart is in [collectionFavoriteButton], in the row below. */
 @Composable
 private fun LensHeaderActions(
     onPlayAll: () -> Unit,
     onShuffle: () -> Unit,
     shuffleLabel: String,
-    showPlayback: Boolean,
-    isFavorite: Boolean,
-    onFavorite: (() -> Unit)?,
 ) {
     Row(
         modifier =
@@ -104,22 +119,11 @@ private fun LensHeaderActions(
                 .wrapContentWidth()
                 .widthIn(max = LensHeaderActionsMaxWidth)
                 .fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showPlayback) {
-            LensPillButton(stringResource(Res.string.play), MetrolistIcons.Default.PlayArrow, onPlayAll, Modifier.weight(1f))
-            LensPillButton(shuffleLabel, MetrolistIcons.Rounded.Shuffle, onShuffle, Modifier.weight(1f))
-        }
-        if (onFavorite != null) {
-            LensPillButton(
-                label = null,
-                icon = if (isFavorite) MetrolistIcons.Filled.Favorite else MetrolistIcons.Default.FavoriteBorder,
-                onClick = onFavorite,
-                modifier = Modifier.width(LensPillHeight),
-                contentDescription = stringResource(if (isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
-            )
-        }
+        LensPillButton(stringResource(Res.string.play), LensIcons.Play, onPlayAll, Modifier.weight(1f))
+        LensPillButton(shuffleLabel, LensIcons.Shuffle, onShuffle, Modifier.weight(1f))
     }
 }
 

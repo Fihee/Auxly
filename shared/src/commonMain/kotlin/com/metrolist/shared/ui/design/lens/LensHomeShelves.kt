@@ -276,7 +276,7 @@ internal fun LensJamCard(modifier: Modifier = Modifier) {
             )
         }
         Icon(
-            MetrolistIcons.AutoMirrored.Rounded.KeyboardArrowRight,
+            MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
             tint = color,
             modifier = Modifier.size(20.dp),

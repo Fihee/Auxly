@@ -35,7 +35,6 @@ object LensPlayerIcons {
         LensPath("M7.5 3h9M6 6h12" + box(4.5f, 9f, 15f, 12f, 2.5f) + "M10.5 18v-5.5l4-1V17"),
         LensPath(circle(9.5f, 18f, 1f) + circle(13.5f, 17f, 1f), filled = true),
     )
-    val Search by lensIcon("Search", LensPath(circle(10.5f, 10.5f, 6.5f) + "M15.5 15.5L21 21"))
     val Star by lensIcon("Star", LensPath(STAR))
     val StarFilled by lensIcon("StarFilled", LensPath(STAR, filled = true))
     val Lyrics by lensIcon(
@@ -76,10 +75,6 @@ object LensPlayerIcons {
         LensPath(
             "M3 5.5h10M8 3.5v2M11 5.5c-.8 3.8-3.5 6.6-7 8M5.5 8.5c1.2 2.3 3.3 4 5.8 5M12 20.5l4.3-10 4.3 10M13.5 17.2h5.6",
         ),
-    )
-    val Shuffle by lensIcon(
-        "Shuffle",
-        LensPath("M3 7h4l9 10h5M3 17h4l2.5-2.8M13 9.5L16 7h5M18 4l3 3-3 3M18 14l3 3-3 3"),
     )
     val Repeat by lensIcon(
         "Repeat",

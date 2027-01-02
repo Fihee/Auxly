@@ -152,7 +152,6 @@ import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.components.visibleRecommendations
 import com.metrolist.shared.ui.design.lens.LensBrowse
 import com.metrolist.shared.ui.design.lens.LensBrowseRow
-import com.metrolist.shared.ui.design.lens.LensCoverCard
 import com.metrolist.shared.ui.design.lens.LensDivider
 import com.metrolist.shared.ui.design.lens.LensEmptyMessage
 import com.metrolist.shared.ui.design.lens.LensSectionHeading
@@ -465,7 +464,7 @@ private fun SearchEmptyState(
         desktopScrollbar = true,
         state = listState,
         modifier = modifier.fillMaxWidth().desktopArrowScroll(listState),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + bottomContentPadding),
+        contentPadding = PaddingValues(top = if (lens) 0.dp else 8.dp, bottom = 8.dp + bottomContentPadding),
         verticalArrangement = Arrangement.spacedBy(if (showsBrowseTiles) 12.dp else 24.dp),
     ) {
         if (recentSearchItems.isNotEmpty()) {
@@ -534,7 +533,7 @@ private fun SearchEmptyState(
                         )
                         Spacer(Modifier.height(12.dp))
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = if (lens) 20.dp else 16.dp),
                             verticalArrangement = Arrangement.spacedBy(if (lens) 0.dp else 2.dp),
                         ) {
                             searchHistory.forEachIndexed { index, historyItem ->
@@ -606,8 +605,8 @@ private fun SearchEmptyState(
         if (browseItems.isNotEmpty()) {
             val rows = browseItems.chunked(browseColumns)
             items(rows.size, key = { "browse_$it" }, contentType = { "browse" }) { index ->
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (index == 0) LensSectionHeading(text.browse, Modifier.padding(horizontal = 16.dp))
+                Column(Modifier.padding(top = if (index == 0) 24.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (index == 0) LensSectionHeading(text.browse, Modifier.padding(horizontal = 20.dp))
                     LensBrowseRow(rows[index], index * browseColumns, browseColumns, onBrowseClick)
                 }
             }
@@ -1311,12 +1310,9 @@ private fun topResultButtonBorder(): BorderStroke? =
     if (usesLensLook()) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
 @Composable
-private fun TopResultCardSurface(
-    url: String?,
-    content: @Composable () -> Unit,
-) {
+private fun TopResultCardSurface(content: @Composable () -> Unit) {
     if (usesLensLook()) {
-        LensCoverCard(url, RoundedCornerShape(24.dp), Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { content() }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) { content() }
     } else {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -1366,7 +1362,7 @@ private fun TopResultCard(
     val saveLabel = if (podcastActions?.isSaved == true) stringResource(Res.string.saved) else text.save
     val canSave = podcastActions?.let { !it.isSaving && !it.isSaved } ?: true
 
-    TopResultCardSurface(mainItem.thumbnail) {
+    TopResultCardSurface {
         Box(modifier = Modifier.fillMaxWidth()) {
             if (mainItem.thumbnail != null && !usesLensLook() && !Settings.shared.removesBlur && !Settings.shared.usesHighContrast) {
                 if (!supportsNativeBlur()) {
@@ -2236,7 +2232,7 @@ private fun SectionHeader(
     modifier: Modifier = Modifier,
 ) {
     if (usesLensLook()) {
-        LensSectionHeading(title, modifier.padding(horizontal = 16.dp, vertical = 8.dp), maxLines = 1)
+        LensSectionHeading(title, modifier.padding(horizontal = 20.dp, vertical = 8.dp), maxLines = 1)
         return
     }
     val titleStyle = MaterialTheme.typography.headlineMediumEmphasized

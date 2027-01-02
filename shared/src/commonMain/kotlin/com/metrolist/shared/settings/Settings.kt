@@ -867,7 +867,7 @@ class Settings(
     var lyricsTextSize by preference(36f)
     var lyricsLineSpacing by preference(1.3f)
     var lyricsPlusLighter by preference(LyricsPlusLighterKey, true)
-    var lyricsNeutralColor by preference(LyricsNeutralColorKey, false)
+    var lyricsNeutralColor by preference(LyricsNeutralColorKey, usesLensPlayerByDefault)
     var lyricsAlwaysShowBackgroundLines by preference(LyricsAlwaysShowBackgroundLinesKey, false)
     var subtitleTextSize by preference(16f)
     var lyricsClickToSeek by preference(true)

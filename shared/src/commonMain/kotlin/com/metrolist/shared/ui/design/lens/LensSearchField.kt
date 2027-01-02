@@ -36,9 +36,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.icons.LensIcons
 
-internal val LensSearchFieldHeight = 48.dp
+internal val LensSearchFieldHeight = 50.dp
 
 /** One capsule for every search: the magnifier, what is typed and, at the end, a way to clear it or the [trailing] action. */
 @Composable
@@ -60,11 +60,11 @@ internal fun LensSearchField(
         contentColor = scheme.onSurface,
     ) {
         Row(
-            modifier = Modifier.padding(start = 14.dp),
+            modifier = Modifier.padding(start = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(MetrolistIcons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp), tint = scheme.onSurface)
+            Icon(LensIcons.Search, contentDescription = null, modifier = Modifier.size(20.dp), tint = scheme.onSurface)
             BasicTextField(
                 state = state,
                 modifier = Modifier.weight(1f).semantics { contentDescription = placeholder }.then(fieldModifier),

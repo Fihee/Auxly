@@ -26,7 +26,7 @@ fun GroupedListItem(
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
     isCurrent: Boolean = false,
-    textInset: Dp = 68.dp,
+    textInset: Dp = 8.dp,
     container: @Composable (@Composable () -> Unit) -> Unit = { it() },
     content: @Composable () -> Unit,
 ) {
@@ -38,7 +38,7 @@ fun GroupedListItem(
                     Box(Modifier.fillMaxWidth().then(if (isSelected) Modifier.background(selectedColor) else Modifier)) { content() }
                 }
             }
-            if (index < count - 1) LensDivider(Modifier.padding(start = textInset, end = 8.dp))
+            LensDivider(Modifier.padding(start = textInset, end = 8.dp))
         }
         return
     }

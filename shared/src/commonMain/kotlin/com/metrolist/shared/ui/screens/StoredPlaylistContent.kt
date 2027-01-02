@@ -72,6 +72,7 @@ import com.metrolist.shared.ui.components.DownloadPlaylistFilterBar
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.SongRowActions
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.controls.Checkbox
@@ -562,13 +563,7 @@ fun StoredPlaylistContent(
                                 onCheckedChange = { selection.toggle(song.id) },
                             )
                         } else {
-                            IconButton(
-                                modifier = Modifier.navigationPopupSource(),
-                                onClick = { onTrackMenu(song) },
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.menu))
-                            }
+                            SongRowActions(song, { onTrackMenu(song) })
                             if (selectionEnabled) {
                                 IconButton(onClick = { onRemoveSongs(setOf(song.id)) }, shapes = IconButtonDefaults.shapes()) {
                                     Icon(

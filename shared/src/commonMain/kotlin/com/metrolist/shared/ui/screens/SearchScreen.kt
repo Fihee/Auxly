@@ -204,8 +204,8 @@ fun SearchScreen(
                                 Modifier
                                     .widthIn(max = ContentMaxWidth)
                                     .fillMaxWidth()
-                                    .height(64.dp)
-                                    .padding(start = 16.dp, end = 4.dp),
+                                    .height(74.dp)
+                                    .padding(start = 20.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             LensTitle(stringResource(Res.string.search), Modifier.weight(1f))
@@ -327,7 +327,7 @@ fun SearchBar(
     BoxWithConstraints(
         modifier =
             modifier
-                .padding(horizontal = 16.dp, vertical = if (isTv) 12.dp else 2.dp),
+                .padding(horizontal = if (usesLensLook()) 20.dp else 16.dp, vertical = if (isTv) 12.dp else 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         val isWide = maxWidth > 480.dp

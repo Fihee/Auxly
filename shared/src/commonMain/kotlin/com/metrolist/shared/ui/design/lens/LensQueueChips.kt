@@ -39,6 +39,7 @@ import com.metrolist.shared.generated.resources.repeat_mode_off
 import com.metrolist.shared.generated.resources.repeat_mode_one
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
@@ -62,7 +63,7 @@ internal fun LensQueueChips(
             },
         )
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QueueChip(LensPlayerIcons.Shuffle, stringResource(Res.string.shuffle), isShuffleOn) { onShuffle() }
+        QueueChip(LensIcons.Shuffle, stringResource(Res.string.shuffle), isShuffleOn) { onShuffle() }
         QueueChip(
             icon = if (repeatMode == 1) MetrolistIcons.Rounded.RepeatOne else LensPlayerIcons.Repeat,
             label = stringResource(Res.string.repeat),

@@ -61,6 +61,7 @@ import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveLayout
@@ -137,7 +138,7 @@ private val Screen.lensIcon: ImageVector?
             NewMusicScreen -> LensPlayerIcons.New
             Screen.ListenTogether -> LensPlayerIcons.People
             Screen.Library -> LensPlayerIcons.Library
-            Screen.Search -> LensPlayerIcons.Search
+            Screen.Search -> LensIcons.Search
             else -> null
         }
 

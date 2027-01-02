@@ -122,6 +122,7 @@ import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.SongListItem
+import com.metrolist.shared.ui.components.SongRowActions
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
 import com.metrolist.shared.ui.components.TopPlaylistOrderControls
@@ -131,6 +132,7 @@ import com.metrolist.shared.ui.components.controls.DropdownMenuGroup
 import com.metrolist.shared.ui.components.controls.DropdownMenuItem
 import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.libraryCover
+import com.metrolist.shared.ui.components.orderControlsPadding
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.topPlaylistOrderControlsText
@@ -324,7 +326,7 @@ internal fun MobileLibrary(
                 isGridView = isGridView,
                 selectedFilter = selectedFilter,
                 manualOrder = manualOrder,
-                topPadding = MdSpacing.xs + MdSpacing.xxs,
+                topPadding = if (usesLensLook()) 0.dp else MdSpacing.xs + MdSpacing.xxs,
                 bottomPadding = bottomContentPadding,
                 onFilterChange = { filter ->
                     selectedFilter = filter
@@ -986,13 +988,7 @@ internal fun MobileSongCollectionScreen(
                                 onCheckedChange = { selection.toggle(occurrenceKey) },
                             )
                         } else {
-                            IconButton(
-                                modifier = Modifier.navigationPopupSource(),
-                                onClick = { openSongMenu(song) },
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
-                            }
+                            SongRowActions(song, { openSongMenu(song) })
                         }
                     }
                 },
@@ -1054,7 +1050,7 @@ internal fun MobileSongCollectionScreen(
                                             SavedPlaylistCollectionSorting(collectionSort, it),
                                         )
                                     },
-                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    modifier = orderControlsPadding(),
                                 )
                             }
                         }
@@ -1066,7 +1062,7 @@ internal fun MobileSongCollectionScreen(
                                 sortDirection = topDirection,
                                 onPeriodChange = { topPeriod = it },
                                 onSortDirectionChange = { topDirection = it },
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = orderControlsPadding(),
                             )
                         }
                     } else if (isLikedCollection || localPlaylistId != null) {
@@ -1092,7 +1088,7 @@ internal fun MobileSongCollectionScreen(
                                 onReorderModeChange = {
                                     Settings.shared.playlistEditLock = !it
                                 },
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = orderControlsPadding(),
                             )
                         }
                     } else {
