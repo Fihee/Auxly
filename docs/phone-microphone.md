@@ -21,7 +21,7 @@ Singers notice the time between their voice and the speaker, so nothing waits th
 - Android records and plays through AAudio's low-latency streams in `voice_stream.c`. It needs Android 8.1 and an ARM device. iOS uses `AVAudioSinkNode` and `AVAudioSourceNode` with a 5 ms session buffer.
 - The speaker starts with a 10 ms cushion. When gaps repeat within 10 seconds, the cushion grows by 5 ms, up to 60 ms. It shrinks by 5 ms after a minute without gaps. Both `VoiceBuffer` and `voice_stream.c` drop what piles up beyond it, because the clocks of two devices drift apart.
 - Android holds a low-latency Wi-Fi lock on both ends. The screen must stay on.
-- Desktop plays through the app's normal output with a short buffer. It is slower than AAudio.
+- Desktop plays through the app's normal output with a short buffer. A late packet only becomes silence when that buffer is down to half, so the cushion grows less often. It is slower than AAudio.
 
 Bluetooth microphones are refused, because they answer too late to sing with. A TV's own sound processing and wireless speakers add delay that the app cannot remove. A TV's game mode helps.
 
