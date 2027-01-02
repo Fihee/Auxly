@@ -23,14 +23,24 @@ import platform.Foundation.NSUserDomainMask
 import platform.Foundation.timeIntervalSince1970
 
 private const val AUTOMATIC_BACKUP_SETTINGS_CHANGED = "com.metrolist.automaticBackupSettingsChanged"
-private const val BACKUP_FILENAME_PREFIX = "metrolist-backup"
+private const val BACKUP_FILENAME_PREFIX = "auxly-backup"
 private const val MAX_RETAINED_BACKUPS = 10
 private var activeAutomaticBackup: Job? = null
 
-private fun automaticBackupDirectory(): String? =
-    (NSFileManager.defaultManager.URLsForDirectory(NSDocumentDirectory, NSUserDomainMask).firstOrNull() as? NSURL)
-        ?.path
-        ?.plus("/Metrolist/Automatic Backups")
+private fun automaticBackupDirectory(): String? {
+    val files = NSFileManager.defaultManager
+    val documents =
+        (files.URLsForDirectory(NSDocumentDirectory, NSUserDomainMask).firstOrNull() as? NSURL)?.path ?: return null
+    val directory = "$documents/Auxly"
+    // Earlier builds used a folder named Metrolist. Move it so its backups stay listed and pruned.
+    val earlier = "$documents/Metrolist"
+    if (!files.fileExistsAtPath(directory) && files.fileExistsAtPath(earlier) &&
+        !files.moveItemAtPath(earlier, toPath = directory, error = null)
+    ) {
+        return "$earlier/Automatic Backups"
+    }
+    return "$directory/Automatic Backups"
+}
 
 fun iosAutomaticBackupNeedsCleanup(): Boolean {
     val directory = automaticBackupDirectory() ?: return false

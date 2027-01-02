@@ -874,9 +874,9 @@ compose.desktop {
                 } else {
                     versionComponents.joinToString(".")
                 }
-            description = if (platform == "win") "Auxly" else "Metrolist"
-            copyright = "© 2026 Metrolist"
-            vendor = "MetrolistGroup"
+            description = "Auxly"
+            copyright = "© 2026 Metrolist and Auxly contributors"
+            vendor = "Auxly"
 
             appResourcesRootDir.set(nativeResourcesDir)
 
@@ -909,7 +909,7 @@ compose.desktop {
                     extraKeysRawXml =
                         """
                         <key>NSLocalNetworkUsageDescription</key>
-                        <string>Metrolist uses the local network to find and control casting devices.</string>
+                        <string>Auxly uses the local network to find and control casting devices.</string>
                         <key>NSBonjourServices</key>
                         <array>
                             <string>_fcast._tcp</string>
@@ -921,7 +921,7 @@ compose.desktop {
                         <array>
                             <dict>
                                 <key>CFBundleURLName</key>
-                                <string>Metrolist URL</string>
+                                <string>Auxly URL</string>
                                 <key>CFBundleURLSchemes</key>
                                 <array>
                                     <string>metrolist</string>

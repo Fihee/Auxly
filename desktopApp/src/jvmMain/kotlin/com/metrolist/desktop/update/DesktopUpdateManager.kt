@@ -159,7 +159,7 @@ object DesktopUpdateManager {
             mutableDownloadProgress.value = null
             try {
                 runCatching {
-                    val installation = checkNotNull(installation()) { "Metrolist installation was not found" }
+                    val installation = checkNotNull(installation()) { "Auxly installation was not found" }
                     val release =
                         json.decodeFromString<GitHubDesktopRelease>(getReleaseJson("$API_BASE/releases/tags/$tag", installing = true))
                     val errorMsg = getString(Res.string.update_not_published_stable)
@@ -349,9 +349,9 @@ object DesktopUpdateManager {
                 )
             val marker = json.decodeFromString<DesktopInstallMarker>(Files.readString(root.resolve("manager/install.json")))
             check(marker.schema == 1 && marker.appId == "com.metrolist.desktop" && marker.version == registeredVersion) {
-                "Metrolist installation metadata is invalid"
+                "Auxly installation metadata is invalid"
             }
-            check(Files.isRegularFile(root.resolve("app/Metrolist.exe"))) { "Metrolist installation is incomplete" }
+            check(Files.isRegularFile(root.resolve("app/Metrolist.exe"))) { "Auxly installation is incomplete" }
             check(
                 isRunningRegisteredDesktop(
                     root,
