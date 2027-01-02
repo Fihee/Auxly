@@ -5,11 +5,6 @@
 
 package com.metrolist.android.ui.screens
 
-import com.metrolist.shared.ui.screens.coverUrl
-import com.metrolist.shared.ui.design.lens.usesLensLook
-import com.metrolist.shared.ui.design.lens.lensCoverBar
-import com.metrolist.shared.ui.design.lens.LensCoverPage
-import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -168,11 +163,16 @@ import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.withoutAiLabeled
+import com.metrolist.shared.ui.design.lens.LensCoverPage
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
+import com.metrolist.shared.ui.design.lens.lensCoverBar
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.mixingMenuActions
 import com.metrolist.shared.ui.mixing.TransitionEditorTarget
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.screens.PlaylistContent
+import com.metrolist.shared.ui.screens.coverUrl
 import com.metrolist.shared.ui.screens.playlistContentText
 import com.metrolist.shared.ui.screens.playlistOrderControlsText
 import com.metrolist.shared.ui.selection.rememberSelectionState
@@ -759,6 +759,7 @@ fun PlaylistScreen(
         )
     }
 
+    val barColor = if (isTopBarCollapsed && !usesLensLook()) MaterialTheme.colorScheme.surface else Color.Transparent
     LensCoverPage((playlistInfo ?: preview).coverUrl(songs) ?: thumbnailHint) {
         Scaffold(
             modifier = Modifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -802,8 +803,8 @@ fun PlaylistScreen(
                         },
                         colors =
                             TopAppBarDefaults.topAppBarColors(
-                                containerColor = if (isTopBarCollapsed && !usesLensLook()) MaterialTheme.colorScheme.surface else Color.Transparent,
-                                scrolledContainerColor = if (isTopBarCollapsed && !usesLensLook()) MaterialTheme.colorScheme.surface else Color.Transparent,
+                                containerColor = barColor,
+                                scrolledContainerColor = barColor,
                             ),
                         scrollBehavior = scrollBehavior,
                     )
@@ -1046,7 +1047,8 @@ fun PlaylistScreen(
                                 },
                                 onSwipeRight = { playerConnection?.addToQueue(swipedSong, playNext = true) },
                                 enabled =
-                                    playerConnection != null && !reorderMode && !selection.active && (canRemove || Settings.shared.swipeToSong),
+                                    playerConnection != null && !reorderMode && !selection.active &&
+                                        (canRemove || Settings.shared.swipeToSong),
                                 removeOnSwipeLeft = canRemove,
                                 enableSwipeRight = Settings.shared.swipeToSong,
                                 content = content,
@@ -1081,7 +1083,11 @@ fun PlaylistScreen(
                 val resolved =
                     remember(ids, mixedPlaylistId, mixingOrigin, displayedSongs) {
                         val (origin, fromId, toId, fromKey, toKey) = ids
-                        if (mixedPlaylistId == null || mixingPlaylistKey(origin) != mixingOrigin?.let(::mixingPlaylistKey)) return@remember null
+                        if (mixedPlaylistId == null ||
+                            mixingPlaylistKey(origin) != mixingOrigin?.let(::mixingPlaylistKey)
+                        ) {
+                            return@remember null
+                        }
 
                         fun matches(
                             song: SongItem,
@@ -1292,7 +1298,10 @@ fun PlaylistScreen(
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { cancelFullEdit() }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
+                        TextButton(
+                            onClick = { cancelFullEdit() },
+                            shapes = ButtonDefaults.shapes(),
+                        ) { Text(stringResource(Res.string.cancel)) }
                     },
                 )
             }

@@ -83,6 +83,7 @@ import com.metrolist.shared.ui.components.ScrollableListBox
 import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.SongListItem
 import com.metrolist.shared.ui.components.collectionSectionStyle
+import com.metrolist.shared.ui.components.lensLibraryCoverUri
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.components.rememberScrollingFabState
@@ -369,7 +370,7 @@ fun PlaylistContent(
         derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop }
     }
 
-    LensCoverPage(headerPlaylist.coverUrl(artworkSongs), modifier.fillMaxSize()) {
+    LensCoverPage(cover?.let { lensLibraryCoverUri(playlist?.id) } ?: headerPlaylist.coverUrl(artworkSongs), modifier.fillMaxSize()) {
         // The header row shows its own title, so the top bar hides the collapsed one beside it.
         // Null until the content is measured, so the first frame of a two-pane layout cannot show the collapsed title.
         var twoPane by remember { mutableStateOf<Boolean?>(null) }

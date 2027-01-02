@@ -6,7 +6,6 @@
 
 package com.metrolist.android.ui.screens
 
-import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -146,6 +145,7 @@ import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.rememberScrollingFabState
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.MediaMenuModel

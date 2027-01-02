@@ -10,14 +10,6 @@
 
 package com.metrolist.android.ui.screens
 
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.graphics.Color
-import com.metrolist.shared.ui.design.lens.usesLensLook
-import com.metrolist.shared.ui.design.lens.lensCoverBar
-import com.metrolist.shared.ui.design.lens.LensCoverPage
-import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,6 +22,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -48,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,9 +53,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalPlaylistAdder
@@ -162,10 +158,15 @@ import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.TopPlaylistOrderControls
 import com.metrolist.shared.ui.components.TouchPullToRefreshBox
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.components.lensLibraryCoverUri
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
 import com.metrolist.shared.ui.components.topPlaylistOrderControlsText
+import com.metrolist.shared.ui.design.lens.LensCoverPage
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
+import com.metrolist.shared.ui.design.lens.lensCoverBar
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.mixingMenuActions
 import com.metrolist.shared.ui.mixing.TransitionEditorTarget
@@ -762,7 +763,7 @@ fun AutoPlaylistScreen(
 
     val listState = rememberLazyListState()
 
-    LensCoverPage(collectionCovers[currentType] ?: songs.firstOrNull()?.thumbnail) {
+    LensCoverPage(collectionCovers[currentType] ?: lensLibraryCoverUri(currentType) ?: songs.firstOrNull()?.thumbnail) {
         Scaffold(
             contentWindowInsets = WindowInsets(0),
             topBar = {
@@ -849,7 +850,10 @@ fun AutoPlaylistScreen(
                                 }
                             }
                         },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = if (usesLensLook()) Color.Transparent else MaterialTheme.colorScheme.surface),
+                        colors =
+                            TopAppBarDefaults.topAppBarColors(
+                                containerColor = if (usesLensLook()) Color.Transparent else MaterialTheme.colorScheme.surface,
+                            ),
                     )
                 }
             },
@@ -929,7 +933,10 @@ fun AutoPlaylistScreen(
                         trackTrailingContent = { song, _ ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (selection.active) {
-                                    SelectionCheckbox(checked = selection.isSelected(song.id), onCheckedChange = { selection.toggle(song.id) })
+                                    SelectionCheckbox(
+                                        checked = selection.isSelected(song.id),
+                                        onCheckedChange = { selection.toggle(song.id) },
+                                    )
                                 } else {
                                     IconButton(
                                         modifier = Modifier.navigationPopupSource(),
@@ -1051,8 +1058,15 @@ fun AutoPlaylistScreen(
                                                     if (selectedSort == CollectionSort.MANUAL && currentOrder.isEmpty()) {
                                                         val unfilteredInput =
                                                             presentationInput()
-                                                                .let { if (committed != null) it.copy(cachedCustomOrder = committed) else it }
-                                                                .copy(query = "")
+                                                                .let {
+                                                                    if (committed !=
+                                                                        null
+                                                                    ) {
+                                                                        it.copy(cachedCustomOrder = committed)
+                                                                    } else {
+                                                                        it
+                                                                    }
+                                                                }.copy(query = "")
                                                         val latestPrepared = preparedResult
                                                         val initialSongs =
                                                             if (collectionQuery.isBlank() &&

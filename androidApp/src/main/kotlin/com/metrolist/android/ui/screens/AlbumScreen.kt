@@ -5,10 +5,6 @@
 
 package com.metrolist.android.ui.screens
 
-import com.metrolist.shared.ui.design.lens.usesLensLook
-import com.metrolist.shared.ui.design.lens.lensCoverBar
-import com.metrolist.shared.ui.design.lens.LensCoverPage
-import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,6 +91,10 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.LensCoverPage
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
+import com.metrolist.shared.ui.design.lens.lensCoverBar
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.screens.AlbumContent
@@ -260,6 +260,7 @@ fun AlbumScreen(
         )
     }
 
+    val barColor = if (isTopBarCollapsed && !usesLensLook()) MaterialTheme.colorScheme.surface else Color.Transparent
     LensCoverPage((albumInfo ?: preview)?.thumbnail) {
         Scaffold(
             snackbarHost = {
@@ -305,8 +306,8 @@ fun AlbumScreen(
                         },
                         colors =
                             TopAppBarDefaults.topAppBarColors(
-                                containerColor = if (isTopBarCollapsed && !usesLensLook()) MaterialTheme.colorScheme.surface else Color.Transparent,
-                                scrolledContainerColor = if (isTopBarCollapsed && !usesLensLook()) MaterialTheme.colorScheme.surface else Color.Transparent,
+                                containerColor = barColor,
+                                scrolledContainerColor = barColor,
                             ),
                         scrollBehavior = scrollBehavior,
                     )
@@ -390,7 +391,12 @@ fun AlbumScreen(
                                 },
                                 onShuffle = { queue ->
                                     if (queue.isNotEmpty()) {
-                                        playerConnection?.shuffleQueue(queue, info.title, finite = true, playlistPage = albumPage?.playlistPage)
+                                        playerConnection?.shuffleQueue(
+                                            queue,
+                                            info.title,
+                                            finite = true,
+                                            playlistPage = albumPage?.playlistPage,
+                                        )
                                     }
                                 },
                                 onMoreOptions = { showMenu = true },
@@ -404,7 +410,10 @@ fun AlbumScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         if (selection.active) {
                                             val key = occurrenceKey(song)
-                                            SelectionCheckbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
+                                            SelectionCheckbox(
+                                                checked = selection.isSelected(key),
+                                                onCheckedChange = { selection.toggle(key) },
+                                            )
                                         } else {
                                             IconButton(
                                                 modifier = Modifier.navigationPopupSource(),
