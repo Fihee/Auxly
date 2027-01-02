@@ -23,7 +23,7 @@ import com.metrolist.shared.deviceconnect.DcSyncState
 import com.metrolist.shared.deviceconnect.DeviceConnectManager
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cast_keep_app_open
-import com.metrolist.shared.generated.resources.listen_together
+import com.metrolist.shared.generated.resources.jam_title
 import com.metrolist.shared.generated.resources.playback_pitch
 import com.metrolist.shared.generated.resources.playback_speed
 import com.metrolist.shared.generated.resources.remove_from_queue
@@ -353,12 +353,12 @@ internal class MobilePlayerPlatform(
                                 },
                                 PlayerMenuAction(
                                     icon = MetrolistIcons.Outlined.Group,
-                                    title = stringResource(Res.string.listen_together),
+                                    title = stringResource(Res.string.jam_title),
                                     onClick = {
                                         onDismiss()
                                         onNavigateToListenTogether()
                                     },
-                                ).takeIf { Settings.shared.listenTogetherEnabled },
+                                ),
                             ),
                 ),
         )

@@ -2,15 +2,11 @@ package com.metrolist.shared.ui.design.lens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
@@ -31,10 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.jam_description
-import com.metrolist.shared.generated.resources.jam_open
 import com.metrolist.shared.generated.resources.recognize_music
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -77,40 +70,6 @@ fun LensSectionHeading(
         letterSpacing = (-0.2).sp,
         fontWeight = FontWeight.Bold,
     )
-}
-
-/** Opens the jam that friends join by scanning a code. */
-@Composable
-fun LensJamCard(modifier: Modifier = Modifier) {
-    Surface(
-        onClick = JamWindow::open,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(MetrolistIcons.Outlined.Group, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(Res.string.jam_open), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    stringResource(Res.string.jam_description),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight,
-                null,
-                Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
 }
 
 /** A quiet round action in the accent color. */

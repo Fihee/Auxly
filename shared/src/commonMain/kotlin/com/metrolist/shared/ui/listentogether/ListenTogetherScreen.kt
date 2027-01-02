@@ -270,9 +270,9 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.Dialog
 import com.metrolist.shared.ui.components.DropdownMenu
 import com.metrolist.shared.ui.components.JamButton
+import com.metrolist.shared.ui.components.JamPage
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.focusOutline
-import com.metrolist.shared.ui.design.lens.LensJamCard
 import com.metrolist.shared.ui.design.lens.LensSectionHeading
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.usesLensLook
@@ -320,18 +320,12 @@ fun ListenTogetherScreen(
     tabActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     if (!Settings.shared.listenTogetherEnabled) {
-        if (tabActions == null) {
-            LaunchedEffect(Unit) { onNavigateBack?.invoke() }
-        } else {
-            ListenTogetherScaffold(
-                onNavigateBack = null,
-                title = stringResource(Res.string.jam_title),
-                largeTitle = true,
-                actions = tabActions,
-            ) { padding ->
-                Box(Modifier.padding(padding).padding(horizontal = ListenTogetherScreenPadding, vertical = 8.dp)) { LensJamCard() }
-            }
-        }
+        ListenTogetherScaffold(
+            onNavigateBack = onNavigateBack.takeIf { tabActions == null },
+            title = stringResource(Res.string.jam_title),
+            largeTitle = tabActions != null,
+            actions = tabActions,
+        ) { padding -> JamPage(padding, bottomInset) }
         return
     }
 
@@ -1028,9 +1022,6 @@ private fun ListenTogetherCreateJoinScreen(
                 )
 
             val headerItems: LazyListScope.() -> Unit = {
-                if (lens) {
-                    item { LensJamCard() }
-                }
                 item {
                     HeroHeader(compact = compact, onIconDoubleTap = onDebugUpload)
                 }
@@ -1113,10 +1104,8 @@ private fun ListenTogetherCreateJoinScreen(
                         }
                     }
                 }
-                if (!lens) {
-                    item {
-                        JamButton(onClick = JamWindow::open)
-                    }
+                item {
+                    JamButton(onClick = JamWindow::open)
                 }
                 item {
                     SettingsNavigationCard(onClick = onNavigateToSettings)

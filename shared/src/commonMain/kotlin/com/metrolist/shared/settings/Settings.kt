@@ -1117,7 +1117,19 @@ class Settings(
     var pendingScrobblesJson by preference("[]")
     var corruptPendingScrobblesJson by preference("")
     var systemInDarkTheme by preference(false)
-    var listenTogetherEnabled by preference(ListenTogetherEnabledKey, true)
+
+    /**
+     * Whether this build offers Listen Together. While it does not, nothing shows it and nothing
+     * contacts its server, and people keep the choice they saved.
+     */
+    var listenTogetherAvailable by mutableStateOf(false)
+        internal set
+    private var listenTogetherChosen by preference(ListenTogetherEnabledKey, true)
+    var listenTogetherEnabled: Boolean
+        get() = listenTogetherAvailable && listenTogetherChosen
+        set(value) {
+            listenTogetherChosen = value
+        }
     var listenTogetherDesktopSession by preference("")
     var listenTogetherUsername by preference("")
     var listenTogetherServerUrl by preference(DEFAULT_LISTEN_TOGETHER_SERVER_URL)
@@ -1127,6 +1139,9 @@ class Settings(
     var listenTogetherAutoApproveSongSuggestions by preference(false)
     var listenTogetherSyncHostVolume by preference(true)
     var listenTogetherBlockedUsers by preference("")
+
+    var jamAskBeforeJoining by preference(false)
+    var jamGuestsControlQueue by preference(true)
 
     var deviceConnectEnabled by preference(false)
     var deviceConnectDeviceId by preference("")

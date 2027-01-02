@@ -27,6 +27,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
+import java.net.InetSocketAddress
+import java.net.ServerSocket
 
 actual class LocalDeviceServer {
     private val lock = Any()
@@ -72,7 +74,7 @@ actual class LocalDeviceServer {
         val server =
             embeddedServer(CIO, config) {
                 connector {
-                    host = "::"
+                    host = anyLocalAddress()
                     this.port = port
                 }
             }
@@ -116,6 +118,12 @@ actual class LocalDeviceServer {
             stoppingScope?.cancel()
         }
     }
+
+    /** Listens on both kinds of address, or only on IPv4 where the system has no IPv6. */
+    private fun anyLocalAddress(): String =
+        listOf("::", "0.0.0.0").firstOrNull { host ->
+            runCatching { ServerSocket().use { it.bind(InetSocketAddress(host, 0)) } }.isSuccess
+        } ?: "::"
 
     private class ServerDeviceChannel(
         private val session: DefaultWebSocketServerSession,

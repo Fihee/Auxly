@@ -6,11 +6,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -18,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -69,7 +72,6 @@ import com.metrolist.shared.generated.resources.phone_mic_error_unreachable
 import com.metrolist.shared.generated.resources.phone_mic_howl_hint
 import com.metrolist.shared.generated.resources.phone_mic_link_label
 import com.metrolist.shared.generated.resources.phone_mic_mute
-import com.metrolist.shared.generated.resources.phone_mic_open
 import com.metrolist.shared.generated.resources.phone_mic_share_hint
 import com.metrolist.shared.generated.resources.phone_mic_singing_from
 import com.metrolist.shared.generated.resources.phone_mic_stop
@@ -82,6 +84,7 @@ import com.metrolist.shared.karaoke.mic.PhoneMicState
 import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.karaoke.mic.canBePhoneMic
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.setText
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
@@ -98,16 +101,6 @@ fun PhoneMicDialogHost(
 ) {
     PopupVisibility(visible = PhoneMicWindow.visible) {
         PhoneMicDialog(scan, withLocalNetwork, withMicrophone)
-    }
-}
-
-@Composable
-fun PhoneMicButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FilledTonalButton(onClick = onClick, modifier = modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-        Text(stringResource(Res.string.phone_mic_open))
     }
 }
 
@@ -155,6 +148,11 @@ private fun PhoneMicDialog(
     AlertDialog(
         // A tap beside the window must not cut the singer off.
         onDismissRequest = { if (role != PhoneMicRole.MICROPHONE) close() },
+        icon = {
+            Box(Modifier.size(56.dp).background(MicBlue, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(MetrolistIcons.Rounded.Mic, null, Modifier.size(30.dp), tint = Color.White)
+            }
+        },
         title = { Text(stringResource(Res.string.phone_mic_title)) },
         text = {
             Column(
@@ -332,6 +330,9 @@ private fun PhoneMicDelay(state: PhoneMicState) {
 }
 
 private const val NOTICEABLE_DELAY_MS = 80
+
+/** Sets the microphone apart from a jam, which uses the accent color. */
+private val MicBlue = Color(0xFF0A84FF)
 
 private fun PhoneMicError.message(): StringResource =
     when (this) {
