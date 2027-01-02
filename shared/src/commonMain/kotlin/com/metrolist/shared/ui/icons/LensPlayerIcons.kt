@@ -1,6 +1,7 @@
 package com.metrolist.shared.ui.icons
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -8,33 +9,43 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-/** The tab and player icons drawn for the Lens design, with round 1.9 dp lines. */
+/** The tab and player icons drawn for the Lens design, with round lines. */
 object LensPlayerIcons {
     val Home by lensIcon(
         "Home",
         LensPath("M3.5 11.5L12 4l8.5 7.5"),
-        LensPath("M6 10.5V20h4.5v-5.5h3V20H18v-9.5L12 5z", filled = true),
+        LensPath("M6 10.5V18.6A1.4 1.4 0 0 0 7.4 20H16.6A1.4 1.4 0 0 0 18 18.6V10.5L12 5z", filled = true, width = 0f),
     )
     val New by lensIcon(
         "New",
         LensPath(
-            box(4.5f, 4.5f, 6.4f, 6.4f, 1f) + box(4.5f, 13.1f, 6.4f, 6.4f, 1f) +
-                box(13.1f, 4.5f, 6.4f, 6.4f, 1f) + box(13.1f, 13.1f, 6.4f, 6.4f, 1f),
+            box(3.6f, 4f, 7.3f, 7.3f, 2f) + box(3.6f, 12.9f, 7.3f, 7.3f, 2f) + box(12.5f, 12.9f, 7.3f, 7.3f, 2f) +
+                "M16.6 2.6c.5 3.1 1.7 4.3 4.8 4.8c-3.1.5-4.3 1.7-4.8 4.8c-.5-3.1-1.7-4.3-4.8-4.8c3.1-.5 4.3-1.7 4.8-4.8z",
             filled = true,
+            width = 0f,
         ),
     )
     val People by lensIcon(
         "People",
         LensPath(
-            circle(8.5f, 9f, 3.2f) + circle(16.5f, 10.5f, 2.5f) +
-                "M2.8 19c.6-3.4 2.9-5 5.7-5s5.1 1.6 5.7 5M16 15.2c2.7-.2 4.6 1 5.2 3.8",
+            circle(8.6f, 8.6f, 3.3f) + circle(16.9f, 10f, 2.5f) +
+                "M2.6 19.2c.5-3.6 2.9-5.4 6-5.4s5.5 1.8 6 5.4M16.9 15c2.5 0 4.2 1.4 4.6 4.2",
+            width = 1.55f,
         ),
     )
     val Library by lensIcon(
         "Library",
-        LensPath("M7.5 3h9M6 6h12" + box(4.5f, 9f, 15f, 12f, 2.5f) + "M10.5 18v-5.5l4-1V17"),
-        LensPath(circle(9.5f, 18f, 1f) + circle(13.5f, 17f, 1f), filled = true),
+        LensPath("M8.2 2.9h7.6M6.4 5.7h11.2", width = 1.35f),
+        LensPath(
+            box(4.2f, 8.1f, 15.6f, 13.1f, 3f) +
+                "M15.1 10.3l-4.7 1.05a.8.8 0 0 0-.62.78v3.95a2 1.75 0 1 0 1.15 1.6v-3.9l3.35-.75v1.95" +
+                "a2 1.75 0 1 0 1.15 1.6V10.85a.5.5 0 0 0-.33-.55z",
+            filled = true,
+            width = 0f,
+            cutsOverlaps = true,
+        ),
     )
+    val Search by lensIcon("Search", LensPath(circle(10.5f, 10.4f, 6.3f) + "M15.2 15.2L20.4 20.4", width = 1.65f))
     val Star by lensIcon("Star", LensPath(STAR))
     val StarFilled by lensIcon("StarFilled", LensPath(STAR, filled = true))
     val Lyrics by lensIcon(
@@ -95,6 +106,7 @@ private class LensPath(
     val data: String,
     val filled: Boolean = false,
     val width: Float = 1.9f,
+    val cutsOverlaps: Boolean = false,
 )
 
 private fun circle(
@@ -129,6 +141,7 @@ private fun lensIcon(
                 paths.forEach { path ->
                     addPath(
                         pathData = PathParser().parsePathString(path.data).toNodes(),
+                        pathFillType = if (path.cutsOverlaps) PathFillType.EvenOdd else PathFillType.NonZero,
                         fill = color.takeIf { path.filled },
                         stroke = color.takeIf { path.width > 0f },
                         strokeLineWidth = path.width,
