@@ -52,6 +52,7 @@ import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.SongContextMenu
 import com.metrolist.desktop.ui.components.SongSwipeActions
 import com.metrolist.desktop.ui.layouts.LayoutUtils
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.desktop.utils.AppLogger
 import com.metrolist.desktop.utils.pickDesktopFiles
 import com.metrolist.shared.api.YouTubeRepository

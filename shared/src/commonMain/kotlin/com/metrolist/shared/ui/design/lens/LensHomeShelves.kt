@@ -141,9 +141,10 @@ internal fun LensHeroCard(
             Modifier.fillMaxSize().drawWithCache {
                 val shade =
                     Brush.verticalGradient(
-                        0.5f to Color.Transparent,
-                        0.78f to Color.Black.copy(alpha = 0.5f),
-                        1f to Color.Black.copy(alpha = 0.72f),
+                        // Dark enough to hide the title that many playlist covers carry themselves.
+                        0.4f to Color.Transparent,
+                        0.62f to Color.Black.copy(alpha = 0.88f),
+                        1f to Color.Black.copy(alpha = 0.95f),
                     )
                 onDrawBehind { drawRect(shade) }
             },

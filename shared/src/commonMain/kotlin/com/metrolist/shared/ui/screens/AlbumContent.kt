@@ -43,9 +43,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.album_order_original
+import com.metrolist.shared.generated.resources.recommended
 import com.metrolist.shared.generated.resources.search_no_results
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.PlaylistSongSort
@@ -53,6 +55,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.model.filterForPlaylistSearch
 import com.metrolist.shared.model.sortedForPlaylist
+import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.AlbumHeader
 import com.metrolist.shared.ui.components.CollectionHeaderHorizontalPadding
@@ -131,6 +134,7 @@ fun AlbumContent(
     downloadedSongIds: Set<String> = emptySet(),
     description: String? = null,
     otherVersions: List<AlbumItem> = emptyList(),
+    recommendations: List<AlbumItem> = emptyList(),
     onAlbumClick: (String) -> Unit = {},
     onAlbumArtworkClick: ((String, String) -> Unit)? = null,
     header: @Composable (() -> Unit)? = null,
@@ -276,7 +280,9 @@ fun AlbumContent(
             BoxWithConstraints(modifier = Modifier.fillMaxSize().then(hingeSplit.modifier), contentAlignment = Alignment.TopCenter) {
                 // Lens keeps the cover centered above the songs at every width.
                 val isWide = (!lens && maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED) || hingeSplit.splitsPanes
-                val besideCover = lens && !isWide && !isSearchOpen && header == null
+                // A maximized desktop window has room for the title and the buttons beside the cover.
+                val titleBesideCover = lens && isDesktop && !isWide && maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
+                val besideCover = lens && !isWide && !isSearchOpen && header == null && !titleBesideCover
                 val contentPadding =
                     if (lens) contentPadding.plusTop(if (besideCover) besideButtons else belowButtons) else contentPadding
                 SideEffect { twoPane = isWide }
@@ -509,7 +515,7 @@ fun AlbumContent(
                                 )
                             val itemModifier =
                                 Modifier
-                                    .widthIn(max = ContentMaxWidth)
+                                    .widthIn(max = if (titleBesideCover) Dp.Infinity else ContentMaxWidth)
                                     .fillMaxWidth()
 
                             if (header != null) {
@@ -537,6 +543,7 @@ fun AlbumContent(
                                         showLessLabel = text.showLess,
                                         isMedium = isMedium,
                                         mediumArtworkSize = mediumArtworkSize,
+                                        besideCover = titleBesideCover,
                                         actions = playbackActions,
                                     )
                                 }
@@ -621,36 +628,43 @@ fun AlbumContent(
                             if (paginationContent != null) {
                                 item(key = "pagination") { paginationContent() }
                             }
-                            if (otherVersions.isNotEmpty() && effectiveQuery.isBlank()) {
-                                item(key = "other_versions_title") {
-                                    Box(itemModifier) {
-                                        Text(
-                                            text = text.otherVersions,
-                                            style = collectionSectionStyle(),
-                                            modifier = Modifier.padding(16.dp),
-                                        )
+                            if (effectiveQuery.isBlank()) {
+                                listOf(
+                                    Triple("other_versions", otherVersions, false),
+                                    Triple("recommendations", recommendations, true),
+                                ).filter { it.second.isNotEmpty() }.forEach { (key, albums, recommended) ->
+                                    item(key = "${key}_title") {
+                                        Box(itemModifier) {
+                                            Text(
+                                                text = if (recommended) stringResource(Res.string.recommended) else text.otherVersions,
+                                                style = collectionSectionStyle(),
+                                                modifier = Modifier.padding(horizontal = headerPadding, vertical = 16.dp),
+                                            )
+                                        }
                                     }
-                                }
 
-                                item(key = "other_versions_list") {
-                                    Box(itemModifier) {
-                                        val otherRowState = rememberLazyListState()
-                                        val otherRowFling = rememberGalleryFlingBehavior()
-                                        LazyRow(
-                                            state = otherRowState,
-                                            flingBehavior = otherRowFling.forLazyRow(),
-                                            contentPadding = PaddingValues(horizontal = 16.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                            modifier = Modifier.fillMaxWidth().carouselScroll(otherRowState, otherRowFling),
-                                        ) {
-                                            items(otherVersions, key = { it.id }, contentType = { "album" }) { other ->
-                                                OtherVersionItem(
-                                                    album = other,
-                                                    sourceAlbumId = album.id,
-                                                    onClick = { token ->
-                                                        onAlbumArtworkClick?.invoke(other.id, token) ?: onAlbumClick(other.id)
-                                                    },
-                                                )
+                                    item(key = "${key}_list") {
+                                        Box(itemModifier) {
+                                            val rowState = rememberLazyListState()
+                                            val rowFling = rememberGalleryFlingBehavior()
+                                            LazyRow(
+                                                state = rowState,
+                                                flingBehavior = rowFling.forLazyRow(),
+                                                contentPadding = PaddingValues(horizontal = headerPadding),
+                                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                                modifier = Modifier.fillMaxWidth().carouselScroll(rowState, rowFling),
+                                            ) {
+                                                items(albums, key = { it.id }, contentType = { "album" }) { other ->
+                                                    OtherVersionItem(
+                                                        album = other,
+                                                        sourceAlbumId = album.id,
+                                                        onClick = { token ->
+                                                            onAlbumArtworkClick?.invoke(other.id, token) ?: onAlbumClick(other.id)
+                                                        },
+                                                        subtitle =
+                                                            if (recommended) other.artists.joinToString { it.displayName } else other.year,
+                                                    )
+                                                }
                                             }
                                         }
                                     }

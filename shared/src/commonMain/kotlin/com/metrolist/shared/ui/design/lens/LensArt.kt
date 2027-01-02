@@ -1,6 +1,7 @@
 package com.metrolist.shared.ui.design.lens
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +36,9 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.size.Precision
 import coil3.size.Scale
+import com.metrolist.shared.ui.components.lyrics.lyricsContrastScrimAlpha
 import com.metrolist.shared.ui.utils.configurePreparedArtwork
 import com.metrolist.shared.ui.utils.pixelsToImageBitmap
 import com.metrolist.shared.ui.utils.toImageBitmap
@@ -85,6 +88,9 @@ fun rememberLensArt(url: String?): LensArt {
                         .data(url)
                         .size(ART_SAMPLE_SIZE, ART_SAMPLE_SIZE)
                         .scale(Scale.FILL)
+                        .precision(Precision.EXACT)
+                        // Coil's keys ignore the size, and a cover shown elsewhere is far larger than this.
+                        .memoryCacheKeyExtra("lens_art", ART_SAMPLE_SIZE.toString())
                         .configurePreparedArtwork()
                         .build()
                 (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toImageBitmap()?.softened()
@@ -166,6 +172,34 @@ fun LensArtBackground(
     modifier: Modifier = Modifier,
 ) {
     Spacer(modifier.fillMaxSize().lensArtBackground(rememberLensArt(url)))
+}
+
+/**
+ * The background of a wide player: the whole cover at [url] stretched over it, so the colors of its edges stay in view.
+ *
+ * It is darkened only as far as white text needs on the brightest spot.
+ */
+@Composable
+fun LensPlayerBackground(
+    url: String?,
+    modifier: Modifier = Modifier,
+) {
+    val art = rememberLensArt(url)
+    val scrim =
+        remember(art.current) {
+            art.current?.run {
+                val pixels = IntArray(width * height).also { readPixels(it) }
+                lyricsContrastScrimAlpha(Color.White, pixels.map(::Color))
+            } ?: 0f
+        }
+    val animatedScrim by animateFloatAsState(scrim, tween(ART_FADE_MILLIS), label = "playerScrim")
+    Spacer(
+        modifier.fillMaxSize().drawBehind {
+            drawRect(Color.Black)
+            with(art) { drawArt() }
+            drawRect(Color.Black, alpha = animatedScrim)
+        },
+    )
 }
 
 private fun DrawScope.drawStretched(

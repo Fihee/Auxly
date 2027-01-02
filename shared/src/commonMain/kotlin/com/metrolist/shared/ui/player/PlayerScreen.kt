@@ -280,6 +280,7 @@ import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sheetBackContent
 import com.metrolist.shared.ui.components.usesAdaptiveMonochromePlayerControls
+import com.metrolist.shared.ui.design.lens.LensPlayerBackground
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.onLensBackdrop
 import com.metrolist.shared.ui.design.lens.rememberLensArtBackdrop
@@ -297,6 +298,7 @@ import com.metrolist.shared.ui.tv.requestFocusWhenReady
 import com.metrolist.shared.ui.utils.derivedInset
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.utils.Logger
+import com.metrolist.shared.viewmodels.PlayerPanel
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
@@ -1388,7 +1390,11 @@ fun PlayerScreen(
     // Opt-in layout that moves the top bar actions into the bottom controls.
     val playerActionsAtBottom = Settings.shared.playerActionsAtBottom && !playerType.hasOwnBottomRow
     val onBottomCollapse = onClose.takeIf { playerActionsAtBottom && (showCollapseButton || showTopCollapseButton) }
-    val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN
+    // Tablets have the room for the whole cover over its own colors, as Apple Music shows it there.
+    val usesLensTablet =
+        playerType == PlayerType.LENS && !LocalIsTv.current &&
+            with(LocalDensity.current) { minOf(windowSize.width, windowSize.height).toDp() } >= LensTabletMinimumSide
+    val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN && !usesLensTablet
     val prefersTallCover = usesFullscreenThumbnail && !isLandscape
     val playbackNetwork by PlaybackNetworkStateStore.state.collectAsState()
     val artworkAllowedOnNetwork = Settings.shared.isAnimatedArtworkAllowedOnNetwork(playbackNetwork)
@@ -1668,6 +1674,8 @@ fun PlayerScreen(
             val useLandscapeLayout =
                 if (isTv) {
                     (isLandscape || screenWidth > maxHeight) && screenWidth >= 600.dp && maxHeight >= 320.dp
+                } else if (usesLensTablet && !usesCanvasThumbnail) {
+                    true
                 } else {
                     playerLayoutMode(
                         screenWidth,
@@ -1708,7 +1716,9 @@ fun PlayerScreen(
                 label = "TextBackgroundColor",
             )
 
-            val useTabletLayout = isTv && useLandscapeLayout && minOf(screenWidth, maxHeight) >= 600.dp
+            val useTabletLayout =
+                useLandscapeLayout &&
+                    if (isTv) minOf(screenWidth, maxHeight) >= 600.dp else usesLensTablet && !usesCanvasThumbnail
             val compactPortraitHeight = !useLandscapeLayout && maxHeight < 560.dp
             // Short split-screen windows shrink the centred artwork to a sliver; show it beside the title as lyrics do.
             val artworkBesideTitle = !useLandscapeLayout && !isTv && !usesFullscreenThumbnail && maxHeight < ArtworkBesideTitleMaxHeight
@@ -1765,6 +1775,15 @@ fun PlayerScreen(
                 queueSheetState.expandSoft()
             }
 
+            val requestedPanel by viewModel.requestedPanel.collectAsState()
+            LaunchedEffect(requestedPanel) {
+                when (requestedPanel ?: return@LaunchedEffect) {
+                    PlayerPanel.QUEUE -> openQueueSheet()
+                    PlayerPanel.SOUND -> showEqualizer = true
+                }
+                viewModel.consumePanelRequest()
+            }
+
             LaunchedEffect(useLandscapeLayout, queueSheetState.isSettledExpanded) {
                 if (!useLandscapeLayout && queueSheetState.isSettledExpanded && uiState.isLyricsExpanded) {
                     viewModel.setLyricsVisible(false)
@@ -1815,15 +1834,20 @@ fun PlayerScreen(
             val lensBottomRow: @Composable (PaddingValues) -> Unit = { contentPadding ->
                 LensBottomRow(
                     isLyricsVisible = uiState.isLyricsVisible,
-                    onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
+                    onToggleLyrics = {
+                        // The queue and the lyrics share the side of a wide player.
+                        if (landscapeQueueVisible) queueSheetState.collapseSoft()
+                        viewModel.setLyricsVisible(!uiState.isLyricsVisible)
+                    },
                     onOpenSound = { showEqualizer = true },
                     onOpenOutputs = openOutputs,
                     isPlayingElsewhere = playsOnOtherDevice,
                     onOpenJam = JamWindow::open,
-                    isQueueVisible = !useLandscapeLayout && queueSheetState.isExpanded,
+                    isQueueVisible = if (useLandscapeLayout) landscapeQueueVisible else queueSheetState.isExpanded,
                     onOpenQueue = { if (queueSheetState.isExpanded) queueSheetState.collapseSoft() else openQueueSheet() },
                     color = textBackgroundColor,
                     contentPadding = contentPadding,
+                    atCorners = useTabletLayout,
                 )
             }
             val activeFullscreenSwipeState = fullscreenSwipeState.takeIf { swipesFullscreenBackground }
@@ -2042,7 +2066,10 @@ fun PlayerScreen(
 
                     if (isPlayerContentVisible && !isFullscreen) {
                         Box(Modifier.fillMaxSize()) {
-                            if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
+                            val usesLensBackground = usesLensTablet && playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK
+                            if (usesLensBackground) {
+                                LensPlayerBackground(currentSong?.displayThumbnail)
+                            } else if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                 PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
                                     PlayerBlurredArtworkBackground(
                                         thumbnailUrl = backgroundUrl,
@@ -2067,7 +2094,7 @@ fun PlayerScreen(
                                     artworkCrossfade = artworkCrossfade,
                                 )
                             }
-                            if (playerBackground != PlayerBackgroundStyle.SOLID) {
+                            if (playerBackground != PlayerBackgroundStyle.SOLID && !usesLensBackground) {
                                 val hasArtwork =
                                     playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK ||
                                         playerBackground == PlayerBackgroundStyle.LIQUID
@@ -4071,6 +4098,12 @@ fun PlayerScreen(
                     }
 
                     if (useLandscapeLayout) {
+                        // Lens puts the queue straight on the cover colors beside the player.
+                        val queueOnCover =
+                            playerType == PlayerType.LENS && !isTv && usesArtworkBackdrop && currentSong?.displayThumbnail != null
+                        val panelColorScheme = if (queueOnCover) playerColorScheme.onLensBackdrop() else playerAppColorScheme
+                        val panelBackdropIsDark =
+                            rememberUpdatedState(queueOnCover || playerAppColorScheme.surface.luminance() < 0.5f)
                         Box(
                             Modifier
                                 .align(Alignment.CenterEnd)
@@ -4080,8 +4113,11 @@ fun PlayerScreen(
                                     playerSafeDrawing().only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
                                 ),
                         ) {
-                            MaterialTheme(colorScheme = playerAppColorScheme) {
-                                CompositionLocalProvider(LocalPlayerAppColorScheme provides playerAppColorScheme) {
+                            MaterialTheme(colorScheme = panelColorScheme) {
+                                CompositionLocalProvider(
+                                    LocalPlayerAppColorScheme provides playerAppColorScheme,
+                                    LocalPlayerBackdropIsDark provides panelBackdropIsDark,
+                                ) {
                                     BottomSheet(
                                         state = queueSheetState,
                                         backHandlerEnabled = isPlayerBackHandlerEnabled,
@@ -4093,6 +4129,8 @@ fun PlayerScreen(
                                         Surface(
                                             modifier = Modifier.fillMaxSize().blockInput(!queueSheetState.acceptsInput),
                                             shape = MaterialTheme.shapes.extraLarge,
+                                            color = if (queueOnCover) Color.Transparent else MaterialTheme.colorScheme.surface,
+                                            contentColor = MaterialTheme.colorScheme.onSurface,
                                         ) {
                                             Column(Modifier.fillMaxSize().sheetBackContent()) {
                                                 QueueSheetDragHandle(Modifier.align(Alignment.CenterHorizontally))
@@ -4205,6 +4243,7 @@ private fun FullscreenBackgroundBounds(
 }
 
 private val MinPortraitPlayerHeight = 420.dp
+private val LensTabletMinimumSide = 600.dp
 private val ArtworkBesideTitleMaxHeight = 600.dp
 
 // Matches ComponentShapes.BottomSheetShape, which TopRoundedSurfaceShape draws without a path clip.

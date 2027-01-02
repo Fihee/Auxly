@@ -25,6 +25,7 @@ import com.metrolist.desktop.ui.components.AlbumContextMenu
 import com.metrolist.desktop.ui.components.ArtistContextMenu
 import com.metrolist.desktop.ui.components.SongContextMenu
 import com.metrolist.desktop.ui.layouts.LayoutUtils
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.desktop.utils.saveImage
 import com.metrolist.shared.api.lastfm.LastFmHistoryCache
 import com.metrolist.shared.api.lastfm.LastFmListen
@@ -211,6 +212,7 @@ fun StatsScreen() {
         }
     }
     StatisticsScreen(
+        bottomContentPadding = LocalFloatingPlayerInset.current,
         onOpenWrapped = { showWrapped = true },
         exportLabel = exportLabel,
         onExport = { saveImage(it, exportLabel, "auxly-statistics.png") },

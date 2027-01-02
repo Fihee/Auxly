@@ -420,6 +420,7 @@ fun LiveProgressBar(
 internal fun StandardPlayerProgress(
     colorScheme: ColorScheme,
     compact: Boolean = false,
+    showTimes: Boolean = true,
 ) {
     if (UiState.videoFullscreenObscuresPlayer) return
     val playerBufferedPosition = PlayerState.playbackBufferedPosition.collectAsSecondsState()
@@ -496,13 +497,15 @@ internal fun StandardPlayerProgress(
                     else -> smoothPosition.longValue
                 }
             }
-            PlayerProgressTime(
-                positionProvider = displayPosition,
-                style = MaterialTheme.typography.labelMedium,
-                color = colorScheme.onSurfaceVariant,
-                modifier = timeModifier,
-                textAlign = TextAlign.Center,
-            )
+            if (showTimes) {
+                PlayerProgressTime(
+                    positionProvider = displayPosition,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colorScheme.onSurfaceVariant,
+                    modifier = timeModifier,
+                    textAlign = TextAlign.Center,
+                )
+            }
             PlayerSlider(
                 value = sampledProgress.coerceIn(0f, maxProgress),
                 songId = currentSongId,
@@ -545,13 +548,15 @@ internal fun StandardPlayerProgress(
                 },
                 enabled = canSeek,
             )
-            Text(
-                text = formatDuration(playerDuration),
-                style = MaterialTheme.typography.labelMedium,
-                color = colorScheme.onSurfaceVariant,
-                modifier = timeModifier,
-                textAlign = TextAlign.Center,
-            )
+            if (showTimes) {
+                Text(
+                    text = formatDuration(playerDuration),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colorScheme.onSurfaceVariant,
+                    modifier = timeModifier,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

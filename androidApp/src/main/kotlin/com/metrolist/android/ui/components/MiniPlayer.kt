@@ -149,6 +149,7 @@ import com.metrolist.shared.ui.components.LiveBadge
 import com.metrolist.shared.ui.components.MiniPlayerButtons
 import com.metrolist.shared.ui.components.MiniPlayerControls
 import com.metrolist.shared.ui.components.PlayerSheetSurface
+import com.metrolist.shared.ui.components.WidePlayerActions
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.forArtwork
 import com.metrolist.shared.ui.components.isDark
@@ -197,6 +198,7 @@ fun MiniPlayer(
     onDpadExpand: () -> Unit = onExpand,
     bottomSheetState: BottomSheetState? = null,
     cardFocusRequester: FocusRequester? = null,
+    wideActions: WidePlayerActions? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
 
@@ -220,7 +222,8 @@ fun MiniPlayer(
     val miniPlayerActive = !isSheetExpanded && lifecycleState == Lifecycle.State.RESUMED
     val isExpressiveMiniPlayer = Settings.shared.miniPlayerType.isPill && !useDesktopLayout
     val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
-    val expressiveProgressEnabled = isExpressiveMiniPlayer && Settings.shared.showExpressiveMiniPlayerProgress
+    val expressiveProgressEnabled =
+        isExpressiveMiniPlayer && (Settings.shared.showExpressiveMiniPlayerProgress || wideActions != null)
     val progressActive = miniPlayerActive && (!isExpressiveMiniPlayer || expressiveProgressEnabled) && !useDesktopLayout && !isLive
     var progressWidthPx by remember { mutableIntStateOf(0) }
     val progressLengthPx =
@@ -443,6 +446,7 @@ fun MiniPlayer(
                         null
                     },
                 onLike = { SongLikeState.toggleLike(song) },
+                wide = wideActions,
                 playbackActionLabel =
                     if (isListenTogetherGuest) stringResource(if (isMuted) Res.string.unmute else Res.string.mute) else null,
                 playbackActionIcon =

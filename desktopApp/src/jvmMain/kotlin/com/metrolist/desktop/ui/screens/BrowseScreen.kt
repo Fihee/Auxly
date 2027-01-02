@@ -2,6 +2,7 @@ package com.metrolist.desktop.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.ui.components.AlbumContextMenu
 import com.metrolist.desktop.ui.components.SongContextMenu
 import com.metrolist.desktop.ui.layouts.LayoutUtils
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error
 import com.metrolist.shared.generated.resources.play
@@ -94,6 +96,7 @@ fun BrowseScreen(section: Screen.HomeSection? = null) {
 
     Box(Modifier.fillMaxSize().cursorContextMenu(menu, openOnSecondaryClick = false)) {
         BrowseContent(
+            contentPadding = PaddingValues(bottom = LocalFloatingPlayerInset.current),
             page = visiblePage,
             browseId = if (section == null) BrowseState.selectedBrowseId else section.section?.browseId,
             title = section?.title ?: BrowseState.browsePageData.title ?: BrowseState.selectedBrowseTitle,
