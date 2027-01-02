@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
@@ -185,10 +188,16 @@ private fun PhoneMicDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(104.dp).background(lensAccentFill(), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(MetrolistIcons.Outlined.HandheldMic, null, Modifier.size(54.dp), tint = lensOnAccentFill())
+                if (role == PhoneMicRole.MICROPHONE) {
+                    // While singing, the room goes to the sound controls.
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PhoneMicBadge(44.dp)
+                        LensTitle(stringResource(Res.string.phone_mic_title))
+                    }
+                } else {
+                    PhoneMicBadge(104.dp)
+                    LensTitle(stringResource(Res.string.phone_mic_title))
                 }
-                LensTitle(stringResource(Res.string.phone_mic_title))
                 AnimatedContent(role) { shown ->
                     Column(
                         Modifier.fillMaxWidth(),
@@ -232,6 +241,13 @@ private fun PhoneMicDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PhoneMicBadge(size: Dp) {
+    Box(Modifier.size(size).background(lensAccentFill(), CircleShape), contentAlignment = Alignment.Center) {
+        Icon(MetrolistIcons.Outlined.HandheldMic, null, Modifier.fillMaxSize(0.52f), tint = lensOnAccentFill())
     }
 }
 
@@ -323,20 +339,28 @@ private fun PhoneMicSingerPage(state: PhoneMicState) {
 @Composable
 private fun PhoneMicDelay(state: PhoneMicState) {
     val delay = state.delayMs
-    Text(
-        when {
-            state.measuring -> stringResource(Res.string.phone_mic_delay_measuring)
-            delay == null -> stringResource(Res.string.phone_mic_delay_unheard)
-            else -> stringResource(Res.string.phone_mic_delay, delay)
-        },
-        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-    if (state.measuring) return
-    if (delay != null && delay > NOTICEABLE_DELAY_MS) PhoneMicNote(stringResource(Res.string.phone_mic_delay_high))
-    LensPill(onClick = PhoneMic::measureDelay) {
-        Text(stringResource(Res.string.phone_mic_delay_measure))
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            when {
+                state.measuring -> stringResource(Res.string.phone_mic_delay_measuring)
+                delay == null -> stringResource(Res.string.phone_mic_delay_unheard)
+                else -> stringResource(Res.string.phone_mic_delay, delay)
+            },
+            Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!state.measuring) {
+            LensPill(onClick = PhoneMic::measureDelay) {
+                Text(stringResource(Res.string.phone_mic_delay_measure))
+            }
+        }
+    }
+    if (!state.measuring && delay != null && delay > NOTICEABLE_DELAY_MS) {
+        PhoneMicNote(stringResource(Res.string.phone_mic_delay_high))
     }
 }
 
