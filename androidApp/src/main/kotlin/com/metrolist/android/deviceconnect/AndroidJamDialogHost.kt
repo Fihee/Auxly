@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.metrolist.android.R
+import com.metrolist.shared.ui.components.AppleMusicJamHost
 import com.metrolist.shared.ui.components.JamDialogHost
 import com.metrolist.shared.ui.components.JamScanner
 
@@ -35,6 +36,7 @@ fun AndroidJamDialogHost() {
             }
         },
     )
+    AppleMusicJamHost { url, onClose -> AppleMusicJamScreen(url, onClose) }
 }
 
 /** Null on devices without a camera. */

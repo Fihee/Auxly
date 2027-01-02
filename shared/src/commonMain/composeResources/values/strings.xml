@@ -6609,5 +6609,7 @@
     <string name="phone_mic_error_unreachable">The speaker could not be reached. Check that both devices are on the same Wi-Fi, then scan the code again.</string>
     <string name="phone_mic_error_busy">Another phone is already the microphone.</string>
     <string name="phone_mic_error_ended">The microphone was disconnected.</string>
+    <string name="apple_music_jam_title">Apple Music jam</string>
+    <string name="apple_music_jam_load_failed">Apple Music could not be opened. Check your internet connection and try again.</string>
     <string name="jam_error_camera">Auxly cannot use the camera. Allow it in the system settings, or paste the jam link.</string>
 </resources>

@@ -53,6 +53,25 @@ internal fun <T : Any> ProviderLoginDialog(
     extractCredentials: suspend (DesktopBrowser) -> T?,
     onAuthenticated: (T) -> Unit,
 ) {
+    ProviderBrowserWindow(title, onDismissRequest) {
+        ProviderLoginContent(
+            loginUrl = loginUrl,
+            signInHint = signInHint,
+            onDismissRequest = onDismissRequest,
+            extractCredentials = extractCredentials,
+            onAuthenticated = onAuthenticated,
+        )
+    }
+}
+
+/** Shows [content] once this computer can display web pages. */
+@Composable
+@Suppress("FunctionName")
+internal fun ProviderBrowserWindow(
+    title: String,
+    onDismissRequest: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     if (signInBlockedByOfflineMode(onDismissRequest)) return
     ProviderLoginWindow(title, onDismissRequest) {
         val webKitAvailable = rememberLinuxWebKitAvailable(waylandHostSupported = true)
@@ -64,13 +83,7 @@ internal fun <T : Any> ProviderLoginDialog(
                 onDismissRequest = onDismissRequest,
             )
         } else {
-            ProviderLoginContent(
-                loginUrl = loginUrl,
-                signInHint = signInHint,
-                onDismissRequest = onDismissRequest,
-                extractCredentials = extractCredentials,
-                onAuthenticated = onAuthenticated,
-            )
+            content()
         }
     }
 }

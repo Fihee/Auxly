@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
+import com.metrolist.desktop.spotifyimport.AppleMusicJamDialog
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.content.ArtistState
@@ -74,6 +75,7 @@ import com.metrolist.shared.generated.resources.listen_together_guest_queue
 import com.metrolist.shared.generated.resources.listen_together_guest_solo
 import com.metrolist.shared.playback.ffmpeg.LinuxAudioOutput
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.AppleMusicJamHost
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.JamDialogHost
 import com.metrolist.shared.ui.components.LoadingScreen
@@ -146,6 +148,7 @@ fun AppContentHost(
         onRejectPairing = DesktopDeviceConnect.manager::rejectPairing,
     )
     JamDialogHost(DesktopDeviceConnect.manager, platformContext = Unit)
+    AppleMusicJamHost { url, onClose -> AppleMusicJamDialog(url, onClose) }
     PhoneMicDialogHost()
     var pendingPlaybackRequest by remember { mutableStateOf<ListenTogetherPlaybackRequest?>(null) }
     val scope = rememberCoroutineScope()
