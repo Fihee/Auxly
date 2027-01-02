@@ -192,6 +192,7 @@ import com.metrolist.shared.model.QueuePlaylist
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.isAvailableOffline
+import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.musiclink.MusicLinkTarget
 import com.metrolist.shared.musiclink.PendingPlaylistImport
@@ -259,7 +260,11 @@ import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
 import com.metrolist.shared.ui.design.lens.LensHomeActions
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LocalLensArt
+import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
+import com.metrolist.shared.ui.design.lens.rememberLensArt
+import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -998,10 +1003,13 @@ fun MobileApp(
             JamDialogHost(manager, platformContext = Unit, scan = jamScanner)
         }
         PhoneMicDialogHost(scan = jamScanner, withMicrophone = withMicrophone)
+        val lensArt = rememberLensArt(playbackState.currentSong?.previewThumbnailUrl)
         NavigationContentProvider(
             LocalNavigationContainerState provides containers,
             LocalPlaybackController provides playbackController,
             LocalContentObscured provides playerCoversContent,
+            LocalLensArt provides lensArt,
+            LocalLensBackdrop provides rememberLensBackdrop(usesLensLook, lensArt),
         ) {
             val isTopLevelRoute =
                 routeStack.isEmpty() &&
@@ -1011,7 +1019,7 @@ fun MobileApp(
                             selectedTab == MobileRoute.EasterEgg
                     )
             val showsMiniPlayer = playbackState.currentSong != null && currentRoute != MobileRoute.Wrapped
-            val miniPlayerBackdrop = rememberContentBackdrop(Settings.shared.miniPlayerContentBlur && showsMiniPlayer)
+            val miniPlayerBackdrop = rememberContentBackdrop(Settings.shared.miniPlayerContentBlur && showsMiniPlayer && !usesLensLook)
             val accountActions: @Composable RowScope.() -> Unit = {
                 if (Settings.shared.devtoolsUnlocked) {
                     IconButton(
