@@ -202,7 +202,8 @@ internal class LensGlassNode(
 private fun LayoutCoordinates?.isInWindowOf(other: LayoutCoordinates): Boolean =
     this != null && isAttached && other.isAttached && findRootCoordinates() === other.findRootCoordinates()
 
-private fun DrawScope.drawInSize(
+/** Draws [block] as if the area were as large as [size], such as the window around one piece of glass. */
+internal fun DrawScope.drawInSize(
     size: Size,
     block: DrawScope.() -> Unit,
 ) {

@@ -15,13 +15,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -104,7 +112,8 @@ internal fun rememberLensArtBackdrop(art: LensArt? = LocalLensArt.current): Stil
 /**
  * The background of a page: the surface color with the colors of a cover glowing through from the top.
  *
- * Every page draws its own, so pages stay opaque while they slide over each other.
+ * Every page draws its own, so pages stay opaque while they slide over each other. The colors keep their place in the
+ * window, so a smaller page fits the one around it without a seam.
  */
 @Composable
 fun Modifier.lensArtBackground(art: LensArt? = LocalLensArt.current): Modifier {
@@ -118,11 +127,20 @@ fun Modifier.lensArtBackground(art: LensArt? = LocalLensArt.current): Modifier {
                 1f to surface.copy(alpha = if (dark) 0.84f else 0.86f),
             )
         }
-    return drawBehind {
+    var place by remember { mutableStateOf<Rect?>(null) }
+    return onGloballyPositioned { coordinates ->
+        place = Rect(-coordinates.positionInRoot(), coordinates.findRootCoordinates().size.toSize())
+    }.drawBehind {
         drawRect(surface)
-        if (art?.current != null) {
-            with(art) { drawArt() }
-            drawRect(shade)
+        if (art?.current == null) return@drawBehind
+        val window = place ?: size.toRect()
+        clipRect {
+            translate(window.left, window.top) {
+                drawInSize(window.size) {
+                    with(art) { drawArt() }
+                    drawRect(shade)
+                }
+            }
         }
     }
 }
