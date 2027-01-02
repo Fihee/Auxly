@@ -127,6 +127,7 @@ import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.MixedPlaylists
 import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.state.ChosenCovers
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.PodcastLibrary
@@ -1618,6 +1619,7 @@ object PlayerState {
                 player.wantsPlayback && resource != null
             }.distinctUntilChanged().collect(WindowsAudioScheduling::setPlaybackActive)
         }
+        scope.launch { ChosenCovers.follow(queue.state) }
         scope.launch {
             SongMetadataState.revision.collectLatest {
                 currentTrack?.let {
