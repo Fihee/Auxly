@@ -19,6 +19,7 @@ import org.gradle.jvm.toolchain.JavaToolchainService
 import org.gradle.jvm.toolchain.JvmVendorSpec
 import org.gradle.process.CommandLineArgumentProvider
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 import java.io.File
 import java.io.OutputStream
@@ -407,7 +408,13 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = true
-            freeCompilerArgs += "-Xadd-light-debug=enable"
+            if (buildType == NativeBuildType.RELEASE) {
+                // The optimized link did not finish on the free 7 GB macOS runner, so leave out what costs memory for little speed.
+                freeCompilerArgs += "-Xdisable-phases=EscapeAnalysis,RemoveRedundantCallsToStaticInitializersPhase"
+                freeCompilerArgs += "-Xadd-light-debug=disable"
+            } else {
+                freeCompilerArgs += "-Xadd-light-debug=enable"
+            }
         }
     }
 
