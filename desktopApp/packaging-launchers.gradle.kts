@@ -7,7 +7,7 @@ import java.time.ZoneOffset
 
 val appVersion = providers.gradleProperty("appVersion").get()
 val linuxAppId = extra["linuxAppId"] as String
-val linuxAppName = if (linuxAppId.endsWith(".nightly")) "Metrolist (nightly)" else "Metrolist"
+val linuxAppName = if (linuxAppId.endsWith(".nightly")) "Auxly (nightly)" else "Auxly"
 
 // Metrolist Manager installs a portable ZIP only when this matches its own architecture.
 val windowsManifestArchitecture =
@@ -61,7 +61,7 @@ Name=$linuxAppName
 Exec=Metrolist %u
 Icon=Metrolist
 StartupWMClass=$linuxAppId
-Comment=Metrolist music client
+Comment=Auxly music client
 Categories=AudioVideo;Player;
 Terminal=false
 MimeType=x-scheme-handler/metrolist;x-scheme-handler/metrolist-auth;
@@ -485,7 +485,7 @@ registerWindowsPortableArchive(
     buildType = "Release",
     distributableTask = "createReleaseDistributable",
     appDirectory = "main-release",
-    archiveName = "Metrolist-Desktop-Windows.zip",
+    archiveName = "Auxly-Windows.zip",
 )
 
 registerWindowsPortableArchive(
@@ -493,5 +493,5 @@ registerWindowsPortableArchive(
     buildType = "Debug",
     distributableTask = "createDistributable",
     appDirectory = "main",
-    archiveName = "Metrolist-Desktop-Windows-Debug.zip",
+    archiveName = "Auxly-Windows-Debug.zip",
 )
