@@ -59,6 +59,10 @@ private const val MIN_SAVED_PIECES = 10
 // A relaxed piece has time until the music ahead runs out, but it must not fall behind.
 private const val MAX_RELAXED_SHARE = 0.7
 
+// Keeps room for the player and the rest of the device while the first minute of a song is prepared.
+private const val MAX_FULL_SHARE = 0.5
+private const val MAX_HEAVY_PIECES = 2
+
 // A device that needs longer than the music lasts can never catch up.
 private const val MAX_SLOW_PIECES = 4
 
@@ -110,6 +114,7 @@ private class SeparationWorker(
     private var separator: VocalSeparator? = null
     private var canRelax = true
     private var slowPieces = 0
+    private var heavyPieces = 0
 
     // A first guess. It tells which piece can still be ready before the player gets there.
     private var pieceSeconds = 1.0
@@ -120,9 +125,15 @@ private class SeparationWorker(
     ): ByteArray {
         val separator = separator ?: VocalSeparator(checkNotNull(model.await()) { "No vocal model" }).also { separator = it }
         val started = TimeSource.Monotonic.markNow()
-        return separator.separate(samples, relaxed && canRelax).also {
-            val seconds = started.elapsedNow().inWholeMilliseconds / 1000.0
-            if (relaxed && seconds > MAX_RELAXED_SHARE * VocalMask.PIECE_FRAMES / 48_000) canRelax = false
+        val slowed = relaxed && canRelax
+        return separator.separate(samples, slowed, light = heavyPieces >= MAX_HEAVY_PIECES).also {
+            val share = started.elapsedNow().inWholeMilliseconds / 1000.0 * 48_000 / VocalMask.PIECE_FRAMES
+            if (slowed) {
+                if (share > MAX_RELAXED_SHARE) canRelax = false
+            } else if (heavyPieces < MAX_HEAVY_PIECES) {
+                heavyPieces = if (share > MAX_FULL_SHARE) heavyPieces + 1 else 0
+                if (heavyPieces == MAX_HEAVY_PIECES) Logger.i(TAG, "Separating the voice in fewer frequencies: $share of the playing time")
+            }
         }
     }
 
