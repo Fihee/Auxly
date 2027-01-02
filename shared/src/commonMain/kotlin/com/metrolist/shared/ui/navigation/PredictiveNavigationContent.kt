@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.metrolist.shared.ui.theme.MissedFramesEffect
 import androidx.navigationevent.compose.NavigationBackHandler as EventBackHandler
 
 @Composable
@@ -35,6 +36,7 @@ fun <T> PredictiveNavigationContent(
     val motion = rememberNavigationMotion()
     val state = remember { SeekableTransitionState(targetState) }
     val transition = rememberTransition(state, label = "nestedNavigation")
+    MissedFramesEffect { transition.isRunning }
     val back = rememberNavigationEventState(NavigationEventInfo.None)
     var completion by remember { mutableStateOf<Pair<T, T>?>(null) }
     val completing = completion != null

@@ -10,6 +10,7 @@ package com.metrolist.shared.ui.settings
 import androidx.compose.runtime.Composable
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.settings.AnimationPreference
+import com.metrolist.shared.settings.CompatibilityMode
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.TextScale
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -116,6 +117,50 @@ internal fun SettingsUiRegistryBuilder.registerAccessibilitySettings() {
                 choices = animationChoices,
                 selectedChoiceId = settings.animationPreference.name,
             ) { settings.animationPreference = AnimationPreference.valueOf(it) }
+            val compatibilityChoices =
+                CompatibilityMode.entries.map { mode ->
+                    SettingsChoice(
+                        mode.name,
+                        stringResource(
+                            when (mode) {
+                                CompatibilityMode.AUTOMATIC -> Res.string.automatic
+                                CompatibilityMode.ON -> Res.string.accessibility_compatibility_on
+                                CompatibilityMode.OFF -> Res.string.accessibility_compatibility_off
+                            },
+                        ),
+                    )
+                }
+            choice(
+                id = "compatibilityMode",
+                title = stringResource(Res.string.accessibility_compatibility),
+                description =
+                    stringResource(
+                        when {
+                            settings.compatibilityMode != CompatibilityMode.AUTOMATIC -> {
+                                Res.string.accessibility_compatibility_description
+                            }
+
+                            settings.hasSlowHardware || settings.missesFrames -> {
+                                Res.string.accessibility_compatibility_slow_device
+                            }
+
+                            settings.systemPowerSaving -> {
+                                Res.string.accessibility_compatibility_battery_saver
+                            }
+
+                            settings.usesCompatibilityMode -> {
+                                Res.string.accessibility_compatibility_system
+                            }
+
+                            else -> {
+                                Res.string.accessibility_compatibility_not_needed
+                            }
+                        },
+                    ),
+                valueLabel = compatibilityChoices.first { it.id == settings.compatibilityMode.name }.label,
+                choices = compatibilityChoices,
+                selectedChoiceId = settings.compatibilityMode.name,
+            ) { settings.selectCompatibilityMode(CompatibilityMode.valueOf(it)) }
             switch(
                 id = "disableBlur",
                 title = stringResource(Res.string.accessibility_disable_blur),

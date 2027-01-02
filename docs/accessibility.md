@@ -24,6 +24,6 @@ High contrast and Turn off blur pause the live blur behind the mini player and i
 
 Nucleus gives Tao windows (native Wayland) no way to receive a coroutine context. There, `rememberAppMotionScheme` scales the Material motion scheme itself. Animations with their own `tween` or `spring`, mostly short fades and color changes, keep their speed with **Faster** and **Off**. Remove this case when Nucleus accepts a context.
 
-**Reduced** keeps fades and stops movement. The motion scheme's spatial specs become `snap()`. An animation that moves, resizes or scales content with its own spec must wrap it in `spatialMotion`, or use `resizeMotion`, `slideMotion` or `scaleMotion` for Compose's defaults. Looping decoration checks `rememberReducedMotion()`. Lyrics keep word timing with the Simple style, and use no word animation when the app setting is **Off**.
+**Reduced** keeps fades and stops movement. The motion scheme's spatial specs become `snap()`. An animation that moves, resizes or scales content with its own spec must wrap it in `spatialMotion`, or use `resizeMotion`, `slideMotion` or `scaleMotion` for Compose's defaults. The springs in `LensMotion` already do this; see [lens-motion.md](lens-motion.md), which also covers compatibility mode. Looping decoration checks `rememberReducedMotion()`. Lyrics keep word timing with the Simple style, and use no word animation when the app setting is **Off**.
 
 Crash recovery must not read settings, so its theme provides no motion values and `rememberReducedMotion()` is false there.
