@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -47,12 +47,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.constants.GridRowSpacing
 import com.metrolist.shared.constants.GridTileSpacing
@@ -63,11 +66,12 @@ import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.browse
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.nothing_to_show
-import com.metrolist.shared.generated.resources.retry
+import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.BrowsePageData
 import com.metrolist.shared.model.EpisodeItem
 import com.metrolist.shared.model.HomeSectionLayout
+import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.canonicalHomeItemId
@@ -77,15 +81,26 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GenreCard
 import com.metrolist.shared.ui.components.PageBarButton
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.SectionTitle
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
+import com.metrolist.shared.ui.components.controls.Button
 import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.design.lens.LensBrowseRow
+import com.metrolist.shared.ui.design.lens.LensCoverRow
+import com.metrolist.shared.ui.design.lens.LensFeatureCard
+import com.metrolist.shared.ui.design.lens.LensLibraryRow
+import com.metrolist.shared.ui.design.lens.LensPageInset
+import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.LensTileSize
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LensTvPageInset
+import com.metrolist.shared.ui.design.lens.lensArtBackground
 import com.metrolist.shared.ui.design.lens.usesLensLook
-import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -135,29 +150,64 @@ fun BrowseContent(
             (hasMore && !isLoadingMore && loadMoreError != null)
     val categoriesOnly =
         page.sections.any { it.items.isNotEmpty() } && page.sections.all { section -> section.items.all { it is BrowseItem } }
-    val lens = usesLensLook()
+    val lensTv = usesLensTvLook()
+    val lens = usesLensLook() || lensTv
+    // The pages of the side menu show the colors behind them on a television. Pages opened from them cover the page below.
+    val showsAmbience = lensTv && onBackClick == null
+    val barColor = if (showsAmbience || !lensTv) Color.Transparent else MaterialTheme.colorScheme.surface
+    val sideInset =
+        when {
+            lensTv -> LensTvPageInset
+            lens -> LensPageInset
+            else -> 16.dp
+        }
+    val backButton: @Composable () -> Unit = {
+        if (onBackClick != null) {
+            PageBarButton(
+                onClick = onBackClick,
+                // The grid starts behind this bar, so D-pad focus search never treats it as below.
+                modifier = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
+            ) {
+                Icon(pageBackIcon(), stringResource(Res.string.back))
+            }
+        }
+    }
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier =
+            modifier
+                .then(if (lens && !lensTv) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
+                // Without a bar that collapses, the connection would take every scroll for itself.
+                .then(if (lensTv) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)),
+        containerColor = if (showsAmbience || (lens && !lensTv)) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            if (lens && onBackClick == null) {
+            if (lensTv || (lens && onBackClick == null)) {
                 TopAppBar(
-                    title = { LensTitle(title.orEmpty().ifBlank { stringResource(Res.string.browse) }) },
+                    title = {
+                        LensTitle(
+                            title.orEmpty().ifBlank { stringResource(Res.string.browse) },
+                            Modifier.padding(start = if (showsAmbience) LensTvPageInset - 16.dp else 0.dp),
+                        )
+                    },
+                    navigationIcon = backButton,
                     actions = actions ?: {},
+                    expandedHeight = if (lensTv) 80.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
                     colors =
                         TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            scrolledContainerColor = MaterialTheme.colorScheme.surface,
+                            containerColor = barColor,
+                            scrolledContainerColor = barColor,
                         ),
+                    // The title of a tab scrolls away with the page.
+                    scrollBehavior = scrollBehavior.takeIf { !lensTv },
                 )
                 return@Scaffold
             }
             TwoRowsTopAppBar(
-                expandedHeight = if (lens) 112.dp else 128.dp,
+                expandedHeight = if (lens) 124.dp else 128.dp,
                 title = { expanded ->
                     if (lens && expanded) {
                         LensTitle(
                             title.orEmpty().ifBlank { stringResource(Res.string.browse) },
-                            Modifier.padding(end = 16.dp),
+                            Modifier.padding(end = 16.dp, bottom = 14.dp),
                         )
                         return@TwoRowsTopAppBar
                     }
@@ -181,17 +231,7 @@ fun BrowseContent(
                             },
                     )
                 },
-                navigationIcon = {
-                    if (onBackClick != null) {
-                        PageBarButton(
-                            onClick = onBackClick,
-                            // The grid starts behind this bar, so D-pad focus search never treats it as below.
-                            modifier = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
-                        ) {
-                            Icon(pageBackIcon(), stringResource(Res.string.back))
-                        }
-                    }
-                },
+                navigationIcon = backButton,
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -211,7 +251,7 @@ fun BrowseContent(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(error, color = MaterialTheme.colorScheme.error)
-                    Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+                    RetryButton(onClick = onRetry)
                 }
             }
 
@@ -223,9 +263,9 @@ fun BrowseContent(
                     modifier = Modifier.fillMaxSize().semantics { contentDescription = loadingLabel }.then(contentFocus),
                     contentPadding =
                         PaddingValues(
-                            start = padding.calculateLeftPadding(layoutDirection) + 16.dp,
+                            start = padding.calculateLeftPadding(layoutDirection) + sideInset,
                             top = padding.calculateTopPadding(),
-                            end = padding.calculateRightPadding(layoutDirection) + 16.dp,
+                            end = padding.calculateRightPadding(layoutDirection) + sideInset,
                             bottom = padding.calculateBottomPadding(),
                         ),
                     horizontalArrangement = Arrangement.spacedBy(GridTileSpacing),
@@ -288,7 +328,13 @@ fun BrowseContent(
                             categoriesOnly -> 5.dp
                             else -> 3.dp
                         }
-                    val categoryInset = if (categoriesOnly) 22.dp else 38.dp
+                    val categoryPadding =
+                        when {
+                            lensTv -> 0.dp
+                            categoriesOnly -> 6.dp
+                            else -> 22.dp
+                        }
+                    val categoryInset = categoryPadding + sideInset
                     val categoryWidth =
                         maxWidth - padding.calculateLeftPadding(layoutDirection) - padding.calculateRightPadding(layoutDirection) -
                             categoryInset * 2
@@ -302,14 +348,14 @@ fun BrowseContent(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = if (categoriesOnly) 16.dp else 0.dp)
+                                .padding(horizontal = if (categoriesOnly) sideInset else 0.dp)
                                 .desktopArrowScroll(gridState)
                                 .then(contentFocus),
                         contentPadding =
                             PaddingValues(
-                                start = padding.calculateLeftPadding(layoutDirection) + if (categoriesOnly) 0.dp else 16.dp,
+                                start = padding.calculateLeftPadding(layoutDirection) + if (categoriesOnly) 0.dp else sideInset,
                                 top = padding.calculateTopPadding(),
-                                end = padding.calculateRightPadding(layoutDirection) + if (categoriesOnly) 0.dp else 16.dp,
+                                end = padding.calculateRightPadding(layoutDirection) + if (categoriesOnly) 0.dp else sideInset,
                                 bottom = padding.calculateBottomPadding(),
                             ),
                         horizontalArrangement = Arrangement.spacedBy(GridTileSpacing),
@@ -318,21 +364,102 @@ fun BrowseContent(
                         if (headerContent != null) {
                             item(key = "section_actions", span = { GridItemSpan(maxLineSpan) }) { headerContent() }
                         }
-                        page.sections.forEachIndexed { sectionIndex, section ->
-                            if (section.items.isEmpty()) return@forEachIndexed
-                            val songs = section.items.playableSongs()
-                            if (section.items.all { it is BrowseItem }) {
-                                item(key = "section_${sectionIndex}_title", span = { GridItemSpan(maxLineSpan) }) {
-                                    Text(
-                                        section.title,
-                                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier =
-                                            Modifier
-                                                .padding(
-                                                    horizontal = if (categoriesOnly) 6.dp else 22.dp,
-                                                ).padding(top = 15.dp, bottom = 10.dp),
+                        val isNewTab = lens && !lensTv && onBackClick == null && !categoriesOnly
+                        // The New tab opens with wide pictures of its first albums or playlists.
+                        val featured =
+                            page.sections.firstOrNull { it.items.isNotEmpty() && it.items.any { item -> item !is BrowseItem } }?.takeIf {
+                                isNewTab && it.items.all { item -> item is AlbumItem || item is PlaylistItem }
+                            }
+                        if (featured != null) {
+                            item(key = "featured", span = { GridItemSpan(maxLineSpan) }) {
+                                LensCoverRow(
+                                    items = featured.items,
+                                    itemKey = { index, item -> "featured_${item.id}_$index" },
+                                    horizontalPadding = sideInset,
+                                    modifier = Modifier.reachPageEdges(sideInset).padding(bottom = 12.dp),
+                                ) { item ->
+                                    LensFeatureCard(
+                                        item = item,
+                                        subtitle = homeCardSubtitle(item),
+                                        enabled = !item.isUnavailable && isItemEnabled(item),
+                                        onClick = { onItemClick(item, emptyList()) },
+                                        onLongClick = onItemLongClick?.let { callback -> { callback(item) } },
                                     )
+                                }
+                            }
+                        }
+                        page.sections.forEachIndexed { sectionIndex, section ->
+                            if (section.items.isEmpty() || section === featured) return@forEachIndexed
+                            val songs = section.items.playableSongs()
+                            val title = section.title
+                            val links = section.items.filterIsInstance<BrowseItem>()
+                            if (isNewTab && links.size == section.items.size && links.size > MAX_LINK_ROWS) {
+                                item(key = "section_${sectionIndex}_title", span = { GridItemSpan(maxLineSpan) }) {
+                                    LensSectionHeading(title, Modifier.padding(vertical = 8.dp))
+                                }
+                                itemsIndexed(
+                                    items = links.chunked(2),
+                                    key = { row, _ -> "section_${sectionIndex}_tiles_$row" },
+                                    span = { _, _ -> GridItemSpan(maxLineSpan) },
+                                    contentType = { _, _ -> "category_tiles" },
+                                ) { row, tiles ->
+                                    Box(Modifier.reachPageEdges(sideInset)) {
+                                        LensBrowseRow(tiles, row * 2, 2) { link -> onItemClick(link, songs) }
+                                    }
+                                }
+                                return@forEachIndexed
+                            }
+                            if (isNewTab && links.size == section.items.size) {
+                                item(key = "section_${sectionIndex}_links", span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(Modifier.padding(bottom = 8.dp)) {
+                                        if (title.isNotBlank()) LensSectionHeading(title, Modifier.padding(vertical = 8.dp))
+                                        links.forEach { link ->
+                                            LensLibraryRow(icon = null, label = link.title, onClick = { onItemClick(link, songs) })
+                                        }
+                                    }
+                                }
+                                return@forEachIndexed
+                            }
+                            if (isNewTab && !section.isListStyle && section.items.none { it is SongItem || it is EpisodeItem }) {
+                                item(key = "section_${sectionIndex}_shelf", span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(Modifier.padding(bottom = 12.dp)) {
+                                        if (title.isNotBlank()) LensSectionHeading(title, Modifier.padding(vertical = 10.dp))
+                                        LensCoverRow(
+                                            items = section.items,
+                                            itemKey = { index, item -> "shelf_${item.id}_$index" },
+                                            horizontalPadding = sideInset,
+                                            modifier = Modifier.reachPageEdges(sideInset),
+                                        ) { item ->
+                                            CarouselItem(
+                                                item,
+                                                LensTileSize,
+                                                LensTileSize,
+                                                false,
+                                                isItemEnabled,
+                                                { onItemClick(it, songs) },
+                                                onItemLongClick,
+                                                onArtistClick,
+                                                currentSongId,
+                                                isPlaying,
+                                            )
+                                        }
+                                    }
+                                }
+                                return@forEachIndexed
+                            }
+                            if (section.items.all { it is BrowseItem }) {
+                                if (!lensTv || section.title.isNotBlank()) {
+                                    item(key = "section_${sectionIndex}_title", span = { GridItemSpan(maxLineSpan) }) {
+                                        Text(
+                                            section.title,
+                                            style = MaterialTheme.typography.headlineSmallEmphasized,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier =
+                                                Modifier
+                                                    .padding(horizontal = categoryPadding)
+                                                    .padding(top = 15.dp, bottom = 10.dp),
+                                        )
+                                    }
                                 }
                                 val categoryRows = section.items.chunked(categoryColumns)
                                 itemsIndexed(
@@ -344,9 +471,8 @@ fun BrowseContent(
                                     Row(
                                         Modifier
                                             .fillMaxWidth()
-                                            .padding(
-                                                horizontal = if (categoriesOnly) 6.dp else 22.dp,
-                                            ).padding(bottom = if (categoriesOnly || isDesktop) 0.dp else 3.dp),
+                                            .padding(horizontal = categoryPadding)
+                                            .padding(bottom = if (categoriesOnly || isDesktop) 0.dp else 3.dp),
                                         horizontalArrangement = Arrangement.spacedBy(categorySpacing),
                                     ) {
                                         items.forEachIndexed { column, item ->
@@ -442,7 +568,7 @@ fun BrowseContent(
                             item(key = "browse_error", span = { GridItemSpan(maxLineSpan) }) {
                                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(error, color = MaterialTheme.colorScheme.error)
-                                    Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+                                    RetryButton(onClick = onRetry)
                                 }
                             }
                         }
@@ -470,7 +596,21 @@ private fun LoadMore(
     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
         when {
             isLoadingMore -> ContainedLoadingIndicator()
-            error != null -> Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
+            error != null -> RetryButton(onClick = onRetry)
         }
     }
 }
+
+/** More categories than this show as colored tiles, as on the Search tab. */
+private const val MAX_LINK_ROWS = 6
+
+/** Lets a row scroll from edge to edge inside a list that keeps [inset] free at both sides. */
+private fun Modifier.reachPageEdges(inset: Dp): Modifier =
+    layout { measurable, constraints ->
+        val extra = inset.roundToPx() * 2
+        val placeable =
+            measurable.measure(
+                constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
+            )
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+    }

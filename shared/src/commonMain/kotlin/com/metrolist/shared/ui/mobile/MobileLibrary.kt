@@ -19,11 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -32,7 +28,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -74,7 +69,6 @@ import com.metrolist.shared.generated.resources.new_playlist
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.remove
 import com.metrolist.shared.generated.resources.remove_selected_count
-import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.stored_remove_selected_message
 import com.metrolist.shared.generated.resources.stored_remove_selected_title
 import com.metrolist.shared.model.BuiltinPlaylist
@@ -125,15 +119,24 @@ import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.components.RetryButton
 import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.SongListItem
+import com.metrolist.shared.ui.components.SongRowActions
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
 import com.metrolist.shared.ui.components.TopPlaylistOrderControls
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.components.controls.DropdownMenuGroup
+import com.metrolist.shared.ui.components.controls.DropdownMenuItem
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.libraryCover
+import com.metrolist.shared.ui.components.orderControlsPadding
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.topPlaylistOrderControlsText
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.SpeedDialPinMenuItem
@@ -253,6 +256,12 @@ internal fun MobileLibrary(
         )
     }
 
+    // The title above the Library leads back to all of it.
+    val savedFilter = Settings.shared.libraryFilter
+    LaunchedEffect(savedFilter) {
+        if (savedFilter == LibraryFilterType.ALL) selectedFilter = null
+    }
+
     NavigationBackHandler(enabled = selectedFilter != null && !isSearchOpen) {
         selectedFilter = null
         Settings.shared.libraryFilter = LibraryFilterType.ALL
@@ -293,6 +302,7 @@ internal fun MobileLibrary(
         ) {
             LibraryContent(
                 presentation = viewModel.presentation,
+                pinDao = database.speedDialDao(),
                 text = libraryContentText(),
                 items = uiState.items,
                 albumItems = uiState.albums,
@@ -317,7 +327,7 @@ internal fun MobileLibrary(
                 isGridView = isGridView,
                 selectedFilter = selectedFilter,
                 manualOrder = manualOrder,
-                topPadding = MdSpacing.xs + MdSpacing.xxs,
+                topPadding = if (usesLensLook()) 0.dp else MdSpacing.xs + MdSpacing.xxs,
                 bottomPadding = bottomContentPadding,
                 onFilterChange = { filter ->
                     selectedFilter = filter
@@ -723,7 +733,6 @@ internal fun MobileSongCollectionScreen(
         rememberSongOrder(playlistSortingKey, baseSongs, sortedSongs, playlistSort, playlistSortDirection, selectionQuery, selection.active)
     val songs = order.songs
     val errorText = stringResource(Res.string.error)
-    val retryText = stringResource(Res.string.retry)
     val builtin = BuiltinPlaylist.fromId(localPlaylistId ?: "auto:$type")
     val resolvedTitle = builtin?.let { stringResource(it.title) } ?: title
 
@@ -740,9 +749,7 @@ internal fun MobileSongCollectionScreen(
             ) {
                 Text(errorText)
                 if (uploaded) UploadQueuePanel(uploadAction)
-                Button(onClick = { retryGeneration++ }, modifier = Modifier.padding(top = 12.dp), shapes = ButtonDefaults.shapes()) {
-                    Text(retryText)
-                }
+                RetryButton(onClick = { retryGeneration++ }, modifier = Modifier.padding(top = 12.dp))
             }
         }
 
@@ -977,15 +984,12 @@ internal fun MobileSongCollectionScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selection.active) {
                             val occurrenceKey = displayedRows[index].second
-                            Checkbox(checked = selection.isSelected(occurrenceKey), onCheckedChange = { selection.toggle(occurrenceKey) })
+                            SelectionCheckbox(
+                                checked = selection.isSelected(occurrenceKey),
+                                onCheckedChange = { selection.toggle(occurrenceKey) },
+                            )
                         } else {
-                            IconButton(
-                                modifier = Modifier.navigationPopupSource(),
-                                onClick = { openSongMenu(song) },
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
-                            }
+                            SongRowActions(song, { openSongMenu(song) })
                         }
                     }
                 },
@@ -1047,7 +1051,7 @@ internal fun MobileSongCollectionScreen(
                                             SavedPlaylistCollectionSorting(collectionSort, it),
                                         )
                                     },
-                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    modifier = orderControlsPadding(),
                                 )
                             }
                         }
@@ -1059,7 +1063,7 @@ internal fun MobileSongCollectionScreen(
                                 sortDirection = topDirection,
                                 onPeriodChange = { topPeriod = it },
                                 onSortDirectionChange = { topDirection = it },
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = orderControlsPadding(),
                             )
                         }
                     } else if (isLikedCollection || localPlaylistId != null) {
@@ -1085,7 +1089,7 @@ internal fun MobileSongCollectionScreen(
                                 onReorderModeChange = {
                                     Settings.shared.playlistEditLock = !it
                                 },
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = orderControlsPadding(),
                             )
                         }
                     } else {

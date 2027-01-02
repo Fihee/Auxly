@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -27,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,6 +65,10 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.AccountPickerList
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.PageBarButton
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.signInBlockedByOfflineMode
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.sanitizeDataSyncId
@@ -274,9 +276,7 @@ internal fun IosLoginScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = ::close, shapes = IconButtonDefaults.shapes()) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                    }
+                    PageBarButton(pageBackIcon(), stringResource(Res.string.back), onClick = ::close)
                 },
                 actions = {
                     if (stage == IosLoginStage.BROWSING_ACCOUNTS) {
@@ -488,7 +488,7 @@ private fun resolveYouTubeUrl(url: String): String =
     }
 
 @OptIn(ExperimentalForeignApi::class)
-private class IosLoginDelegate :
+internal class IosLoginDelegate :
     NSObject(),
     WKNavigationDelegateProtocol,
     WKUIDelegateProtocol {

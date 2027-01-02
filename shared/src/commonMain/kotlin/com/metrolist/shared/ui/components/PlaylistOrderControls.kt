@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.model.allowsReordering
+import com.metrolist.shared.ui.design.lens.usesLensLook
 
 data class PlaylistOrderControlsText(
     val sortLabels: Map<PlaylistSongSort, String>,
@@ -23,6 +25,10 @@ data class PlaylistOrderControlsText(
     val reorder: String,
     val lock: String = reorder,
 )
+
+/** The space around the order controls in the row above the songs, which is tighter in Lens. */
+@Composable
+fun orderControlsPadding(): Modifier = if (usesLensLook()) Modifier else Modifier.padding(vertical = 8.dp)
 
 @Composable
 fun PlaylistOrderControls(
@@ -36,11 +42,12 @@ fun PlaylistOrderControls(
     onReorderModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val lens = usesLensLook()
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = SplitButtonDefaults.MediumContainerHeight),
+                .heightIn(min = if (lens) 44.dp else SplitButtonDefaults.MediumContainerHeight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

@@ -1,19 +1,27 @@
 package com.metrolist.shared.ui.player
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -35,11 +43,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -55,13 +65,23 @@ import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.mute
 import com.metrolist.shared.generated.resources.player_play_on
 import com.metrolist.shared.generated.resources.queue
+import com.metrolist.shared.generated.resources.switch_to_audio
+import com.metrolist.shared.generated.resources.switch_to_video
 import com.metrolist.shared.generated.resources.unlike
 import com.metrolist.shared.generated.resources.unmute
 import com.metrolist.shared.generated.resources.volume
 import com.metrolist.shared.settings.PlayerType
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
+import com.metrolist.shared.ui.components.controls.lensPress
+import com.metrolist.shared.ui.components.controls.rememberLensPress
 import com.metrolist.shared.ui.components.sliders.FillBar
+import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensHighlight
+import com.metrolist.shared.ui.design.lens.lensHighlightItem
+import com.metrolist.shared.ui.design.lens.rememberLensHighlight
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
@@ -81,11 +101,17 @@ interface DeviceVolume {
     fun changeLevel(level: Float)
 }
 
+internal val PlayerType.playIcon: ImageVector
+    get() = if (this == PlayerType.LENS) LensPlayerIcons.Play else MetrolistIcons.Rounded.PlayArrow
+
+internal val PlayerType.pauseIcon: ImageVector
+    get() = if (this == PlayerType.LENS) LensPlayerIcons.Pause else MetrolistIcons.Rounded.Pause
+
 val PlayerType.previousIcon: ImageVector
-    get() = if (this == PlayerType.LENS) MetrolistIcons.Rounded.FastRewind else MetrolistIcons.Rounded.SkipPrevious
+    get() = if (this == PlayerType.LENS) LensPlayerIcons.Previous else MetrolistIcons.Rounded.SkipPrevious
 
 val PlayerType.nextIcon: ImageVector
-    get() = if (this == PlayerType.LENS) MetrolistIcons.Rounded.FastForward else MetrolistIcons.Rounded.SkipNext
+    get() = if (this == PlayerType.LENS) LensPlayerIcons.Next else MetrolistIcons.Rounded.SkipNext
 
 /** The volume bar with the space above it. */
 internal val LensVolumeHeight = 72.dp
@@ -142,7 +168,7 @@ internal fun LensVolumeBar(
     LaunchedEffect(sliderState) {
         snapshotFlow { chosen ?: currentVolume }.collect { sliderState.value = it.coerceIn(0f, 1f) }
     }
-    val iconColor by animateColorAsState(if (touched) color else color.copy(alpha = color.alpha * 0.72f), label = "volumeIcon")
+    val iconColor by animateColorAsState(if (touched) color else color.copy(alpha = color.alpha * 0.9f), label = "volumeIcon")
     val label = stringResource(Res.string.volume)
     val reducedMotion = rememberReducedMotion()
     // The bar fills from left to right like the seek bar above it.
@@ -154,10 +180,10 @@ internal fun LensVolumeBar(
         ) {
             if (onToggleMute == null) {
                 Icon(
-                    imageVector = MetrolistIcons.AutoMirrored.Filled.VolumeUp,
+                    imageVector = LensPlayerIcons.Volume,
                     contentDescription = null,
                     tint = iconColor,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             } else {
                 IconButton(
@@ -168,7 +194,7 @@ internal fun LensVolumeBar(
                     Icon(
                         imageVector =
                             if (volume > 0f) {
-                                MetrolistIcons.AutoMirrored.Filled.VolumeUp
+                                LensPlayerIcons.Volume
                             } else {
                                 MetrolistIcons.AutoMirrored.Filled.VolumeOff
                             },
@@ -216,15 +242,14 @@ fun LensTitleActions(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    // The touch targets reach 4 dp past their circles, which line up with the seek bar below.
-    Row(modifier = modifier.offset(x = 4.dp)) {
+    // The touch targets reach past their icons, which line up with the seek bar below.
+    Row(modifier = modifier.offset(x = 10.dp)) {
         LensIconButton(
-            icon = if (isLiked) MetrolistIcons.Filled.Star else MetrolistIcons.Outlined.Star,
+            icon = if (isLiked) LensPlayerIcons.StarFilled else LensPlayerIcons.Star,
             label = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
             color = color,
-            filledAlpha = 0.16f,
-            circleSize = 40.dp,
-            iconSize = 20.dp,
+            contentAlpha = 1f,
+            iconSize = 27.dp,
             onClick = onToggleLike,
         )
         LensMenuButton(onClick = onShowPlayerMenu, color = color)
@@ -242,9 +267,7 @@ internal fun LensMenuButton(
         icon = MetrolistIcons.Default.MoreHoriz,
         label = stringResource(Res.string.more_options),
         color = color,
-        filledAlpha = 0.16f,
-        circleSize = 40.dp,
-        iconSize = 20.dp,
+        contentAlpha = 1f,
         onClick = {
             haptics.perform(HapticEvent.PRESS)
             onClick()
@@ -269,8 +292,8 @@ internal fun LensBottomRow(
     color: Color,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    isQueueVisible: Boolean = false,
     atCorners: Boolean = false,
-    isQueueOpen: Boolean = false,
 ) {
     val haptics = rememberMetrolistHaptics()
 
@@ -281,7 +304,7 @@ internal fun LensBottomRow(
         }
     val lyrics: @Composable () -> Unit = {
         LensIconButton(
-            icon = MetrolistIcons.Outlined.Lyrics,
+            icon = LensPlayerIcons.Lyrics,
             label = stringResource(Res.string.lyrics),
             color = color,
             selected = isLyricsVisible,
@@ -293,7 +316,7 @@ internal fun LensBottomRow(
     }
     val sound: @Composable () -> Unit = {
         LensIconButton(
-            icon = MetrolistIcons.Outlined.Equalizer,
+            icon = LensPlayerIcons.Sound,
             label = stringResource(Res.string.equalizer),
             color = color,
             onClick = press(onOpenSound),
@@ -302,7 +325,7 @@ internal fun LensBottomRow(
     val outputs: @Composable () -> Unit = {
         if (onOpenOutputs != null) {
             LensIconButton(
-                icon = MetrolistIcons.Outlined.Airplay,
+                icon = LensPlayerIcons.PlayOn,
                 label = stringResource(Res.string.player_play_on),
                 color = color,
                 selected = isPlayingElsewhere,
@@ -312,7 +335,7 @@ internal fun LensBottomRow(
     }
     val jam: @Composable () -> Unit = {
         LensIconButton(
-            icon = MetrolistIcons.Outlined.Group,
+            icon = LensPlayerIcons.People,
             label = stringResource(Res.string.jam_title),
             color = color,
             onClick = press(onOpenJam),
@@ -320,10 +343,10 @@ internal fun LensBottomRow(
     }
     val queue: @Composable () -> Unit = {
         LensIconButton(
-            icon = MetrolistIcons.AutoMirrored.Filled.QueueMusic,
+            icon = LensPlayerIcons.Queue,
             label = stringResource(Res.string.queue),
             color = color,
-            selected = isQueueOpen,
+            selected = isQueueVisible,
             onClick = press(onOpenQueue),
         )
     }
@@ -352,6 +375,136 @@ internal fun LensBottomRow(
     }
 }
 
+/** A round button over the lyrics, in the style of the microphone button beside it. */
+@Composable
+internal fun LensLyricsButton(
+    icon: ImageVector,
+    label: String,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(
+        onClick = onClick,
+        shapes = IconButtonDefaults.shapes(shape = CircleShape),
+        modifier =
+            modifier
+                .size(48.dp)
+                .background(color.copy(alpha = color.alpha * 0.26f), CircleShape)
+                .focusedPlayerBorder(CircleShape, color = color),
+    ) {
+        Icon(icon, contentDescription = label, tint = color, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** A round glass button over the cover. It swells and lights up under a finger. */
+@Composable
+internal fun LensGlassButton(
+    icon: ImageVector,
+    label: String,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val press = rememberLensPress(interactionSource)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .size(44.dp)
+                .lensPress(interactionSource, pressedScale = GLASS_PRESSED_SCALE, press = press)
+                .lensGlass(
+                    shape = CircleShape,
+                    tint = if (selected) color.copy(alpha = 0.85f) else Color.Unspecified,
+                    dark = color.luminance() > 0.5f,
+                    light = { press.value },
+                ).focusedPlayerBorder(CircleShape, color = color)
+                .clip(CircleShape)
+                .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint =
+                if (!selected) {
+                    color
+                } else if (color.luminance() > 0.5f) {
+                    Color.Black
+                } else {
+                    Color.White
+                },
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/** Measured on Apple's glass button, which grows by about a tenth. */
+private const val GLASS_PRESSED_SCALE = 1.1f
+
+/** Chooses between the song and its video. One lighter drop moves between the two. */
+@Composable
+internal fun LensVideoSwitch(
+    isVideoActive: Boolean,
+    isResolving: Boolean,
+    color: Color,
+    onVideoChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val video = rememberUpdatedState(isVideoActive)
+    val highlight = rememberLensHighlight { video.value }
+    Row(
+        modifier =
+            modifier
+                .height(44.dp)
+                .lensGlass(CircleShape, dark = color.luminance() > 0.5f)
+                .padding(4.dp)
+                .selectableGroup()
+                .lensHighlight(highlight, color.copy(alpha = 0.24f)),
+    ) {
+        listOf(false, true).forEach { option ->
+            val selected = option == isVideoActive
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .width(50.dp)
+                        .fillMaxHeight()
+                        .lensHighlightItem(highlight, option)
+                        .focusedPlayerBorder(CircleShape, color = color)
+                        .clip(CircleShape)
+                        .selectable(
+                            selected = selected,
+                            enabled = !isResolving,
+                            role = Role.Tab,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { if (!selected) onVideoChange(option) },
+                        ),
+            ) {
+                // The new choice takes effect once the other version has been found.
+                if (isResolving && !selected && LocalPlayerContentActive.current) {
+                    LoadingIndicator(Modifier.size(18.dp), color = color)
+                } else {
+                    Icon(
+                        imageVector =
+                            when {
+                                option && selected -> MetrolistIcons.Filled.SmartDisplay
+                                option -> MetrolistIcons.Outlined.SmartDisplay
+                                selected -> MetrolistIcons.Filled.Headphones
+                                else -> MetrolistIcons.Outlined.Headphones
+                            },
+                        contentDescription = stringResource(if (option) Res.string.switch_to_video else Res.string.switch_to_audio),
+                        tint = color,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LensIconButton(
@@ -361,21 +514,20 @@ internal fun LensIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
-    filledAlpha: Float = 0f,
+    contentAlpha: Float = 0.9f,
     circleSize: Dp = 48.dp,
     iconSize: Dp = 24.dp,
     interactionSource: MutableInteractionSource? = null,
 ) {
     val isSelected = selected == true
     val container by animateColorAsState(
-        if (isSelected) color.copy(alpha = 0.92f) else color.copy(alpha = filledAlpha),
+        color.copy(alpha = if (isSelected) 0.92f else 0f),
         label = "lensButtonContainer",
     )
     val content by animateColorAsState(
         when {
             isSelected -> if (color.luminance() > 0.5f) Color.Black else Color.White
-            filledAlpha > 0f -> color
-            else -> color.copy(alpha = 0.78f)
+            else -> color.copy(alpha = contentAlpha)
         },
         label = "lensButtonContent",
     )

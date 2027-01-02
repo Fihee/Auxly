@@ -81,7 +81,9 @@ import coil3.request.SuccessResult
 import coil3.size.Scale
 import com.metrolist.shared.api.artwork.YouTubeCanvasClip
 import com.metrolist.shared.settings.PlayerBackgroundStyle
+import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.ArtworkCropRect
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.LiquidBackground
@@ -354,7 +356,9 @@ internal fun FullscreenThumbnailBackground(
     ) {
         val density = LocalDensity.current
         val viewport = with(density) { IntSize(maxWidth.roundToPx(), maxHeight.roundToPx()) }
-        val topInset = with(density) { statusBarFadeHeight.roundToPx() }
+        // Lens has no buttons above the cover, so the cover fills the top of the player.
+        val coverFillsTop = Settings.shared.playerType == PlayerType.LENS && !LocalIsTv.current
+        val topInset = if (coverFillsTop) 0 else with(density) { statusBarFadeHeight.roundToPx() }
         val artworkSize =
             with(density) {
                 IntSize(maxWidth.roundToPx().coerceAtLeast(1), (maxHeight * mirrorSeam).roundToPx().coerceAtLeast(1))

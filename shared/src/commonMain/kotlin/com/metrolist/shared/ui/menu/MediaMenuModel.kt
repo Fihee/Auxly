@@ -7,7 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +44,9 @@ import com.metrolist.shared.generated.resources.monthly_audience_short
 import com.metrolist.shared.generated.resources.move_down
 import com.metrolist.shared.generated.resources.move_up
 import com.metrolist.shared.generated.resources.percent_symbol
+import com.metrolist.shared.generated.resources.pin_item
+import com.metrolist.shared.generated.resources.pin_move_earlier
+import com.metrolist.shared.generated.resources.pin_move_later
 import com.metrolist.shared.generated.resources.pin_to_speed_dial
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.play_next
@@ -67,6 +69,7 @@ import com.metrolist.shared.generated.resources.subscribers
 import com.metrolist.shared.generated.resources.unblock
 import com.metrolist.shared.generated.resources.unlike
 import com.metrolist.shared.generated.resources.unpin_from_speed_dial
+import com.metrolist.shared.generated.resources.unpin_item
 import com.metrolist.shared.generated.resources.unsubscribe
 import com.metrolist.shared.generated.resources.view_artist
 import com.metrolist.shared.generated.resources.view_artists
@@ -95,7 +98,9 @@ import com.metrolist.shared.ui.components.Material3MenuGroup
 import com.metrolist.shared.ui.components.Material3MenuItemData
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.isInLibraryAsState
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.monthlyAudienceText
@@ -851,8 +856,9 @@ internal fun pinAction(
     onDismiss: () -> Unit,
     onTogglePin: (() -> Unit)?,
 ): PlayerMenuAction? {
-    val unpinLabel = stringResource(Res.string.unpin_from_speed_dial)
-    val pinLabel = stringResource(Res.string.pin_to_speed_dial)
+    val lens = usesLensLook()
+    val unpinLabel = stringResource(if (lens) Res.string.unpin_item else Res.string.unpin_from_speed_dial)
+    val pinLabel = stringResource(if (lens) Res.string.pin_item else Res.string.pin_to_speed_dial)
     return onTogglePin?.let {
         action(
             if (isPinned) MetrolistIcons.Outlined.KeepOff else MetrolistIcons.Filled.PushPin,
@@ -868,8 +874,9 @@ private fun pinMoveActions(
     onDismiss: () -> Unit,
     moves: SpeedDialPinMoves,
 ): Array<PlayerMenuAction> {
-    val earlierLabel = stringResource(Res.string.speed_dial_move_earlier)
-    val laterLabel = stringResource(Res.string.speed_dial_move_later)
+    val lens = usesLensLook()
+    val earlierLabel = stringResource(if (lens) Res.string.pin_move_earlier else Res.string.speed_dial_move_earlier)
+    val laterLabel = stringResource(if (lens) Res.string.pin_move_later else Res.string.speed_dial_move_later)
     return listOfNotNull(
         moves.earlier?.let { action(MetrolistIcons.AutoMirrored.Filled.ArrowBack, earlierLabel, onDismiss, it) },
         moves.later?.let { action(MetrolistIcons.AutoMirrored.Filled.ArrowForward, laterLabel, onDismiss, it) },

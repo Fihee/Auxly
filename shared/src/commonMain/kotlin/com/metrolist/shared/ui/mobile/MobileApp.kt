@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -40,12 +41,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -58,7 +59,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -225,6 +225,8 @@ import com.metrolist.shared.ui.TokenLoginScreen
 import com.metrolist.shared.ui.YouTubeSyncSnackbar
 import com.metrolist.shared.ui.components.AccountPopupDialog
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.AppleMusicJamHost
+import com.metrolist.shared.ui.components.AppleMusicJamPage
 import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.BottomSheetState
 import com.metrolist.shared.ui.components.COLLAPSED_ANCHOR
@@ -250,6 +252,8 @@ import com.metrolist.shared.ui.components.SendspinPairingHost
 import com.metrolist.shared.ui.components.SongSwipeActions
 import com.metrolist.shared.ui.components.SwipeBackLayout
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
@@ -258,14 +262,21 @@ import com.metrolist.shared.ui.components.rememberWidePlayerActions
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
 import com.metrolist.shared.ui.design.lens.LensHomeActions
+import com.metrolist.shared.ui.design.lens.LensLibraryActions
+import com.metrolist.shared.ui.design.lens.LensLibraryTitle
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LocalLensArt
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
+import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.design.lens.lensTabActions
+import com.metrolist.shared.ui.design.lens.lensTabBarHeight
 import com.metrolist.shared.ui.design.lens.rememberLensArt
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensIcons
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.localizedYouTubeRequestError
@@ -422,6 +433,7 @@ fun MobileApp(
     formatHistoryMonth: (Long) -> String,
     deviceConnectManager: DeviceConnectManager? = null,
     jamScanner: JamScanner? = null,
+    appleMusicJamPage: AppleMusicJamPage,
     withMicrophone: PermissionAccess = { action, _ -> action() },
     oauthCallbackUrls: Flow<String> = emptyFlow(),
     initialSettingsPage: SettingsPageId? = null,
@@ -920,32 +932,31 @@ fun MobileApp(
                 MobileRoute.Home,
                 stringResource(Res.string.home),
                 MetrolistIcons.Outlined.Home,
-                MetrolistIcons.Filled.Home,
+                if (usesLensLook) LensPlayerIcons.Home else MetrolistIcons.Filled.Home,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 newMusicRoute,
                 stringResource(Res.string.new_label),
-                MetrolistIcons.Outlined.GridView,
-                MetrolistIcons.Filled.GridView,
+                LensPlayerIcons.New,
                 visible = usesLensLook,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 jamRoute,
                 stringResource(Res.string.jam_title),
-                MetrolistIcons.Outlined.Group,
+                LensPlayerIcons.People,
                 visible = usesLensLook,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Search,
                 stringResource(Res.string.search),
                 MetrolistIcons.Outlined.Search,
-                MetrolistIcons.Filled.Search,
+                if (usesLensLook) LensIcons.Search else MetrolistIcons.Filled.Search,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Library,
                 stringResource(Res.string.library),
                 MetrolistIcons.Outlined.LibraryMusic,
-                MetrolistIcons.Filled.LibraryMusic,
+                if (usesLensLook) LensPlayerIcons.Library else MetrolistIcons.Filled.LibraryMusic,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.EasterEgg,
@@ -1003,6 +1014,7 @@ fun MobileApp(
             DeviceConnectPairingHost(deviceState, manager::approvePairing, manager::rejectPairing)
             JamDialogHost(manager, platformContext = Unit, scan = jamScanner)
         }
+        AppleMusicJamHost(appleMusicJamPage)
         PhoneMicDialogHost(scan = jamScanner, withMicrophone = withMicrophone)
         val lensArt = rememberLensArt(playbackState.currentSong?.previewThumbnailUrl)
         NavigationContentProvider(
@@ -1010,7 +1022,7 @@ fun MobileApp(
             LocalPlaybackController provides playbackController,
             LocalContentObscured provides playerCoversContent,
             LocalLensArt provides lensArt,
-            LocalLensBackdrop provides rememberLensBackdrop(usesLensLook, lensArt),
+            LocalLensBackdrop provides rememberLensBackdrop(usesLensLook, null),
         ) {
             val isTopLevelRoute =
                 routeStack.isEmpty() &&
@@ -1043,56 +1055,62 @@ fun MobileApp(
                         )
                     }
                 }
-                Box {
-                    IconButton(
-                        modifier = Modifier.navigationPopupSource(),
-                        onClick = { showAccountMenu = true },
-                        colors = if (usesLensLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        if (authManager.isLoggedIn && authManager.accountThumbnail.isNotBlank()) {
-                            AsyncImage(
-                                url = authManager.accountThumbnail,
-                                modifier = Modifier.size(32.dp).clip(CircleShape),
-                                contentDescription = stringResource(Res.string.account),
-                            )
-                        } else {
-                            Icon(
-                                MetrolistIcons.Outlined.AccountCircle,
-                                contentDescription = stringResource(Res.string.account),
-                                modifier = Modifier.size(24.dp),
+                val account: @Composable () -> Unit = {
+                    Box {
+                        IconButton(
+                            modifier =
+                                Modifier.navigationPopupSource().then(
+                                    if (usesLensLook) Modifier.padding(end = 14.dp).size(44.dp) else Modifier,
+                                ),
+                            onClick = { showAccountMenu = true },
+                            colors = if (usesLensLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            if (authManager.isLoggedIn && authManager.accountThumbnail.isNotBlank()) {
+                                AsyncImage(
+                                    url = authManager.accountThumbnail,
+                                    modifier = Modifier.size(32.dp).clip(CircleShape),
+                                    contentDescription = stringResource(Res.string.account),
+                                )
+                            } else {
+                                Icon(
+                                    if (usesLensLook) LensIcons.Person else MetrolistIcons.Outlined.AccountCircle,
+                                    contentDescription = stringResource(Res.string.account),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        if (showAccountMenu) {
+                            AccountPopupDialog(
+                                isSignedIn = authManager.isLoggedIn,
+                                accountName = authManager.accountName,
+                                accountSubtitle =
+                                    authManager.accountChannelHandle.ifBlank { authManager.accountEmail },
+                                accountImageUrl = authManager.accountThumbnail,
+                                onDismiss = { showAccountMenu = false },
+                                onSignIn = { open(MobileRoute.Login(isSwitchingChannel = false)) },
+                                onTokenLogin = { open(MobileRoute.TokenLogin) },
+                                onSwitchChannel = { open(MobileRoute.Login(isSwitchingChannel = true)) },
+                                onNavigateToHistory = { open(MobileRoute.History) },
+                                onNavigateToStatistics = { open(MobileRoute.Statistics) },
+                                onNavigateToIntegrations = { open(MobileRoute.Integrations) },
+                                onNavigateToSettings = { open(MobileRoute.Settings()) },
+                                onLogout = { complete ->
+                                    scope.launch {
+                                        account.logout()
+                                        appRevision++
+                                        homeViewModel.refresh {}
+                                        libraryViewModel.refresh()
+                                        complete()
+                                    }
+                                },
+                                showStatistics = true,
+                                showIntegrations = true,
                             )
                         }
                     }
-                    if (showAccountMenu) {
-                        AccountPopupDialog(
-                            isSignedIn = authManager.isLoggedIn,
-                            accountName = authManager.accountName,
-                            accountSubtitle =
-                                authManager.accountChannelHandle.ifBlank { authManager.accountEmail },
-                            accountImageUrl = authManager.accountThumbnail,
-                            onDismiss = { showAccountMenu = false },
-                            onSignIn = { open(MobileRoute.Login(isSwitchingChannel = false)) },
-                            onTokenLogin = { open(MobileRoute.TokenLogin) },
-                            onSwitchChannel = { open(MobileRoute.Login(isSwitchingChannel = true)) },
-                            onNavigateToHistory = { open(MobileRoute.History) },
-                            onNavigateToStatistics = { open(MobileRoute.Statistics) },
-                            onNavigateToIntegrations = { open(MobileRoute.Integrations) },
-                            onNavigateToSettings = { open(MobileRoute.Settings()) },
-                            onLogout = { complete ->
-                                scope.launch {
-                                    account.logout()
-                                    appRevision++
-                                    homeViewModel.refresh {}
-                                    libraryViewModel.refresh()
-                                    complete()
-                                }
-                            },
-                            showStatistics = true,
-                            showIntegrations = true,
-                        )
-                    }
                 }
+                if (usesLensLook && selectedTab == MobileRoute.Library) LensLibraryActions(account) else account()
             }
             val sidebarPlaylists =
                 if (usesLensLook && !adaptiveLayout.navigationSuiteType.isNavigationBar) {
@@ -1147,19 +1165,33 @@ fun MobileApp(
                     },
                     // The floating bar already reserves the bottom system inset.
                     modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = floatingContentInset)),
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = if (usesLensLook) Color.Transparent else MaterialTheme.colorScheme.surface,
                     topBar = {
                         if (isTopLevelRoute) {
+                            val barHeight =
+                                if (usesLensLook) {
+                                    lensTabBarHeight(isLibrary = selectedTab == MobileRoute.Library)
+                                } else {
+                                    TopAppBarDefaults.TopAppBarExpandedHeight
+                                }
                             TopAppBar(
+                                expandedHeight = barHeight,
                                 title = {
                                     when (selectedTab) {
                                         MobileRoute.Home -> {
-                                            if (usesLensLook) LensTitle(stringResource(Res.string.home)) else HomeTitle()
+                                            if (usesLensLook) {
+                                                LensTitle(
+                                                    stringResource(Res.string.home),
+                                                    Modifier.padding(start = 4.dp),
+                                                )
+                                            } else {
+                                                HomeTitle()
+                                            }
                                         }
 
                                         MobileRoute.Library -> {
                                             if (usesLensLook) {
-                                                LensTitle(stringResource(Res.string.filter_library))
+                                                LensLibraryTitle()
                                             } else {
                                                 Text(
                                                     text = stringResource(Res.string.filter_library),
@@ -1183,14 +1215,16 @@ fun MobileApp(
                                         Text(stringResource(Res.string.offline_mode))
                                     }
                                 },
-                                actions = accountActions,
+                                actions = {
+                                    if (usesLensLook) Row(Modifier.lensTabActions(barHeight)) { accountActions() } else accountActions()
+                                },
                                 colors =
                                     TopAppBarDefaults.topAppBarColors(
                                         containerColor =
-                                            if (pureBlack) {
+                                            if (usesLensLook) {
+                                                Color.Transparent
+                                            } else if (pureBlack) {
                                                 Color.Black
-                                            } else if (usesLensLook) {
-                                                MaterialTheme.colorScheme.surface
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainer
                                             },
@@ -1342,6 +1376,35 @@ fun MobileApp(
                                             },
                                             modifier = Modifier.fillMaxSize(),
                                         ) {
+                                            val homeChips: LazyListScope.() -> Unit = {
+                                                val showsChips = !Settings.shared.hideHomeGenreChips || homeState.selectedChip != null
+                                                if (usesLensLook || (showsChips && homeState.chips.isNotEmpty())) {
+                                                    item(key = "home_chips") {
+                                                        ChipShelf(
+                                                            leadingContent =
+                                                                if (usesLensLook) {
+                                                                    { LensHomeActions(onShuffle = shuffleHome) }
+                                                                } else {
+                                                                    null
+                                                                },
+                                                            options = homeState.chips.takeIf { showsChips }.orEmpty(),
+                                                            selectedOption = homeState.selectedChip,
+                                                            onSelectionChange = homeViewModel::toggleChip,
+                                                            label = { it.title },
+                                                            modifier =
+                                                                Modifier.padding(
+                                                                    top =
+                                                                        if (usesLensLook) {
+                                                                            0.dp
+                                                                        } else {
+                                                                            MdSpacing.xs +
+                                                                                MdSpacing.xxs
+                                                                        },
+                                                                ),
+                                                        )
+                                                    }
+                                                }
+                                            }
                                             HomeContent(
                                                 uiState = homeState,
                                                 shelfCache = homeViewModel.shelfCache,
@@ -1372,6 +1435,7 @@ fun MobileApp(
                                                 listState = homeListState,
                                                 onLoadMore = homeViewModel::loadMoreSections,
                                                 modifier = Modifier.fillMaxSize(),
+                                                belowHero = homeChips.takeIf { usesLensLook },
                                                 header = { _ ->
                                                     if (isOffline && homeState.hasNoHomeContent()) {
                                                         item(key = "home_offline") {
@@ -1397,33 +1461,7 @@ fun MobileApp(
                                                             }
                                                         }
                                                     }
-                                                    val showsChips = !Settings.shared.hideHomeGenreChips || homeState.selectedChip != null
-                                                    if (usesLensLook || (showsChips && homeState.chips.isNotEmpty())) {
-                                                        item(key = "home_chips") {
-                                                            ChipShelf(
-                                                                leadingContent =
-                                                                    if (usesLensLook) {
-                                                                        { LensHomeActions(onShuffle = shuffleHome) }
-                                                                    } else {
-                                                                        null
-                                                                    },
-                                                                options = homeState.chips.takeIf { showsChips }.orEmpty(),
-                                                                selectedOption = homeState.selectedChip,
-                                                                onSelectionChange = homeViewModel::toggleChip,
-                                                                label = { it.title },
-                                                                modifier =
-                                                                    Modifier.padding(
-                                                                        top =
-                                                                            if (usesLensLook) {
-                                                                                0.dp
-                                                                            } else {
-                                                                                MdSpacing.xs +
-                                                                                    MdSpacing.xxs
-                                                                            },
-                                                                    ),
-                                                            )
-                                                        }
-                                                    }
+                                                    if (!usesLensLook) homeChips()
                                                     item(key = "wrapped_card") {
                                                         WrappedHomeCard(
                                                             onClick = { open(MobileRoute.Wrapped) },

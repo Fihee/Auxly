@@ -22,17 +22,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +44,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -87,7 +82,15 @@ import com.metrolist.shared.generated.resources.token_login_title
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalInnerTube
 import com.metrolist.shared.state.SongLikeState
+import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.ExpressiveSwitch
+import com.metrolist.shared.ui.components.PageBarButton
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
+import com.metrolist.shared.ui.components.controls.OutlinedTextField
+import com.metrolist.shared.ui.components.controls.lensFill
+import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -427,16 +430,20 @@ fun TokenLoginScreen(
     BlockScreenshots()
     RequestTvFocus(showTokenFocus)
 
+    val lens = usesLensLook()
     Scaffold(
         modifier = Modifier.imePadding(),
         topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(Res.string.token_login_title)) },
+            CollapsingTopAppBar(
+                title = stringResource(Res.string.token_login_title),
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack, enabled = !isSaving, shapes = IconButtonDefaults.shapes()) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                    }
+                    PageBarButton(
+                        icon = pageBackIcon(),
+                        contentDescription = stringResource(Res.string.back),
+                        onClick = { if (!isSaving) onNavigateBack() },
+                    )
                 },
+                scrollBehavior = null,
             )
         },
     ) { padding ->
@@ -453,8 +460,8 @@ fun TokenLoginScreen(
                 if (!Settings.shared.tokenLoginWarningDismissed) {
                     Surface(
                         shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        color = if (lens) MaterialTheme.colorScheme.error.copy(alpha = 0.16f) else MaterialTheme.colorScheme.errorContainer,
+                        contentColor = if (lens) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer,
                     ) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Icon(MetrolistIcons.Outlined.Warning, null)
@@ -504,15 +511,15 @@ fun TokenLoginScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(if (lens) 12.dp else 4.dp)) {
                     val switchShape =
                         RoundedCornerShape(
                             topStart = 24.dp,
                             topEnd = 24.dp,
-                            bottomStart = if (showToken) 4.dp else 24.dp,
-                            bottomEnd = if (showToken) 4.dp else 24.dp,
+                            bottomStart = if (showToken && !lens) 4.dp else 24.dp,
+                            bottomEnd = if (showToken && !lens) 4.dp else 24.dp,
                         )
-                    Surface(shape = switchShape, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Surface(shape = switchShape, color = if (lens) lensFill() else MaterialTheme.colorScheme.surfaceContainer) {
                         Row(
                             modifier =
                                 Modifier
@@ -540,8 +547,14 @@ fun TokenLoginScreen(
                         }
                     }
                     if (showToken) {
-                        Surface(shape = RoundedCornerShape(4.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(if (lens) 0.dp else 4.dp),
+                            color = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(if (lens) 0.dp else 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 TokenLoginTextField(
                                     state = tokenText,
                                     enabled = !isSaving,
@@ -653,7 +666,7 @@ private fun TokenLoginTextField(
             ),
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 12),
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(if (usesLensLook()) 22.dp else 8.dp),
         modifier =
             Modifier
                 .fillMaxWidth()

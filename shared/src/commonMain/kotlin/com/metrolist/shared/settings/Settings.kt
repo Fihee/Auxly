@@ -155,11 +155,14 @@ import com.metrolist.shared.constants.LastFmPhotoCacheJsonKey
 import com.metrolist.shared.constants.LastLibraryRefreshAccountKey
 import com.metrolist.shared.constants.LastLibraryRefreshEpochKey
 import com.metrolist.shared.constants.LastRemoteLibraryItemKeysJsonKey
+import com.metrolist.shared.constants.LensGlassKey
+import com.metrolist.shared.constants.LensGlassTintKey
 import com.metrolist.shared.constants.LensMiniPlayerButtonsKey
 import com.metrolist.shared.constants.LensThemeColorsKey
 import com.metrolist.shared.constants.LibraryGridColumnsKey
 import com.metrolist.shared.constants.LibraryManualOrderKey
 import com.metrolist.shared.constants.LibraryPinchColumnsKey
+import com.metrolist.shared.constants.LibraryRowsKey
 import com.metrolist.shared.constants.LibrarySortDirectionKey
 import com.metrolist.shared.constants.LibrarySortingByFilterKey
 import com.metrolist.shared.constants.LibraryViewsByFilterKey
@@ -193,6 +196,7 @@ import com.metrolist.shared.constants.MinimumTextScaleKey
 import com.metrolist.shared.constants.MiniplayerOpacityKey
 import com.metrolist.shared.constants.MiniplayerPinnedKey
 import com.metrolist.shared.constants.MixedPlaylistsJsonKey
+import com.metrolist.shared.constants.MobileAudioQualityKey
 import com.metrolist.shared.constants.ModernMiniPlayerButtonsKey
 import com.metrolist.shared.constants.MonochromePlayerControlsKey
 import com.metrolist.shared.constants.MultilineSongTitlesKey
@@ -430,6 +434,9 @@ class Settings(
     var accountThumbnail by preference("")
     var spotifySession by preference("")
 
+    /** Kept apart from [spotifySession], because Jams should use a spare account. */
+    var spotifyJamSession by preference("")
+
     private var storedAppLanguage by preference(AppLanguageKey, "SYSTEM")
     var appLanguage: String
         get() = canonicalAppLanguageTag(storedAppLanguage)
@@ -589,6 +596,16 @@ class Settings(
 
     /** Lens has its own accent color. With this on it uses the one from the theme settings instead. */
     var lensThemeColors by preference(LensThemeColorsKey, false)
+
+    /** Off, the floating parts of Lens are solid. */
+    var lensGlass by preference(LensGlassKey, true)
+
+    /** From 0, the clearest glass, to 100, the most tinted. */
+    var lensGlassTint by preference(LensGlassTintKey, 50f)
+
+    /** Whether Lens draws see-through glass. High contrast and Turn off blur want solid bars. */
+    val drawsLensGlass: Boolean
+        get() = lensGlass && !removesBlur && !usesHighContrast
 
     val usesLensLook: Boolean
         get() = appLook == AppLook.LENS
@@ -776,6 +793,9 @@ class Settings(
         get() = isCanvasEnabled || showsAnimatedCovers
 
     var audioQuality by preference("AUTO")
+
+    /** Empty while mobile data uses [audioQuality]. */
+    var mobileAudioQuality by preference(MobileAudioQualityKey, "")
     var audioNormalization by preference(false)
     var loudnessLevel by preference(LoudnessLevelKey, LoudnessLevel.BALANCED)
     var volume by preference(0.7f)
@@ -1191,6 +1211,7 @@ class Settings(
 
     var jamAskBeforeJoining by preference(false)
     var jamGuestsControlQueue by preference(true)
+    var spotifyJamEnabled by preference(false)
 
     var deviceConnectEnabled by preference(false)
     var deviceConnectDeviceId by preference("")
@@ -1281,6 +1302,9 @@ class Settings(
     var albumFilter by preference(AlbumFilterKey, AlbumFilter.LIKED)
     var artistFilter by preference(ArtistFilterKey, ArtistFilter.LIKED)
     var libraryManualOrder by preference(LibraryManualOrderKey, "")
+
+    /** Read and written through [libraryRows] and [saveLibraryRows]. */
+    internal var savedLibraryRows by preference(LibraryRowsKey, "")
     var playlistPickerSort by preference(PlaylistPickerSortKey, PlaylistPickerSort.LIBRARY)
     var playlistPickerSortDirection by preference(PlaylistPickerSortDirectionKey, SortDirection.ASCENDING)
     var playlistEditLock by preference(PlaylistEditLockKey, true)
@@ -1925,6 +1949,7 @@ class Settings(
                     SendspinCredentialsKey,
                     RemoteApiClientsKey,
                     "spotifySession",
+                    "spotifyJamSession",
                     LyricsOpenRouterOAuthSessionKey,
                     DiscordPendingAuthSessionKey,
                 )

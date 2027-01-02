@@ -59,7 +59,7 @@ fun automaticVideoMaxHeight(
     bandwidthBps: Long = PlaybackBandwidthMeter.estimatedBandwidthBps,
     deviceMaxHeight: Int = getDeviceDisplayMaxVideoHeight(),
 ): Int {
-    val isCellular = networkState.scope.contains("cell", ignoreCase = true) || !networkState.connected
+    val isCellular = networkState.isCellular || !networkState.connected
     val bandwidthCap =
         when {
             bandwidthBps >= 15_000_000L -> 2160

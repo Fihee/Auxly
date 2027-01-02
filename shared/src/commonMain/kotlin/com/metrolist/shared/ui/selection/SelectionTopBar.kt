@@ -2,7 +2,6 @@
 
 package com.metrolist.shared.ui.selection
 
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -24,6 +23,8 @@ import com.metrolist.shared.generated.resources.deselect_all
 import com.metrolist.shared.generated.resources.menu
 import com.metrolist.shared.generated.resources.n_selected
 import com.metrolist.shared.generated.resources.select_all
+import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -69,7 +70,7 @@ fun SelectionTopBar(
             },
         actions = {
             if (showSelectAll) {
-                Checkbox(
+                SelectionCheckbox(
                     modifier =
                         Modifier.semantics(mergeDescendants = true) {
                             contentDescription = selectAllLabel

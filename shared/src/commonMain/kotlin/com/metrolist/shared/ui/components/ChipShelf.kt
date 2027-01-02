@@ -33,12 +33,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.chip_content_description
+import com.metrolist.shared.ui.design.lens.LensSegment
+import com.metrolist.shared.ui.design.lens.LensSegments
+import com.metrolist.shared.ui.design.lens.lensFlatColor
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
 
 private val ChipShelfHeight = 48.dp
+
+/** Stands for the choice of everything, which has no option of its own. */
+private object AllSegment
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -57,12 +64,14 @@ fun <T> ChipShelf(
     scrollState: ScrollState = rememberScrollState(),
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
+    // A choice that is always made slides in one capsule; filters that can all be off stay apart.
+    val segmented = usesLensLook() && (selectionRequired || allLabel != null) && pinnedLabel == null
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .heightIn(min = ChipShelfHeight)
-                .clipToBounds()
+                .then(if (segmented) Modifier else Modifier.clipToBounds())
                 .selectableGroup()
                 .carouselScroll(scrollState)
                 .horizontalScroll(scrollState)
@@ -71,6 +80,22 @@ fun <T> ChipShelf(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leadingContent?.invoke()
+        if (segmented) {
+            val all =
+                allLabel?.let {
+                    LensSegment(AllSegment, it, stringResource(Res.string.chip_content_description, it)) { onSelectionChange(null) }
+                }
+            val choices =
+                options.map { option ->
+                    val text = label(option)
+                    LensSegment(option ?: AllSegment, text, stringResource(Res.string.chip_content_description, text)) {
+                        onSelectionChange(option)
+                    }
+                }
+            LensSegments(listOfNotNull(all) + choices, selectedOption ?: AllSegment)
+            trailingContent?.invoke()
+            return@Row
+        }
         pinnedLabel?.let { text ->
             ShelfChip(
                 text = text,
@@ -141,7 +166,7 @@ fun ExpressiveFilterChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val lens = usesLensLook()
+    val lens = usesLensLook() || usesLensTvLook()
     val labelLineHeight = MaterialTheme.typography.labelLarge.lineHeight
     val chipHeight =
         with(LocalDensity.current) {
@@ -158,7 +183,7 @@ fun ExpressiveFilterChip(
         shapes = if (lens) ToggleButtonShapes(CircleShape, CircleShape, CircleShape) else ToggleButtonDefaults.shapesFor(chipHeight),
         colors =
             ToggleButtonDefaults.colors(
-                containerColor = if (lens) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = if (lens) lensFlatColor() else MaterialTheme.colorScheme.surfaceContainer,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 checkedContainerColor = if (lens) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primaryContainer,
                 checkedContentColor = if (lens) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimaryContainer,

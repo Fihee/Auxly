@@ -36,7 +36,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.loading
+import com.metrolist.shared.ui.components.controls.LensSpinner
 import com.metrolist.shared.ui.components.sliders.rememberWavePhase
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import org.jetbrains.compose.resources.stringResource
@@ -55,6 +57,15 @@ fun ContainedLoadingIndicator(
     indicatorColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
     label: String = stringResource(Res.string.loading),
 ) {
+    if (usesLensLook()) {
+        LensSpinner(
+            modifier.semantics {
+                contentDescription = label
+                liveRegion = LiveRegionMode.Polite
+            },
+        )
+        return
+    }
     MaterialContainedLoadingIndicator(
         modifier =
             modifier.semantics {
@@ -75,6 +86,10 @@ fun ContainedLoadingIndicator(
     indicatorColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
     label: String = stringResource(Res.string.loading),
 ) {
+    if (usesLensLook()) {
+        LensSpinner(progress, modifier.semantics { contentDescription = label })
+        return
+    }
     MaterialContainedLoadingIndicator(
         progress = progress,
         modifier =
@@ -117,7 +132,7 @@ fun WavyCircularProgressIndicator(
     // and respect disabled system animations / reduced motion.
     val motionScale = rememberMotionDurationScale()
     val motionEnabled = motionScale > 0f && !rememberReducedMotion()
-    val waveAnimating = animate && motionEnabled
+    val waveAnimating = animate && motionEnabled && !usesLensLook()
     val phase = rememberWavePhase(running = waveAnimating, cycleMillis = 1_000L)
     val amplitudeFactor =
         animateFloatAsState(

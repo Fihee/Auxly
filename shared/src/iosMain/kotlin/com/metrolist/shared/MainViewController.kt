@@ -12,12 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -99,10 +97,13 @@ import com.metrolist.shared.storage.IosAudioDownloadManager
 import com.metrolist.shared.storage.ResizableImageDiskCache
 import com.metrolist.shared.storage.saveLyricsForDownloads
 import com.metrolist.shared.ui.IosDisplayRegionsHost
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.crash.CrashLogsScreen
 import com.metrolist.shared.ui.crash.CrashScreen
 import com.metrolist.shared.ui.crash.CrashTheme
 import com.metrolist.shared.ui.listentogether.listenTogetherPresentationMessages
+import com.metrolist.shared.ui.mobile.IosAppleMusicJamPage
 import com.metrolist.shared.ui.mobile.IosLoginScreen
 import com.metrolist.shared.ui.mobile.MobileApp
 import com.metrolist.shared.ui.mobile.exportIosPlaylist
@@ -696,6 +697,7 @@ private fun MetrolistIOSContent() {
                     deviceConnectManager = deviceConnectManager,
                     jamScanner = { onCode, onUnavailable -> scanIosJamCode(presenter, onCode, onUnavailable) },
                     withMicrophone = ::withIosMicrophone,
+                    appleMusicJamPage = { url, onClose -> IosAppleMusicJamPage(url, onClose) },
                     playerServices = playerServices,
                     lyricsShareAction = { iosLyricsShareAction(it, presenter) },
                     lyricsFilePicker = { onPicked -> rememberIosLyricsFilePicker(presenter, onPicked) },

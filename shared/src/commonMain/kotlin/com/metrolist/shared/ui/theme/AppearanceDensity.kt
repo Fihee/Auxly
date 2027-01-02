@@ -8,6 +8,8 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import com.metrolist.shared.ui.design.lens.LocalLensArt
+import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 
 internal val LocalPlatformDensity = staticCompositionLocalOf<Density?> { null }
 
@@ -16,6 +18,8 @@ internal fun currentAppearanceLocals(): Array<ProvidedValue<*>> =
     arrayOf(
         LocalDensity provides LocalDensity.current,
         LocalViewConfiguration provides LocalViewConfiguration.current,
+        LocalLensBackdrop provides LocalLensBackdrop.current,
+        LocalLensArt provides LocalLensArt.current,
     )
 
 fun appearanceDensity(

@@ -53,12 +53,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -175,6 +173,8 @@ import com.metrolist.shared.ui.components.VintagePlayerControls
 import com.metrolist.shared.ui.components.VintagePlayerControlsText
 import com.metrolist.shared.ui.components.classicPlayerControlContainerColor
 import com.metrolist.shared.ui.components.classicPlayerControlContentColor
+import com.metrolist.shared.ui.components.controls.DropdownMenuItem
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
 import com.metrolist.shared.ui.components.expressiveEntrance
 import com.metrolist.shared.ui.components.formatSleepTimerRemaining
 import com.metrolist.shared.ui.components.hasPreviousTrack
@@ -208,6 +208,8 @@ import com.metrolist.shared.ui.design.lens.lensHighlightItem
 import com.metrolist.shared.ui.design.lens.rememberLensHighlight
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensIcons
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.ComponentShapes
@@ -710,7 +712,7 @@ internal fun TabletPlayerContent(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             if (isLens) {
                                                 LensIconButton(
-                                                    icon = MetrolistIcons.Rounded.Shuffle,
+                                                    icon = LensIcons.Shuffle,
                                                     label = stringResource(Res.string.shuffle),
                                                     color = textBackgroundColor,
                                                     selected = isShuffleOn,
@@ -766,7 +768,7 @@ internal fun TabletPlayerContent(
                                                         if (repeat == RepeatMode.ONE) {
                                                             MetrolistIcons.Rounded.RepeatOne
                                                         } else {
-                                                            MetrolistIcons.Rounded.Repeat
+                                                            LensPlayerIcons.Repeat
                                                         },
                                                     label = stringResource(Res.string.repeat),
                                                     color = textBackgroundColor,
@@ -949,7 +951,7 @@ private fun LandscapePlayerModeSwitcher(
     modifier: Modifier = Modifier,
 ) {
     if (Settings.shared.playerType == PlayerType.LENS && !LocalIsTv.current) {
-        LensModeSwitcher(isVideoActive, isResolving, onSongClick, onVideoClick, lensColor, modifier)
+        LensVideoSwitch(isVideoActive, isResolving, lensColor, onVideoChange = { if (it) onVideoClick() else onSongClick() }, modifier)
         return
     }
     val songText =
@@ -1023,48 +1025,6 @@ private fun LandscapePlayerModeSwitcher(
                     modifier = Modifier.size(20.dp),
                 )
             }
-        }
-    }
-}
-
-/** Song or video, on one capsule like the other Lens controls. */
-@Composable
-private fun LensModeSwitcher(
-    isVideoActive: Boolean,
-    isResolving: Boolean,
-    onSongClick: () -> Unit,
-    onVideoClick: () -> Unit,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    val highlight = rememberLensHighlight { isVideoActive }
-    Row(
-        modifier
-            .background(color.copy(alpha = 0.16f), CircleShape)
-            .padding(4.dp)
-            .lensHighlight(highlight, color.copy(alpha = 0.28f)),
-    ) {
-        listOf(false, true).forEach { isVideo ->
-            LensIconButton(
-                icon = if (isVideo) MetrolistIcons.Outlined.SmartDisplay else MetrolistIcons.Outlined.Headphones,
-                label = stringResource(if (isVideo) Res.string.video else Res.string.song),
-                color = color,
-                onClick = {
-                    if (!isResolving && isVideo != isVideoActive) {
-                        if (isVideo) {
-                            onVideoClick()
-                        } else {
-                            onSongClick()
-                        }
-                    }
-                },
-                modifier =
-                    Modifier
-                        .size(width = 52.dp, height = 36.dp)
-                        .lensHighlightItem(highlight, isVideo)
-                        .alpha(if (isResolving && isVideo != isVideoActive) 0.5f else 1f),
-                iconSize = 20.dp,
-            )
         }
     }
 }
@@ -2435,6 +2395,9 @@ internal fun PlayerActionRow(
     }
 }
 
+/** Makes the default lyrics 31 sp in the Lens player, and keeps the size the user chose in proportion. */
+private const val LENS_LYRICS_SCALE = 31f / 36f
+
 @Composable
 internal fun LyricsViewWithPosition(
     viewModel: PlayerViewModel,
@@ -2449,6 +2412,9 @@ internal fun LyricsViewWithPosition(
     isCasting: Boolean,
     isBuffering: Boolean = false,
     modifier: Modifier = Modifier,
+    isExpanded: Boolean = false,
+    onToggleExpanded: (() -> Unit)? = null,
+    onShowLyricsMenu: (() -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectWhilePlayerActive(LocalPlayerPositionActive.current)
     val shareLyrics = LocalPlayerPlatform.current.lyricsShareAction(viewModel)
@@ -2462,7 +2428,14 @@ internal fun LyricsViewWithPosition(
     Box(modifier, propagateMinConstraints = true) {
         LyricsView(
             noLyricsText = stringResource(Res.string.lyrics_not_found),
-            textSizeMultiplier = if (LocalCompactPlayerLyrics.current) 0.9f else 1f,
+            textSizeMultiplier =
+                if (LocalCompactPlayerLyrics.current) {
+                    0.9f
+                } else if (onShowLyricsMenu != null) {
+                    LENS_LYRICS_SCALE
+                } else {
+                    1f
+                },
             translationProgress = uiState.lyricsTranslationProgress,
             autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
             onShareSelection = shareLyrics,
@@ -2488,6 +2461,32 @@ internal fun LyricsViewWithPosition(
             isCasting = isCasting,
             isBuffering = isBuffering,
         )
+        if (onShowLyricsMenu != null || onToggleExpanded != null) {
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomStart) {
+                Row(
+                    modifier = Modifier.padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    onShowLyricsMenu?.let { showMenu ->
+                        LensLyricsButton(
+                            icon = LensPlayerIcons.Translate,
+                            label = stringResource(Res.string.more_lyrics_options),
+                            color = textColor,
+                            onClick = showMenu,
+                            modifier = Modifier.navigationPopupSource(),
+                        )
+                    }
+                    onToggleExpanded?.let { toggle ->
+                        LensLyricsButton(
+                            icon = if (isExpanded) MetrolistIcons.Default.FullscreenExit else MetrolistIcons.Default.Fullscreen,
+                            label = stringResource(if (isExpanded) Res.string.collapse else Res.string.expand),
+                            color = textColor,
+                            onClick = toggle,
+                        )
+                    }
+                }
+            }
+        }
         if (showKaraoke) {
             Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomEnd) {
                 LensKaraoke(color = textColor, modifier = Modifier.padding(bottom = 12.dp))

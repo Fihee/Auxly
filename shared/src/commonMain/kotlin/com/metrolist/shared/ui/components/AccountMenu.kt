@@ -32,7 +32,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -84,7 +83,14 @@ import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.generated.resources.switch_youtube_channel
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.controls.lensAccentFill
+import com.metrolist.shared.ui.components.controls.lensGroupRow
+import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.components.controls.lensOnAccentFill
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.LensTileColors
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.settings.SettingsNavigationRow
@@ -238,6 +244,7 @@ internal fun AccountMenuContent(
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val lens = usesLensLook()
     var showLogoutDialog by remember { mutableStateOf(false) }
     val showHistory = onNavigateToHistory != null
     val statisticsVisible = showStatistics && onNavigateToStatistics != null
@@ -266,7 +273,15 @@ internal fun AccountMenuContent(
             )
             val tokenInteraction = remember { MutableInteractionSource() }
             val tokenPressed by tokenInteraction.collectIsPressedAsState()
-            val tokenShape = segmentedGroupShape(isFirst = false, isLast = true, pressed = tokenPressed)
+            val tokenShape =
+                if (lens) {
+                    lensGroupShape(
+                        first = false,
+                        last = true,
+                    )
+                } else {
+                    segmentedGroupShape(isFirst = false, isLast = true, pressed = tokenPressed)
+                }
             Row(
                 modifier =
                     Modifier
@@ -275,8 +290,13 @@ internal fun AccountMenuContent(
                         .then(focusModifier(tokenShape))
                         .focusOutline(tokenShape)
                         .clip(tokenShape)
-                        .background(colorScheme.surfaceContainer)
-                        .clickable(
+                        .then(
+                            if (lens) {
+                                Modifier.lensGroupRow(first = false, last = true, dividerInset = 16.dp)
+                            } else {
+                                Modifier.background(colorScheme.surfaceContainer)
+                            },
+                        ).clickable(
                             interactionSource = tokenInteraction,
                             indication = ripple(enableFocusIndication = false),
                             role = Role.Button,
@@ -306,7 +326,9 @@ internal fun AccountMenuContent(
             AccountMenuGroup(Modifier.expressiveEntrance(1)) {
                 if (showHistory) {
                     SettingsNavigationRow(
+                        grouped = true,
                         title = stringResource(Res.string.menu_history),
+                        tileColor = LensTileColors.Orange,
                         icon = MetrolistIcons.Filled.MusicHistory,
                         iconSize = 28.dp,
                         iconTint = colorScheme.primary,
@@ -321,7 +343,9 @@ internal fun AccountMenuContent(
                 }
                 if (statisticsVisible) {
                     SettingsNavigationRow(
+                        grouped = true,
                         title = stringResource(Res.string.statistics),
+                        tileColor = LensTileColors.Pink,
                         icon = MetrolistIcons.Filled.SsidChart,
                         iconSize = 28.dp,
                         iconTint = colorScheme.primary,
@@ -340,7 +364,9 @@ internal fun AccountMenuContent(
         AccountMenuGroup(Modifier.expressiveEntrance(2)) {
             if (showIntegrations) {
                 SettingsNavigationRow(
+                    grouped = true,
                     title = stringResource(Res.string.integrations),
+                    tileColor = LensTileColors.Purple,
                     icon = MetrolistIcons.Outlined.Api,
                     iconSize = 28.dp,
                     iconTint = colorScheme.primary,
@@ -354,7 +380,9 @@ internal fun AccountMenuContent(
                 )
             }
             SettingsNavigationRow(
+                grouped = true,
                 title = stringResource(Res.string.settings),
+                tileColor = LensTileColors.Gray,
                 icon = MetrolistIcons.Outlined.Settings,
                 iconSize = 28.dp,
                 iconTint = colorScheme.primary,
@@ -454,7 +482,7 @@ private fun AccountMenuGroup(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.dp else 4.dp), content = content)
 }
 
 @Composable
@@ -472,8 +500,17 @@ private fun AccountMenuHero(
     focusModifier: @Composable (Shape) -> Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val heroShape = segmentedGroupShape(isFirst = true, isLast = false, pressed = false)
-    val avatarShape = MaterialShapes.Cookie9Sided.toPolygonShape()
+    val lens = usesLensLook()
+    val heroShape =
+        if (lens) {
+            lensGroupShape(
+                first = true,
+                last = false,
+            )
+        } else {
+            segmentedGroupShape(isFirst = true, isLast = false, pressed = false)
+        }
+    val avatarShape = if (lens) CircleShape else MaterialShapes.Cookie9Sided.toPolygonShape()
     val reveal = remember { Animatable(0f) }
     val spatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     LaunchedEffect(Unit) { reveal.animateTo(1f, spatial) }
@@ -502,7 +539,7 @@ private fun AccountMenuHero(
                 .then(focusModifier(heroShape))
                 .focusOutline(heroShape)
                 .clip(heroShape)
-                .background(colorScheme.surfaceContainer)
+                .then(if (lens) Modifier.lensGroupRow(first = true, last = false) else Modifier.background(colorScheme.surfaceContainer))
                 .tvRowActions()
                 .clickable(interactionSource = interactionSource, indication = ripple(enableFocusIndication = false), onClick = onClick)
                 .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = if (isSignedIn) 4.dp else 16.dp),
@@ -523,11 +560,11 @@ private fun AccountMenuHero(
                         val scale = (0.6f + 0.4f * value) * pressScale
                         scaleX = scale
                         scaleY = scale
-                        rotationZ = (1f - value) * -45f
+                        if (!lens) rotationZ = (1f - value) * -45f
                     },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.fillMaxSize().clip(avatarShape).background(colorScheme.primary))
+            Box(Modifier.fillMaxSize().clip(avatarShape).background(if (lens) lensAccentFill() else colorScheme.primary))
             if (isSignedIn && !accountImageUrl.isNullOrBlank()) {
                 AsyncImage(
                     url = accountImageUrl,
@@ -538,7 +575,7 @@ private fun AccountMenuHero(
                 Icon(
                     MetrolistIcons.Outlined.AccountCircle,
                     contentDescription = null,
-                    tint = colorScheme.onPrimary,
+                    tint = if (lens) lensOnAccentFill() else colorScheme.onPrimary,
                     modifier = Modifier.size(32.dp),
                 )
             }

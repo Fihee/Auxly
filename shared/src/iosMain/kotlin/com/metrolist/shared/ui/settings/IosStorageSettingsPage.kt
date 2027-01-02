@@ -1,6 +1,5 @@
 package com.metrolist.shared.ui.settings
 
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -62,6 +61,7 @@ import com.metrolist.shared.storage.imageCacheLimitOptions
 import com.metrolist.shared.storage.importDownloads
 import com.metrolist.shared.storage.songCacheLimitIndex
 import com.metrolist.shared.storage.storageUsageFraction
+import com.metrolist.shared.ui.components.controls.Switch
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import kotlinx.cinterop.ExperimentalForeignApi

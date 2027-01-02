@@ -9,18 +9,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +37,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.deviceconnect.JamWindow
 import com.metrolist.shared.generated.resources.Res
@@ -81,12 +81,19 @@ import com.metrolist.shared.karaoke.mic.PhoneMicState
 import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.karaoke.mic.canBePhoneMic
 import com.metrolist.shared.ui.LocalIsTv
-import com.metrolist.shared.ui.design.lens.LensGlassCard
-import com.metrolist.shared.ui.design.lens.LensGlow
-import com.metrolist.shared.ui.design.lens.LensGlowDialog
+import com.metrolist.shared.ui.components.controls.LinearWavyProgressIndicator
+import com.metrolist.shared.ui.components.controls.OutlinedTextField
+import com.metrolist.shared.ui.components.controls.lensAccentFill
+import com.metrolist.shared.ui.components.controls.lensOnAccentFill
+import com.metrolist.shared.ui.design.lens.LensCard
+import com.metrolist.shared.ui.design.lens.LensFloatingLayout
+import com.metrolist.shared.ui.design.lens.LensPanelDialog
 import com.metrolist.shared.ui.design.lens.LensPill
-import com.metrolist.shared.ui.design.lens.LensRoundButton
+import com.metrolist.shared.ui.design.lens.LensTextField
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LensTopButton
+import com.metrolist.shared.ui.design.lens.LensWaitingBar
+import com.metrolist.shared.ui.design.lens.lensPanelColor
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.setText
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
@@ -148,79 +155,99 @@ private fun PhoneMicDialog(
         PhoneMicWindow.close()
     }
     // A tap beside the window must not cut the singer off.
-    LensGlowDialog(
-        glow = LensGlow.KARAOKE_MIC,
+    LensPanelDialog(
         onDismissRequest = { if (role != PhoneMicRole.MICROPHONE) close() },
-        footer =
-            if (role == PhoneMicRole.NONE) {
-                null
-            } else {
-                {
-                    LensPill(
-                        onClick = {
-                            PhoneMic.stop()
-                            if (!canSing) PhoneMicWindow.close()
-                        },
-                        large = true,
-                        contentColor = MaterialTheme.colorScheme.error,
-                    ) { Text(stringResource(Res.string.phone_mic_stop)) }
-                }
-            },
     ) {
-        if (role != PhoneMicRole.MICROPHONE) {
-            LensRoundButton(MetrolistIcons.Outlined.Close, stringResource(Res.string.close), close)
-        }
-        Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        LensFloatingLayout(
+            background = lensPanelColor(),
+            top =
+                if (role == PhoneMicRole.MICROPHONE) {
+                    null
+                } else {
+                    { LensTopButton(MetrolistIcons.Outlined.Close, stringResource(Res.string.close), close) }
+                },
+            bottom =
+                if (role == PhoneMicRole.NONE) {
+                    null
+                } else {
+                    {
+                        LensPill(
+                            onClick = {
+                                PhoneMic.stop()
+                                if (!canSing) PhoneMicWindow.close()
+                            },
+                            large = true,
+                            glass = true,
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ) { Text(stringResource(Res.string.phone_mic_stop)) }
+                    }
+                },
         ) {
-            Box(Modifier.size(104.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(MetrolistIcons.Outlined.HandheldMic, null, Modifier.size(54.dp), tint = MaterialTheme.colorScheme.onPrimary)
-            }
-            LensTitle(stringResource(Res.string.phone_mic_title))
-            AnimatedContent(role) { shown ->
-                Column(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    when (shown) {
-                        PhoneMicRole.NONE -> {
-                            PhoneMicMenu(
-                                canSing = canSing,
-                                invite = invite,
-                                onSpeaker = ::beSpeaker,
-                                onScan =
-                                    scan?.let { open ->
-                                        {
-                                            problem = null
-                                            open(::sing) { problem = Res.string.jam_error_camera }
-                                        }
-                                    },
-                                onSing = ::sing,
-                            )
-                        }
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (role == PhoneMicRole.MICROPHONE) {
+                    // While singing, the room goes to the sound controls.
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PhoneMicBadge(44.dp)
+                        LensTitle(stringResource(Res.string.phone_mic_title))
+                    }
+                } else {
+                    PhoneMicBadge(104.dp)
+                    LensTitle(stringResource(Res.string.phone_mic_title))
+                }
+                AnimatedContent(role) { shown ->
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        when (shown) {
+                            PhoneMicRole.NONE -> {
+                                PhoneMicMenu(
+                                    canSing = canSing,
+                                    invite = invite,
+                                    onSpeaker = ::beSpeaker,
+                                    onScan =
+                                        scan?.let { open ->
+                                            {
+                                                problem = null
+                                                open(::sing) { problem = Res.string.jam_error_camera }
+                                            }
+                                        },
+                                    onSing = ::sing,
+                                )
+                            }
 
-                        PhoneMicRole.SPEAKER -> {
-                            PhoneMicSpeakerPage(state)
-                        }
+                            PhoneMicRole.SPEAKER -> {
+                                PhoneMicSpeakerPage(state)
+                            }
 
-                        PhoneMicRole.MICROPHONE -> {
-                            PhoneMicSingerPage(state)
+                            PhoneMicRole.MICROPHONE -> {
+                                PhoneMicSingerPage(state)
+                            }
                         }
                     }
                 }
-            }
-            (problem ?: state.error?.message())?.let {
-                Text(
-                    stringResource(it),
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
-                )
+                (problem ?: state.error?.message())?.let {
+                    Text(
+                        stringResource(it),
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun PhoneMicBadge(size: Dp) {
+    Box(Modifier.size(size).background(lensAccentFill(), CircleShape), contentAlignment = Alignment.Center) {
+        Icon(MetrolistIcons.Outlined.HandheldMic, null, Modifier.fillMaxSize(0.52f), tint = lensOnAccentFill())
     }
 }
 
@@ -256,13 +283,7 @@ private fun PhoneMicMenu(
         }
     }
     val link = rememberTextFieldState()
-    OutlinedTextField(
-        state = link,
-        modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text(stringResource(Res.string.phone_mic_link_label)) },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        shape = RoundedCornerShape(14.dp),
-    )
+    LensTextField(link, stringResource(Res.string.phone_mic_link_label))
     if (link.text.isNotBlank()) {
         LensPill(onClick = {
             onSing(link.text.toString())
@@ -303,11 +324,11 @@ private fun PhoneMicSingerPage(state: PhoneMicState) {
     val speaker = state.connectedTo
     if (speaker == null) {
         PhoneMicNote(stringResource(Res.string.phone_mic_connecting))
-        LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+        LensWaitingBar()
         return
     }
     PhoneMicNote(stringResource(Res.string.phone_mic_connected, speaker))
-    LensGlassCard(contentPadding = PaddingValues(16.dp)) { PhoneMicControls() }
+    LensCard(contentPadding = PaddingValues(16.dp)) { PhoneMicControls() }
     LensPill(onClick = {
         PhoneMic.setMuted(!state.muted)
     }, prominent = true, large = true) { Text(stringResource(if (state.muted) Res.string.phone_mic_unmute else Res.string.phone_mic_mute)) }
@@ -318,20 +339,28 @@ private fun PhoneMicSingerPage(state: PhoneMicState) {
 @Composable
 private fun PhoneMicDelay(state: PhoneMicState) {
     val delay = state.delayMs
-    Text(
-        when {
-            state.measuring -> stringResource(Res.string.phone_mic_delay_measuring)
-            delay == null -> stringResource(Res.string.phone_mic_delay_unheard)
-            else -> stringResource(Res.string.phone_mic_delay, delay)
-        },
-        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-    if (state.measuring) return
-    if (delay != null && delay > NOTICEABLE_DELAY_MS) PhoneMicNote(stringResource(Res.string.phone_mic_delay_high))
-    LensPill(onClick = PhoneMic::measureDelay) {
-        Text(stringResource(Res.string.phone_mic_delay_measure))
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            when {
+                state.measuring -> stringResource(Res.string.phone_mic_delay_measuring)
+                delay == null -> stringResource(Res.string.phone_mic_delay_unheard)
+                else -> stringResource(Res.string.phone_mic_delay, delay)
+            },
+            Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!state.measuring) {
+            LensPill(onClick = PhoneMic::measureDelay) {
+                Text(stringResource(Res.string.phone_mic_delay_measure))
+            }
+        }
+    }
+    if (!state.measuring && delay != null && delay > NOTICEABLE_DELAY_MS) {
+        PhoneMicNote(stringResource(Res.string.phone_mic_delay_high))
     }
 }
 

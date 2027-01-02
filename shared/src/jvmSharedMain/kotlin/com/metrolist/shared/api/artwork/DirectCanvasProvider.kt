@@ -27,8 +27,6 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -184,37 +182,10 @@ class DirectCanvasProvider(
         attemptedTrackIds: MutableSet<String>,
         failures: Failures,
     ): String? {
-        val variables =
-            buildJsonObject {
-                put("query", "${names.title} ${names.artist}")
-                put("limit", 10)
-                put("offset", 0)
-                put("numberOfTopResults", 10)
-                put("includeArtistHasConcertsField", false)
-                put("includeAudiobooks", true)
-                put("includeAuthors", false)
-                put("includePreReleases", true)
-                put("includeAlbumPreReleases", false)
-                put("includeEpisodeContentRatingsV2", true)
-                put(
-                    "sectionFilters",
-                    buildJsonArray {
-                        add("GENERIC")
-                        add("VIDEO_CONTENT")
-                    },
-                )
-            }
-        val search = client.canvasQuery("searchTopResultsList", SPOTIFY_SEARCH_HASH, variables, language)
-        val items =
-            search
-                .obj("data")
-                ?.obj("searchV2")
-                ?.obj("topResultsV2")
-                ?.array("itemsV2")
-                .orEmpty()
+        val items = client.searchTopResults("${names.title} ${names.artist}", language)
         for (candidateAlbum in listOf(names.album, null).distinct()) {
             for (item in items.take(10)) {
-                val track = (item as? JsonObject)?.obj("item")?.obj("data") ?: continue
+                val track = item.obj("item")?.obj("data") ?: continue
                 if (track.text("__typename") != "Track") continue
                 val id = track.text("id") ?: continue
                 val artistNames =
@@ -315,7 +286,6 @@ class DirectCanvasProvider(
             setOf("acoustic", "cover", "demo", "instrumental", "karaoke", "live", "nightcore", "remix", "slowed", "sped")
         private val ignoredWords = setOf("feat", "ft", "featuring", "official", "video", "audio")
         private const val SPOTIFY_CANVAS_HASH = "575138ab27cd5c1b3e54da54d0a7cc8d85485402de26340c2145f0f6bb5e7a9f"
-        private const val SPOTIFY_SEARCH_HASH = "12d940b3f7381506a82ff5382eb59b0ed65118656e6bcdfbe4cebc528f75d29d"
 
         internal fun trustedMedia(url: String?): Boolean = url != null && trustedHost(url, setOf("scdn.co"))
 

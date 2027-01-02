@@ -14,6 +14,7 @@ internal object Queries {
     const val PLAYLIST_CONTENTS_HASH = "e4b2953f160e58e38ac025d79b5a9b3aceee5c4c716598e9830bfceb69faff5f"
     const val LIBRARY_TRACKS_HASH = "087278b20b743578a6262c2b0b4bcd20d879c503cc359a2285baf083ef944240"
     const val PROFILE_ATTRIBUTES_HASH = "08ffb4730af3746e04a8301396f20875dbbce10c75243803091a9274eacc8ac0"
+    const val SEARCH_HASH = "12d940b3f7381506a82ff5382eb59b0ed65118656e6bcdfbe4cebc528f75d29d"
 
     val LIBRARY_FEATURES =
         listOf(
@@ -183,6 +184,13 @@ private fun parseTrackPage(content: JsonObject?): TrackPage {
         total = (content["totalCount"] as? JsonPrimitive)?.intOrNull ?: throw ImportException(ImportErrorKey.IncompleteSource),
     )
 }
+
+internal fun parseTopResults(page: JsonObject): List<JsonObject> =
+    page
+        .obj("data")
+        ?.obj("searchV2")
+        ?.obj("topResultsV2")
+        .objects("itemsV2")
 
 internal fun parseProfile(page: JsonObject): AccountProfile {
     val profile = page.obj("data")?.obj("me")?.obj("profile") ?: return AccountProfile()

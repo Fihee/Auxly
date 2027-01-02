@@ -78,7 +78,7 @@ fun CollectionLoadingPlaceholder(modifier: Modifier = Modifier) {
 
             else -> {
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = CollectionHeaderHorizontalPadding, vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = collectionHorizontalPadding(), vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     CollectionHeaderPlaceholder()

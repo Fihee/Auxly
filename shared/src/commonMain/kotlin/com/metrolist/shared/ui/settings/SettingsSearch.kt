@@ -77,6 +77,9 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.controls.LensFlatRowShape
+import com.metrolist.shared.ui.components.controls.lensFill
+import com.metrolist.shared.ui.components.controls.lensFlatRow
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -118,10 +121,10 @@ internal fun SettingsSearchField(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .height(if (usesLensLook()) 48.dp else 56.dp)
                 .focusOutline(CircleShape, focused = isFocused),
         shape = CircleShape,
-        color = if (usesLensLook()) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = if (usesLensLook()) lensFill() else MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -251,31 +254,39 @@ internal fun SearchResultRow(
     last: Boolean,
     onResultSelected: (SettingsPageId, String?) -> Unit,
 ) {
+    val lens = usesLensLook()
     val title = result.item?.title ?: result.page.title
     val supportingText = result.context ?: if (result.item != null) result.page.title else result.page.subtitle
     Surface(
         onClick = { onResultSelected(result.page.id, result.item?.id) },
-        modifier = Modifier.fillMaxWidth(),
-        shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().then(if (lens) Modifier.lensFlatRow() else Modifier),
+        shape = if (lens) LensFlatRowShape else connectedShape(first, last, outer = 20.dp, inner = 5.dp),
+        color = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier =
+                Modifier
+                    .heightIn(
+                        min = if (lens) 64.dp else 72.dp,
+                    ).padding(horizontal = 16.dp, vertical = if (lens) 10.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = result.page.icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
+            if (!lens) {
+                Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = result.page.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Spacer(Modifier.width(16.dp))
             }
-            Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     highlightSearchMatches(title, query),
                     style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (lens) FontWeight.Medium else null,
                 )
                 supportingText?.let {
                     Text(
@@ -292,7 +303,11 @@ internal fun SearchResultRow(
                     )
                 }
             }
-            Icon(MetrolistIcons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (lens) {
+                LensChevron()
+            } else {
+                Icon(MetrolistIcons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

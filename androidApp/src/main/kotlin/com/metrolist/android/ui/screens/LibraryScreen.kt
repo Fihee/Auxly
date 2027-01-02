@@ -33,15 +33,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -144,8 +140,13 @@ import com.metrolist.shared.ui.components.PlaylistEditor
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.ScrollingAddButton
+import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.components.controls.DropdownMenuGroup
+import com.metrolist.shared.ui.components.controls.DropdownMenuItem
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.rememberScrollingFabState
+import com.metrolist.shared.ui.design.lens.SelectionCheckbox
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.MediaMenuModel
@@ -278,6 +279,15 @@ fun LibraryScreen(
             mutableStateOf(selectedFilter.takeUnless { it == LibraryFilter.PODCASTS })
         }
 
+    // The title above the Library leads back to all of it.
+    val savedFilter = Settings.shared.libraryFilter
+    LaunchedEffect(savedFilter) {
+        if (savedFilter == LibraryFilterType.ALL) {
+            selectedFilter = null
+            lastRegularLibraryFilter = null
+        }
+    }
+
     BackHandler(enabled = rootActive && selectedFilter != null) {
         selectedFilter = null
         lastRegularLibraryFilter = null
@@ -317,7 +327,7 @@ fun LibraryScreen(
     var observedOffline by remember { mutableStateOf(!networkAvailable) }
     val hiddenItemKeys = remember(hiddenItemVersion, contentFilterVersion) { HiddenLibraryItems.keys() }
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
-    val topPadding = tabContentTopPadding()
+    val topPadding = tabContentTopPadding(isLibrary = true)
     val hasNewUploads by UploadNotificationState.hasNewUploads.collectAsStateWithLifecycle()
     val moreOptionsLabel = stringResource(Res.string.more_options)
     val autoPlaylists = libraryAutoPlaylists(hasNewUploads)
@@ -506,7 +516,8 @@ fun LibraryScreen(
                     listState = podcastListState,
                     header = {
                         ChipShelf(
-                            options = listOf(LibraryFilter.PODCASTS),
+                            // The title above already says Podcasts in the Lens look.
+                            options = if (usesLensLook()) emptyList() else listOf(LibraryFilter.PODCASTS),
                             selectedOption = selectedFilter,
                             onSelectionChange = onFilterChange,
                             label = { text.filterLabels.getValue(it) },
@@ -523,6 +534,7 @@ fun LibraryScreen(
             } else {
                 LibraryContent(
                     presentation = viewModel.shared.presentation,
+                    pinDao = database.speedDialDao(),
                     text = libraryContentText(),
                     items = uiState.items,
                     albumItems = uiState.albums,
@@ -913,7 +925,7 @@ fun LibraryScreen(
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(checked = createLocally, onCheckedChange = null)
+                        SelectionCheckbox(checked = createLocally, onCheckedChange = null)
                         Text(stringResource(Res.string.local_playlist))
                     }
                 }

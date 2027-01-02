@@ -13,8 +13,15 @@ import androidx.compose.ui.res.stringResource
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.metrolist.android.R
+import com.metrolist.android.spotifyimport.SpotifyLoginScreen
+import com.metrolist.android.spotifyimport.clearSpotifyCookies
+import com.metrolist.shared.spotifyjam.SpotifyJamManager
+import com.metrolist.shared.ui.components.AppleMusicJamHost
 import com.metrolist.shared.ui.components.JamDialogHost
 import com.metrolist.shared.ui.components.JamScanner
+import com.metrolist.shared.ui.components.SpotifyJamHost
+
+private val spotifyJams by lazy { SpotifyJamManager() }
 
 @Composable
 fun AndroidJamDialogHost() {
@@ -35,6 +42,18 @@ fun AndroidJamDialogHost() {
             }
         },
     )
+    SpotifyJamHost(spotifyJams) { onSessionCookie, onDismiss ->
+        // A page that is still signed in would pick the account of an earlier sign-in by itself.
+        remember { clearSpotifyCookies() }
+        SpotifyLoginScreen(
+            isAuthenticating = false,
+            authenticationError = null,
+            onClearAuthenticationError = {},
+            onSessionCookie = onSessionCookie,
+            onNavigateBack = onDismiss,
+        )
+    }
+    AppleMusicJamHost { url, onClose -> AppleMusicJamScreen(url, onClose) }
 }
 
 /** Null on devices without a camera. */

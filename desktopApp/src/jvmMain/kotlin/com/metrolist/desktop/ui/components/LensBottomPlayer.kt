@@ -63,6 +63,8 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.repeatContentDescription
 import com.metrolist.shared.ui.design.lens.lensGlass
+import com.metrolist.shared.ui.icons.LensPlayerIcons
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
 import com.metrolist.shared.ui.menu.cursorContextMenu
@@ -130,7 +132,7 @@ private fun LensBarTransport(showModes: Boolean) {
     val color = MaterialTheme.colorScheme.onSurface
     if (showModes) {
         DesktopLensButton(
-            icon = MetrolistIcons.Rounded.Shuffle,
+            icon = LensIcons.Shuffle,
             label = stringResource(Res.string.shuffle),
             color = color,
             selected = PlayerState.shuffleEnabled,
@@ -151,7 +153,7 @@ private fun LensBarTransport(showModes: Boolean) {
     )
     if (showModes) {
         DesktopLensButton(
-            icon = if (PlayerState.repeatMode == RepeatMode.ONE) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
+            icon = if (PlayerState.repeatMode == RepeatMode.ONE) MetrolistIcons.Rounded.RepeatOne else LensPlayerIcons.Repeat,
             label = repeatContentDescription(PlayerState.repeatMode),
             color = color,
             selected = PlayerState.repeatMode != RepeatMode.OFF,
@@ -188,7 +190,7 @@ private fun LensBarSongButtons(
     val color = MaterialTheme.colorScheme.onSurface
     val isLiked = PlayerState.currentTrack?.let { SongLikeState.isLikedAsState(it.id) } == true
     DesktopLensButton(
-        icon = if (isLiked) MetrolistIcons.Filled.Star else MetrolistIcons.Outlined.Star,
+        icon = if (isLiked) LensPlayerIcons.StarFilled else LensPlayerIcons.Star,
         label = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
         color = color,
         iconSize = 20.dp,
@@ -230,7 +232,7 @@ private fun LensBarButtons(
         .collectAsState()
     Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
         DesktopLensButton(
-            icon = MetrolistIcons.Outlined.Lyrics,
+            icon = LensPlayerIcons.Lyrics,
             label = stringResource(Res.string.lyrics),
             color = color,
             selected = UiState.showLyricsDrawer,
@@ -241,7 +243,7 @@ private fun LensBarButtons(
         )
         if (barWidth >= SoundButtonsWidth) {
             DesktopLensButton(
-                icon = MetrolistIcons.Outlined.Equalizer,
+                icon = LensPlayerIcons.Sound,
                 label = stringResource(Res.string.equalizer),
                 color = color,
                 iconSize = 20.dp,
@@ -250,7 +252,7 @@ private fun LensBarButtons(
             )
         }
         DesktopLensButton(
-            icon = MetrolistIcons.AutoMirrored.Filled.QueueMusic,
+            icon = LensPlayerIcons.Queue,
             label = stringResource(Res.string.queue),
             color = color,
             selected = UiState.showPersistentPlayerDrawer,
@@ -261,7 +263,7 @@ private fun LensBarButtons(
         )
         if (barWidth >= SoundButtonsWidth && !ListenTogetherState.isListenTogetherGuest() && Settings.shared.isPlayerCastButtonVisible) {
             DesktopLensButton(
-                icon = MetrolistIcons.Outlined.Airplay,
+                icon = LensPlayerIcons.PlayOn,
                 label = stringResource(Res.string.player_play_on),
                 color = color,
                 selected = isCasting,

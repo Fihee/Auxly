@@ -33,22 +33,24 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
+import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
 private const val MOODS_AND_GENRES_BROWSE_ID = "FEmusic_moods_and_genres"
-private val TileShape = RoundedCornerShape(10.dp)
+private val TileShape = RoundedCornerShape(12.dp)
 private val TileColors =
     listOf(
-        Color(0xFF1D3E93),
-        Color(0xFFAB3D1B),
-        Color(0xFF8A2450),
-        Color(0xFF0E5E63),
-        Color(0xFF4A2A9C),
-        Color(0xFF8E2F22),
+        Color(0xFF24408F),
+        Color(0xFFA83A1E),
+        Color(0xFF7A2450),
+        Color(0xFF0E5C60),
+        Color(0xFF4A3494),
+        Color(0xFF8A3222),
         Color(0xFF2B5B34),
         Color(0xFF7A4A12),
     )
@@ -112,7 +114,7 @@ internal fun LensBrowseRow(
 ) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Row(
-            Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items.forEachIndexed { index, item ->
@@ -134,6 +136,7 @@ private fun LensBrowseTile(
     Box(
         modifier
             .height(104.dp)
+            .then(if (LocalIsTv.current) Modifier.tvFocusHighlight(TileShape) else Modifier)
             .graphicsLayer {
                 shape = TileShape
                 clip = true
@@ -148,11 +151,11 @@ private fun LensBrowseTile(
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 14.dp, y = 8.dp)
-                        .size(72.dp)
+                        .offset(x = 14.dp, y = 12.dp)
+                        .size(74.dp)
                         .graphicsLayer {
                             rotationZ = 16f
-                            shape = RoundedCornerShape(6.dp)
+                            shape = RoundedCornerShape(8.dp)
                             clip = true
                         },
                 contentScale = ContentScale.Crop,
@@ -164,7 +167,7 @@ private fun LensBrowseTile(
             color = Color.White,
             fontSize = 16.sp,
             lineHeight = 19.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

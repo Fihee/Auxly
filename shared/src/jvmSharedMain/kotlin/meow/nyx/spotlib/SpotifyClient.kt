@@ -12,6 +12,7 @@ import io.ktor.client.request.headers
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.Url
 import io.ktor.http.contentType
 import kotlinx.coroutines.delay
@@ -212,6 +213,65 @@ class SpotifyClient internal constructor(
                 ).jsonObject
         if (data["errors"] != null) throw SpotifyException("$operation: Spotify returned GraphQL errors")
         return data
+    }
+
+    /** The raw items of Spotify's top search results, which also hold artists, albums and episodes. */
+    internal suspend fun searchTopResults(
+        query: String,
+        acceptLanguage: String? = null,
+    ): List<JsonObject> {
+        val variables =
+            buildJsonObject {
+                put("query", query)
+                put("limit", 10)
+                put("offset", 0)
+                put("numberOfTopResults", 10)
+                put("includeArtistHasConcertsField", false)
+                put("includeAudiobooks", true)
+                put("includeAuthors", false)
+                put("includePreReleases", true)
+                put("includeAlbumPreReleases", false)
+                put("includeEpisodeContentRatingsV2", true)
+                put(
+                    "sectionFilters",
+                    buildJsonArray {
+                        add("GENERIC")
+                        add("VIDEO_CONTENT")
+                    },
+                )
+            }
+        val results = canvasQuery("searchTopResultsList", Queries.SEARCH_HASH, variables, acceptLanguage)
+        return parseTopResults(results)
+    }
+
+    /** Calls Spotify's Connect and Jam service. The path stays out of the log because it can hold an invitation. */
+    internal suspend fun connectCall(
+        method: HttpMethod,
+        path: String,
+        body: JsonObject? = null,
+        connectionId: String? = null,
+    ): TextResponse {
+        ensureAuth()
+        val accessToken = currentSession.accessToken ?: throw SpotifyAuthException("not logged in (no access token)")
+        val clientToken = currentSession.clientToken ?: throw SpotifyAuthException("not logged in (no client token)")
+        return api.call(method, "${config.connectUrl}$path", 2 * 1024 * 1024) {
+            // The caller turns these into messages for the user.
+            attributes.put(ExpectedHttpFailureStatusCodes, setOf(400, 401, 403, 404))
+            headers {
+                append(HttpHeaders.Accept, "application/json")
+                append(HttpHeaders.Origin, "https://open.spotify.com")
+                append(HttpHeaders.Referrer, "https://open.spotify.com/")
+                append("app-platform", "WebPlayer")
+                append("spotify-app-version", config.appVersion)
+                append(HttpHeaders.Authorization, "Bearer $accessToken")
+                append("client-token", clientToken)
+                connectionId?.let { append("x-spotify-connection-id", it) }
+            }
+            if (body != null) {
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(JsonObject.serializer(), body))
+            }
+        }
     }
 
     suspend fun listPlaylists(includeLikedSongs: Boolean = true): List<PlaylistMeta> {

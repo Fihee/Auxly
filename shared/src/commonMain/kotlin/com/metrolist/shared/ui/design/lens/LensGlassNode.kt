@@ -30,14 +30,17 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toIntSize
 import androidx.compose.ui.unit.toSize
 
-private val BlurRadius = 9.dp
-private val RimWidth = 16.dp
-private val RimBend = 22.dp
-private val EdgeWidth = 0.75.dp
+// Compared with Apple's iOS 27 pictures of Apple Music: text stays recognizable in the middle and mirrors at the rim.
+internal val LensGlassBlur = 2.5.dp
+internal val LensDarkGlassBlur = 1.2.dp
+private val RimWidth = 15.dp
+private val RimBend = 32.dp
+private val EdgeWidth = 1.dp
 
 /** How white the glass turns while a finger lights it up. */
 private const val LIGHT_ALPHA = 0.3f
@@ -49,24 +52,33 @@ internal data class LensGlassColors(
     val page: Color,
     /** Stands in for the glass when there is no backdrop, so text on it stays readable. */
     val solidFill: Color,
-    val edgeTop: Color,
-    val edgeMiddle: Color,
-    val edgeBottom: Color,
-    val sheen: Color,
-)
+    val solidEdge: Color,
+    val dark: Boolean,
+) {
+    /** Light from the upper left that leaves the glass at the lower right, for glass without a shader. */
+    val edge =
+        Brush.linearGradient(
+            0f to Color.White.copy(alpha = if (dark) 0.35f else 0.95f),
+            0.35f to Color.White.copy(alpha = if (dark) 0.14f else 0.3f),
+            0.65f to Color.White.copy(alpha = if (dark) 0.1f else 0.25f),
+            1f to Color.White.copy(alpha = if (dark) 0.28f else 0.85f),
+        )
+}
 
 internal data class LensGlassElement(
     val shape: Shape,
     val colors: LensGlassColors,
     val backdrop: LensBackdrop?,
+    val blur: Dp,
     val light: () -> Float,
 ) : ModifierNodeElement<LensGlassNode>() {
-    override fun create() = LensGlassNode(shape, colors, backdrop, light)
+    override fun create() = LensGlassNode(shape, colors, backdrop, blur, light)
 
     override fun update(node: LensGlassNode) {
         node.shape = shape
         node.colors = colors
         node.backdrop = backdrop
+        node.blur = blur
         node.light = light
         node.invalidateDraw()
     }
@@ -78,7 +90,7 @@ internal data class LensGlassElement(
 }
 
 /**
- * Draws glass behind its content: the blurred backdrop bent at the rim, a tint, a soft sheen and a light edge.
+ * Draws glass behind its content: the backdrop, bent and mirrored at the rim, under a thin tint, with light that follows the edge.
  *
  * It only reads the backdrop while drawing, so nothing is composed or measured again when content scrolls below it, and
  * nothing is drawn while everything stands still.
@@ -87,6 +99,7 @@ internal class LensGlassNode(
     var shape: Shape,
     var colors: LensGlassColors,
     var backdrop: LensBackdrop?,
+    var blur: Dp,
     var light: () -> Float,
 ) : Modifier.Node(),
     DrawModifierNode,
@@ -94,8 +107,6 @@ internal class LensGlassNode(
     private var coordinates: LayoutCoordinates? = null
     private var position = Offset.Unspecified
 
-    // Another window has no layer to share.
-    private var seesLiveContent = false
     private var behind: GraphicsLayer? = null
     private var glass: GraphicsLayer? = null
     private val lens = LensRefraction()
@@ -103,10 +114,8 @@ internal class LensGlassNode(
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         this.coordinates = coordinates
         val next = coordinates.positionInRoot()
-        val live = (backdrop as? LiveLensBackdrop)?.content?.coordinates.isInWindowOf(coordinates)
-        if (next != position || live != seesLiveContent) {
+        if (next != position) {
             position = next
-            seesLiveContent = live
             if (backdrop != null) invalidateDraw()
         }
     }
@@ -126,6 +135,7 @@ internal class LensGlassNode(
         val source = backdrop.visible()
         if (source == null || size.minDimension < 1f) {
             drawOutline(outline, colors.solidFill)
+            drawOutline(outline, colors.solidEdge, style = Stroke(0.5.dp.toPx()))
         } else {
             val surface = glass ?: requireGraphicsContext().createGraphicsLayer().also { glass = it }
             // A recording inside another one must not take its density from the scope that waits for it.
@@ -136,8 +146,10 @@ internal class LensGlassNode(
                     is LiveLensBackdrop -> drawLive(source, outline, plain)
                     is StillLensBackdrop -> drawStill(source)
                 }
-                drawRect(colors.fill)
-                drawRect(Brush.verticalGradient(0f to colors.sheen, 0.55f to Color.Transparent))
+                if (source !is LiveLensBackdrop || !lens.lights) {
+                    drawRect(colors.fill)
+                    drawOutline(outline, colors.edge, style = Stroke(EdgeWidth.toPx() * 2))
+                }
                 val glow = light().coerceIn(0f, 1f)
                 if (glow > 0f) drawRect(Color.White, alpha = glow * LIGHT_ALPHA)
             }
@@ -146,14 +158,12 @@ internal class LensGlassNode(
             drawLayer(surface)
         }
         drawContent()
-        drawOutline(
-            outline,
-            Brush.verticalGradient(0f to colors.edgeTop, 0.5f to colors.edgeMiddle, 1f to colors.edgeBottom),
-            style = Stroke(EdgeWidth.toPx()),
-        )
     }
 
-    private fun LensBackdrop?.visible(): LensBackdrop? = if (this is LiveLensBackdrop && !seesLiveContent) still else this
+    // Glass beside the content shares its window. Glass of a menu or dialog lies in a window above it.
+    // Read while drawing, so glass that is drawn before its page is placed updates.
+    private fun LensBackdrop?.visible(): LensBackdrop? =
+        if (this is LiveLensBackdrop && coordinates?.let(::reaches) != true) still else this
 
     private fun DrawScope.drawLive(
         source: LiveLensBackdrop,
@@ -167,17 +177,30 @@ internal class LensGlassNode(
             drawRect(colors.solidFill)
             return
         }
-        val origin = from.localPositionOf(target, Offset.Zero)
-        val end = from.localPositionOf(target, Offset(size.width, size.height))
+        val corner = Offset(size.width, size.height)
+        val origin =
+            if (source.fromPopup) {
+                from.screenToLocal(
+                    target.localToScreen(Offset.Zero),
+                )
+            } else {
+                from.localPositionOf(target, Offset.Zero)
+            }
+        val end = if (source.fromPopup) from.screenToLocal(target.localToScreen(corner)) else from.localPositionOf(target, corner)
         if (end.x <= origin.x || end.y <= origin.y) return
         val layer = behind ?: requireGraphicsContext().createGraphicsLayer().also { behind = it }
         layer.renderEffect =
             lens.effect(
-                size = size,
-                cornerRadius = outline.cornerRadius(),
-                blurRadius = BlurRadius.toPx(),
-                rimWidth = minOf(RimWidth.toPx(), size.minDimension / 2f),
-                bend = RimBend.toPx(),
+                LensOptics(
+                    size = size,
+                    cornerRadius = outline.cornerRadius(),
+                    blurRadius = blur.toPx(),
+                    rimWidth = minOf(RimWidth.toPx(), size.minDimension / 3f),
+                    bend = minOf(RimBend.toPx(), size.minDimension * 0.7f),
+                    edgeWidth = EdgeWidth.toPx(),
+                    fill = colors.fill,
+                    dark = colors.dark,
+                ),
             )
         layer.record(plain, layoutDirection, size.toIntSize()) {
             // A container that scales the glass, such as a pressed button, does not scale what lies behind it.
@@ -199,10 +222,13 @@ internal class LensGlassNode(
     }
 }
 
-private fun LayoutCoordinates?.isInWindowOf(other: LayoutCoordinates): Boolean =
-    this != null && isAttached && other.isAttached && findRootCoordinates() === other.findRootCoordinates()
+private fun LiveLensBackdrop.reaches(glass: LayoutCoordinates): Boolean {
+    val page = content.coordinates?.takeIf { it.isAttached } ?: return false
+    return glass.isAttached && (page.findRootCoordinates() === glass.findRootCoordinates()) != fromPopup
+}
 
-private fun DrawScope.drawInSize(
+/** Draws [block] as if the area were as large as [size], such as the window around one piece of glass. */
+internal fun DrawScope.drawInSize(
     size: Size,
     block: DrawScope.() -> Unit,
 ) {

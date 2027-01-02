@@ -48,11 +48,12 @@ import com.metrolist.shared.generated.resources.unpin_miniplayer
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.ArtistSubtitle
 import com.metrolist.shared.ui.components.playbackMarquee
-import com.metrolist.shared.ui.design.lens.LensArtBackground
+import com.metrolist.shared.ui.design.lens.LensPlayerBackground
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.onLensBackdrop
 import com.metrolist.shared.ui.design.lens.rememberLensArtBackdrop
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.DesktopLensButton
 import org.jetbrains.compose.resources.stringResource
@@ -69,7 +70,7 @@ internal fun LensMiniplayer(lyrics: @Composable (Modifier) -> Unit) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val width = maxWidth
                 val height = maxHeight
-                LensArtBackground(coverUrl, Modifier.fillMaxSize())
+                LensPlayerBackground(coverUrl)
                 when {
                     width < MinimumCoverWidth || height < MinimumCoverHeight -> {
                         MiniControls(height, lyrics, Modifier.fillMaxSize())
@@ -131,7 +132,7 @@ private fun WindowButtons(modifier: Modifier) {
             selected = pinned,
         )
         GlassButton(
-            icon = MetrolistIcons.Outlined.Close,
+            icon = LensPlayerIcons.Remove,
             label = stringResource(Res.string.close_miniplayer),
             onClick = { PlayerState.showMiniplayer = false },
         )
@@ -197,7 +198,7 @@ private fun MiniControls(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             DesktopLensButton(
-                icon = MetrolistIcons.Outlined.Lyrics,
+                icon = LensPlayerIcons.Lyrics,
                 label = stringResource(Res.string.lyrics),
                 color = Color.White,
                 selected = Settings.shared.showLyricsOnPlayer,

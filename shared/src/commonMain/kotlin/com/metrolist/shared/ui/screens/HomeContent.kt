@@ -39,7 +39,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.carousel.CarouselDefaults
 import androidx.compose.material3.carousel.CarouselItemDrawInfo
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
@@ -116,12 +115,21 @@ import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.carouselArtworkShape
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.design.lens.LensCoverRow
 import com.metrolist.shared.ui.design.lens.LensHeroCard
+import com.metrolist.shared.ui.design.lens.LensJamCard
+import com.metrolist.shared.ui.design.lens.LensPageInset
 import com.metrolist.shared.ui.design.lens.LensTileSize
 import com.metrolist.shared.ui.design.lens.LensTileSpacing
+import com.metrolist.shared.ui.design.lens.LensTvCoverRow
+import com.metrolist.shared.ui.design.lens.LensTvHeroSize
+import com.metrolist.shared.ui.design.lens.LensTvRowScrolling
+import com.metrolist.shared.ui.design.lens.LensTvTileSize
+import com.metrolist.shared.ui.design.lens.LocalLensTvAmbience
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.prefersHorizontalShelves
@@ -232,6 +240,8 @@ fun HomeContent(
     onLoadMore: (() -> Unit)? = null,
     speedDialSurpriseAtEndOfFirstPage: Boolean = false,
     header: (LazyListScope.(horizontalShelves: Boolean) -> Unit)? = null,
+    /** Lens opens Home with a shelf of tall cards, and these come right below it. */
+    belowHero: (LazyListScope.() -> Unit)? = null,
     shelfCache: HomeShelfCache? = null,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
 ) {
@@ -247,6 +257,7 @@ fun HomeContent(
     val itemPlacementSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<IntOffset>() }
     val itemFadeOutSpec = remember(motionScheme) { motionScheme.fastEffectsSpec<Float>() }
     val mobileCacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.5f, behindFraction = 1f) }
+    val lensTv = usesLensTvLook()
     BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val isWide = maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
         val contentWidth = if (isWide) minOf(maxWidth, ContentMaxWidth) else maxWidth
@@ -260,58 +271,97 @@ fun HomeContent(
                     } else {
                         built
                     }
-                }.let { built -> if (usesLensLook() && uiState.selectedChip == null) remember(built) { built.withHeroFirst() } else built }
-
-        DragScrollableColumn(
-            desktopScrollbar = true,
-            state = listState,
-            cacheWindow = if (isDesktop) LazyListDefaults.cacheWindow(listState) else mobileCacheWindow,
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollConnection).desktopArrowScroll(listState),
-            contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
-        ) {
-            header?.invoke(this, horizontalShelves)
-
-            renderHomeShelves(
-                shelves = effectiveShelves,
-                shuffleLabel = text.shuffle,
-                onItemClick = onItemClick,
-                onVideoItemClick = onVideoItemClick,
-                onSpeedDialItemClick = onSpeedDialItemClick,
-                onItemLongClick = onItemLongClick,
-                onShuffleSongs = onShuffleSongs,
-                onPlaySongs = onPlaySongs,
-                onLibraryClick = onLibraryClick,
-                onLocalShelfClick = onLocalShelfClick,
-                onSpeedDialItemLongClick = onSpeedDialItemLongClick,
-                onSpeedDialItemSecondaryClick = onSpeedDialItemSecondaryClick,
-                onArtistClick = onArtistClick,
-                currentSongId = activeSongId,
-                isPlaying = isPlaying,
-                isItemEnabled = isItemEnabled,
-                onShowSurpriseMenu = onShowSurpriseMenu,
-                onShowSurpriseSecondaryMenu = onShowSurpriseSecondaryMenu,
-                isLandscape = horizontalShelves,
-                speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
-                isWide = isWide,
-                contentWidth = contentWidth,
-                itemFadeInSpec = itemFadeInSpec,
-                itemPlacementSpec = itemPlacementSpec,
-                itemFadeOutSpec = itemFadeOutSpec,
-            )
-
-            if (uiState.isContentLoading || uiState.isLoadingMore) {
-                item(key = "home_content_loading") {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        ContainedLoadingIndicator(Modifier.semantics { contentDescription = text.loading })
+                }.let { built ->
+                    if ((usesLensLook() || lensTv) &&
+                        uiState.selectedChip == null
+                    ) {
+                        remember(built) { built.withHeroFirst() }
+                    } else {
+                        built
                     }
                 }
-            }
 
-            if (!uiState.isLoading && uiState.error == null && uiState.loadMoreError && onLoadMore != null) {
-                item(key = "home_load_more_retry") {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        TextButton(onClick = onLoadMore, shapes = ButtonDefaults.shapes()) { Text(text.tryAgain) }
+        val ambience = LocalLensTvAmbience.current
+        val openingArtwork =
+            effectiveShelves
+                .firstOrNull { it.isLensTvCoverRow() }
+                ?.items
+                ?.firstOrNull()
+                ?.thumbnail
+        LaunchedEffect(ambience, openingArtwork) {
+            if (ambience != null && ambience.focusedArtwork == null) ambience.focusedArtwork = openingArtwork
+        }
+
+        LensTvRowScrolling(enabled = lensTv) {
+            DragScrollableColumn(
+                desktopScrollbar = true,
+                state = listState,
+                cacheWindow = if (isDesktop) LazyListDefaults.cacheWindow(listState) else mobileCacheWindow,
+                modifier = Modifier.fillMaxSize().nestedScroll(scrollConnection).desktopArrowScroll(listState),
+                contentPadding = contentPadding,
+                verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
+            ) {
+                header?.invoke(this, horizontalShelves)
+
+                // While a mood is chosen there is no hero, so the moods stay at the top.
+                val heroShelves = if (belowHero == null) emptyList() else effectiveShelves.take(1).filter { it.isHero }
+                val renderShelves: LazyListScope.(List<HomeShelf>) -> Unit = { shelvesToShow ->
+                    renderHomeShelves(
+                        shelves = shelvesToShow,
+                        shuffleLabel = text.shuffle,
+                        onItemClick = onItemClick,
+                        onVideoItemClick = onVideoItemClick,
+                        onSpeedDialItemClick = onSpeedDialItemClick,
+                        onItemLongClick = onItemLongClick,
+                        onShuffleSongs = onShuffleSongs,
+                        onPlaySongs = onPlaySongs,
+                        onLibraryClick = onLibraryClick,
+                        onLocalShelfClick = onLocalShelfClick,
+                        onSpeedDialItemLongClick = onSpeedDialItemLongClick,
+                        onSpeedDialItemSecondaryClick = onSpeedDialItemSecondaryClick,
+                        onArtistClick = onArtistClick,
+                        currentSongId = activeSongId,
+                        isPlaying = isPlaying,
+                        isItemEnabled = isItemEnabled,
+                        onShowSurpriseMenu = onShowSurpriseMenu,
+                        onShowSurpriseSecondaryMenu = onShowSurpriseSecondaryMenu,
+                        isLandscape = horizontalShelves,
+                        speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
+                        isWide = isWide,
+                        contentWidth = contentWidth,
+                        itemFadeInSpec = itemFadeInSpec,
+                        itemPlacementSpec = itemPlacementSpec,
+                        itemFadeOutSpec = itemFadeOutSpec,
+                    )
+                }
+                renderShelves(heroShelves)
+                belowHero?.invoke(this)
+                val recentShelves =
+                    effectiveShelves.drop(heroShelves.size).take(1).filter {
+                        heroShelves.isNotEmpty() &&
+                            it.key == "keep_listening"
+                    }
+                renderShelves(recentShelves)
+                if (heroShelves.isNotEmpty()) {
+                    item(key = "jam_card", contentType = "jam_card") {
+                        LensJamCard(Modifier.padding(horizontal = homeSideInset(isWide)).padding(top = 4.dp, bottom = 20.dp))
+                    }
+                }
+                renderShelves(effectiveShelves.drop(heroShelves.size + recentShelves.size))
+
+                if (uiState.isContentLoading || uiState.isLoadingMore) {
+                    item(key = "home_content_loading") {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            ContainedLoadingIndicator(Modifier.semantics { contentDescription = text.loading })
+                        }
+                    }
+                }
+
+                if (!uiState.isLoading && uiState.error == null && uiState.loadMoreError && onLoadMore != null) {
+                    item(key = "home_load_more_retry") {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = onLoadMore, shapes = ButtonDefaults.shapes()) { Text(text.tryAgain) }
+                        }
                     }
                 }
             }
@@ -427,6 +477,14 @@ private fun HomeRevalidationIndicator(
     }
 }
 
+@Composable
+private fun homeSideInset(isWide: Boolean): Dp =
+    when {
+        isWide -> 24.dp
+        usesLensLook() -> LensPageInset
+        else -> 16.dp
+    }
+
 /** Lens opens Home with the first shelf made of playlists or albums, then what was played lately. The other shelves keep their order. */
 internal fun List<HomeShelf>.withHeroFirst(): List<HomeShelf> {
     val hero =
@@ -437,6 +495,11 @@ internal fun List<HomeShelf>.withHeroFirst(): List<HomeShelf> {
     val recent = filter { it.key == "keep_listening" && it !== hero }
     return listOf(hero.copy(isHero = true)) + recent + filter { it !== hero && it !in recent }
 }
+
+/** Television shows every shelf of covers as one row. Lists of songs, moods and the speed dial keep their own layout. */
+private fun HomeShelf.isLensTvCoverRow(): Boolean =
+    isHero || style == HomeShelfStyle.CAROUSEL || style == HomeShelfStyle.ALBUM_CAROUSEL || style == HomeShelfStyle.SIMILAR_TO ||
+        (style == HomeShelfStyle.SONG_GRID && (rows ?: 2) == 2 && !compactRows)
 
 private val HeroStyles = setOf(HomeShelfStyle.CAROUSEL, HomeShelfStyle.ALBUM_CAROUSEL, HomeShelfStyle.SONG_GRID)
 
@@ -482,7 +545,7 @@ fun LazyListScope.renderHomeShelves(
                         Modifier
                             .widthIn(max = ContentMaxWidth)
                             .fillMaxWidth()
-                            .padding(horizontal = if (isWide) 24.dp else 16.dp)
+                            .padding(horizontal = homeSideInset(isWide))
                             .padding(top = 16.dp, bottom = 8.dp),
                     ) {
                         HorizontalDivider()
@@ -536,7 +599,7 @@ fun LazyListScope.renderHomeShelves(
                         ).padding(bottom = if (index == shelf.items.lastIndex) 16.dp else 0.dp),
                     contentAlignment = Alignment.TopCenter,
                 ) {
-                    Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = if (isWide) 24.dp else 16.dp)) {
+                    Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = homeSideInset(isWide))) {
                         HomeListItem(
                             item,
                             onItemClick,
@@ -652,11 +715,25 @@ internal fun DefaultHomeShelf(
             }
             return@Column
         }
+        if (usesLensTvLook() && shelf.isLensTvCoverRow()) {
+            LensTvCoverRow(
+                items = shelf.items,
+                itemKey = { index, item -> item.homeKey(shelf.key, index) },
+                coverSize = if (shelf.isHero) LensTvHeroSize else LensTvTileSize,
+                horizontalPadding = homeSideInset(isWide),
+                subtitle = ::homeCardSubtitle,
+                isItemEnabled = isItemEnabled,
+                onItemClick = onItemClick,
+                onItemLongClick = onItemLongClick,
+                onSeeAll = shelf.openAll(onItemClick, onLibraryClick, onLocalShelfClick),
+            )
+            return@Column
+        }
         if (shelf.isHero) {
             LensCoverRow(
                 items = shelf.items,
                 itemKey = { index, item -> item.homeKey(shelf.key, index) },
-                horizontalPadding = if (isWide) 24.dp else 16.dp,
+                horizontalPadding = homeSideInset(isWide),
             ) { item ->
                 LensHeroCard(
                     item = item,
@@ -732,6 +809,38 @@ internal fun DefaultHomeShelf(
     }
 }
 
+/** What opens the whole shelf, if it has a page of its own. */
+private fun HomeShelf.openAll(
+    onItemClick: (YTItem) -> Unit,
+    onLibraryClick: ((LibraryFilterType?) -> Unit)?,
+    onLocalShelfClick: ((HomeShelf) -> Unit)?,
+): (() -> Unit)? {
+    val isLibraryAlbums = headerAction == HomeShelfHeaderAction.LIBRARY && browseId?.startsWith("FEmusic_library") == true
+    return if (items.isNotEmpty() || headerAction == HomeShelfHeaderAction.BROWSE || isLibraryAlbums) {
+        when (headerNavigationAction(onLocalShelfClick != null)) {
+            HomeShelfHeaderAction.BROWSE -> {
+                browseId?.takeIf(String::isNotBlank)?.let { id ->
+                    { onItemClick(BrowseItem(id, title, params = params)) }
+                }
+            }
+
+            HomeShelfHeaderAction.LIBRARY -> {
+                onLibraryClick?.let { click -> { click(LibraryFilterType.ALBUMS.takeIf { isLibraryAlbums }) } }
+            }
+
+            HomeShelfHeaderAction.LOCAL -> {
+                onLocalShelfClick?.let { click -> { click(this) } }
+            }
+
+            else -> {
+                null
+            }
+        }
+    } else {
+        null
+    }
+}
+
 @Composable
 private fun HomeShelfHeader(
     shelf: HomeShelf,
@@ -758,37 +867,19 @@ private fun HomeShelfHeader(
                 }
             }
         }
-    val isLibraryAlbums = shelf.headerAction == HomeShelfHeaderAction.LIBRARY && shelf.browseId?.startsWith("FEmusic_library") == true
     SectionTitle(
         title = shelf.headerTitle ?: shelf.title,
         label = shelf.label,
         thumbnailUrl = shelf.thumbnail,
         isArtistEndpoint = shelf.headerArtistId != null,
         artworkSeed = shelf.headerArtistId.orEmpty(),
-        modifier = Modifier.padding(horizontal = if (isWide) 24.dp else 16.dp),
+        modifier = Modifier.padding(horizontal = homeSideInset(isWide)),
         onClick =
-            if (shelf.items.isNotEmpty() || shelf.headerAction == HomeShelfHeaderAction.BROWSE || isLibraryAlbums) {
-                when (shelf.headerNavigationAction(onLocalShelfClick != null)) {
-                    HomeShelfHeaderAction.BROWSE -> {
-                        shelf.browseId?.takeIf(String::isNotBlank)?.let { id ->
-                            { onItemClick(BrowseItem(id, shelf.title, params = shelf.params)) }
-                        }
-                    }
-
-                    HomeShelfHeaderAction.LIBRARY -> {
-                        onLibraryClick?.let { click -> { click(LibraryFilterType.ALBUMS.takeIf { isLibraryAlbums }) } }
-                    }
-
-                    HomeShelfHeaderAction.LOCAL -> {
-                        onLocalShelfClick?.let { click -> { click(shelf) } }
-                    }
-
-                    else -> {
-                        null
-                    }
-                }
-            } else {
+            if (usesLensTvLook() && shelf.isLensTvCoverRow()) {
+                // The row ends with a button for it, so the remote does not stop at every heading.
                 null
+            } else {
+                shelf.openAll(onItemClick, onLibraryClick, onLocalShelfClick)
             },
         playAllLabel = stringResource(Res.string.artist_play_all),
         onPlayAllClick =
@@ -820,7 +911,7 @@ private fun HomeCarouselShelf(
         LensCoverRow(
             items = shelf.items,
             itemKey = { index, item -> item.homeKey(shelf.key, index) },
-            horizontalPadding = if (isWide) 24.dp else 16.dp,
+            horizontalPadding = homeSideInset(isWide),
         ) { item ->
             CarouselItem(
                 item,
@@ -851,7 +942,7 @@ private fun HomeCarouselShelf(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = if (isWide) 24.dp else 16.dp)
+                    .padding(horizontal = homeSideInset(isWide))
                     .clip(RoundedCornerShape(CarouselItemCornerRadius))
                     .carouselScroll(state, carouselFling),
         ) { index ->
@@ -876,7 +967,7 @@ private fun HomeCarouselShelf(
 }
 
 @Composable
-private fun CarouselItem(
+internal fun CarouselItem(
     item: YTItem,
     itemWidth: Dp,
     imageSize: Dp,
@@ -1075,7 +1166,7 @@ private fun HomeSpeedDialShelf(
     isWide: Boolean = false,
     contentWidth: Dp? = null,
 ) {
-    val horizontalPadding = if (isWide) 24.dp else 16.dp
+    val horizontalPadding = homeSideInset(isWide)
     val gridState = rememberLazyGridState()
     DesktopHorizontalScrollControls(gridState) {
         SpeedDialGrid(
@@ -1239,7 +1330,7 @@ private fun HomeListShelf(
     isWide: Boolean = false,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = if (isWide) 24.dp else 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = homeSideInset(isWide)),
         verticalArrangement = Arrangement.spacedBy(if (isWide) 8.dp else 4.dp),
     ) {
         shelf.items.forEach { item ->

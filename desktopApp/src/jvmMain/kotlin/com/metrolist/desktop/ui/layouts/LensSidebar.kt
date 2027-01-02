@@ -57,11 +57,8 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.Playlist
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.account
-import com.metrolist.shared.generated.resources.albums
 import com.metrolist.shared.generated.resources.app_name
-import com.metrolist.shared.generated.resources.artists
 import com.metrolist.shared.generated.resources.filter_all
-import com.metrolist.shared.generated.resources.filter_downloaded
 import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.jam_title
@@ -69,11 +66,14 @@ import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.new_label
 import com.metrolist.shared.generated.resources.playlists
 import com.metrolist.shared.generated.resources.search
-import com.metrolist.shared.generated.resources.songs
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.NavigationId
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.libraryRows
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.icons.LensIcons
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.LensSidebarCoverRow
 import com.metrolist.shared.ui.navigation.LensSidebarHeading
@@ -84,6 +84,10 @@ import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberSidebarPlaylists
+import com.metrolist.shared.ui.screens.LibraryFilter
+import com.metrolist.shared.ui.screens.lensIcon
+import com.metrolist.shared.ui.screens.lensLabel
+import com.metrolist.shared.ui.screens.libraryContentText
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.GlobalContext
@@ -99,9 +103,10 @@ internal fun LensSidebar(
     val playlists = rememberSidebarPlaylists(remember { GlobalContext.get().get<MusicDatabase>() })
     val visibleIds = LibraryState.sidebarNavItems.filter { it.visible }.map { it.id }
     val newLabel = stringResource(Res.string.new_label)
+    val libraryText = libraryContentText()
     LensSidebarPane(modifier = modifier, compact = compact, footer = { AccountRow() }) {
         item(key = "search") {
-            LensSidebarRow(stringResource(Res.string.search), MetrolistIcons.Default.Search, route == Screen.Search) {
+            LensSidebarRow(stringResource(Res.string.search), LensIcons.Search, route == Screen.Search) {
                 UiState.showFloatingSearch = true
             }
         }
@@ -109,12 +114,12 @@ internal fun LensSidebar(
             item(key = id) {
                 when (id) {
                     NavigationId.HOME -> {
-                        LensSidebarRow(stringResource(Res.string.home), MetrolistIcons.Default.Home, route == Screen.Home) {
+                        LensSidebarRow(stringResource(Res.string.home), LensPlayerIcons.Home, route == Screen.Home) {
                             onNavigate(id)
                         }
                         LensSidebarRow(
                             newLabel,
-                            MetrolistIcons.Filled.GridView,
+                            LensPlayerIcons.New,
                             route is Screen.Browse && route.browseId == NEW_MUSIC_BROWSE_ID,
                         ) {
                             BrowseState.fetchBrowseData(NEW_MUSIC_BROWSE_ID, title = newLabel)
@@ -124,7 +129,7 @@ internal fun LensSidebar(
                     NavigationId.LISTEN_TOGETHER -> {
                         LensSidebarRow(
                             stringResource(Res.string.jam_title),
-                            MetrolistIcons.Outlined.Group,
+                            LensPlayerIcons.People,
                             route == Screen.ListenTogether,
                         ) { onNavigate(id) }
                     }
@@ -150,41 +155,14 @@ internal fun LensSidebar(
         if (NavigationId.LIBRARY in visibleIds) {
             item(key = "library") {
                 LensSidebarHeading(stringResource(Res.string.filter_library))
-                LibraryRow(
-                    LibraryFilterType.ALL,
-                    stringResource(Res.string.filter_all),
-                    MetrolistIcons.Outlined.LibraryMusic,
-                    route,
-                    onNavigate,
-                )
-                LibraryRow(
-                    LibraryFilterType.ARTISTS,
-                    stringResource(Res.string.artists),
-                    MetrolistIcons.Outlined.Person,
-                    route,
-                    onNavigate,
-                )
-                LibraryRow(
-                    LibraryFilterType.ALBUMS,
-                    stringResource(Res.string.albums),
-                    MetrolistIcons.Outlined.Album,
-                    route,
-                    onNavigate,
-                )
-                LibraryRow(
-                    LibraryFilterType.TRACKS,
-                    stringResource(Res.string.songs),
-                    MetrolistIcons.Outlined.MusicNote,
-                    route,
-                    onNavigate,
-                )
-                LibraryRow(
-                    LibraryFilterType.DOWNLOADED,
-                    stringResource(Res.string.filter_downloaded),
-                    MetrolistIcons.Outlined.Download,
-                    route,
-                    onNavigate,
-                )
+                LibraryRow(LibraryFilterType.ALL, stringResource(Res.string.filter_all), LensPlayerIcons.Library, route, onNavigate)
+                // The saved playlists have their own heading below.
+                Settings.shared
+                    .libraryRows()
+                    .filter { it.visible && it.filter != LibraryFilterType.PLAYLISTS }
+                    .forEach { (filter) ->
+                        LibraryRow(filter, libraryText.lensLabel(LibraryFilter.valueOf(filter.name)), filter.lensIcon, route, onNavigate)
+                    }
             }
         }
         lensSidebarPlaylists(playlists, (route as? Screen.Playlist)?.id) { id, playlist ->
@@ -218,7 +196,7 @@ private fun AccountRow() {
         if (picture != null) {
             LensSidebarCoverRow(label, picture, showMenu, onClick, Modifier.navigationPopupSource(), CircleShape)
         } else {
-            LensSidebarRow(label, MetrolistIcons.Outlined.AccountCircle, showMenu, Modifier.navigationPopupSource(), onClick)
+            LensSidebarRow(label, LensIcons.Person, showMenu, Modifier.navigationPopupSource(), onClick)
         }
         if (showMenu) AccountMenu(onDismiss = { showMenu = false })
     }

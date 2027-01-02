@@ -13,14 +13,11 @@ package com.metrolist.shared.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -28,25 +25,28 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.ui.components.BasicAlertDialog
+import com.metrolist.shared.ui.components.DialogActions
+import com.metrolist.shared.ui.components.DialogSurface
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.OutlinedSecureTextField
+import com.metrolist.shared.ui.components.controls.OutlinedTextField
+import com.metrolist.shared.ui.components.controls.Slider
+import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.dialogTitleStyle
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import kotlinx.coroutines.cancel
@@ -59,13 +59,7 @@ internal fun SettingsDialogSurface(
     content: @Composable () -> Unit,
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = Modifier.widthIn(min = 280.dp, max = 560.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            content()
-        }
+        DialogSurface(content = content)
     }
 }
 
@@ -83,7 +77,7 @@ internal fun SettingsSliderDialog(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(item.title, style = MaterialTheme.typography.headlineSmall)
+            Text(item.title, style = dialogTitleStyle())
             Text(
                 item.sliderValueFormatter?.invoke(value) ?: value.roundToInt().toString(),
                 style = MaterialTheme.typography.headlineSmall,
@@ -96,25 +90,32 @@ internal fun SettingsSliderDialog(
                 state = sliderState,
                 onValueChange = { value = it },
                 modifier = Modifier.retainPlaybackKeyFocus().fillMaxWidth(),
-                track = { state ->
-                    SliderDefaults.Track(
-                        sliderState = state,
-                        drawTick = { _, _ -> },
-                        drawStopIndicator = null,
-                    )
+                track =
+                    if (usesLensLook()) {
+                        null
+                    } else {
+                        { state ->
+                            SliderDefaults.Track(
+                                sliderState = state,
+                                drawTick = { _, _ -> },
+                                drawStopIndicator = null,
+                            )
+                        }
+                    },
+            )
+            DialogActions(
+                dismiss = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) } },
+                confirm = {
+                    TextButton(
+                        onClick = {
+                            item.onSliderChanged?.invoke(value)
+                            onSettingValueChanged()
+                            onDismiss()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(Res.string.done)) }
                 },
             )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
-                TextButton(
-                    onClick = {
-                        item.onSliderChanged?.invoke(value)
-                        onSettingValueChanged()
-                        onDismiss()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text(stringResource(Res.string.done)) }
-            }
         }
     }
 }
@@ -133,7 +134,7 @@ internal fun SettingsTextDialog(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(item.title, style = MaterialTheme.typography.headlineSmall)
+            Text(item.title, style = dialogTitleStyle())
             if (item.secret) {
                 OutlinedSecureTextField(
                     state = textFieldState,
@@ -170,18 +171,20 @@ internal fun SettingsTextDialog(
                         },
                 )
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
-                TextButton(
-                    enabled = error == null,
-                    onClick = {
-                        item.onTextChanged?.invoke(textFieldState.text.toString())
-                        onSettingValueChanged()
-                        onDismiss()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text(stringResource(Res.string.done)) }
-            }
+            DialogActions(
+                dismiss = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) } },
+                confirm = {
+                    TextButton(
+                        enabled = error == null,
+                        onClick = {
+                            item.onTextChanged?.invoke(textFieldState.text.toString())
+                            onSettingValueChanged()
+                            onDismiss()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(Res.string.done)) }
+                },
+            )
         }
     }
 }
@@ -217,28 +220,28 @@ internal fun SettingsConfirmDialog(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.headlineSmallEmphasized)
+            Text(title, style = dialogTitleStyle())
             message?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodyLarge)
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.cancel))
-                }
-                Button(
-                    onClick = {
-                        onConfirm()
-                        onDismiss()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(confirmLabel)
-                }
-            }
+            DialogActions(
+                dismiss = {
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.cancel))
+                    }
+                },
+                confirm = {
+                    Button(
+                        onClick = {
+                            onConfirm()
+                            onDismiss()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text(confirmLabel)
+                    }
+                },
+            )
         }
     }
 }

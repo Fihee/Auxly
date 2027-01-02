@@ -31,14 +31,12 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -101,6 +99,9 @@ import com.metrolist.shared.model.AlbumTiny
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.singleLineMarquee
@@ -314,7 +315,7 @@ internal fun DiscordAccountRow(
                     Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .background(quietFill(MaterialTheme.colorScheme.surfaceContainerHighest)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -415,7 +416,7 @@ internal fun DiscordPresenceCard(
                     if (editMode) {
                         MaterialTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
+                        quietFill(MaterialTheme.colorScheme.surfaceContainerHighest)
                     },
                 contentColor =
                     if (editMode) {
@@ -852,7 +853,7 @@ private fun DiscordTemplateTextField(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .background(quietFill(MaterialTheme.colorScheme.surfaceContainerHighest))
                         .padding(horizontal = 12.dp, vertical = 12.dp),
             ) {
                 if (state.text.isEmpty() && placeholder != null) {
@@ -886,7 +887,7 @@ private fun DiscordTemplateChips(
                 onClick = { onInsert(token) },
                 interactionSource = insertInteraction,
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                color = quietFill(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Text(

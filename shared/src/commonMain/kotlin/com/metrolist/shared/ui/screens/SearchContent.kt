@@ -14,7 +14,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,10 +54,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -91,6 +91,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.clear
 import com.metrolist.shared.generated.resources.clearing_search_history
 import com.metrolist.shared.generated.resources.clearing_search_history_progress
 import com.metrolist.shared.generated.resources.explicit
@@ -141,6 +142,8 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SongThumbnailPlayingIndicator
 import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTListItem
+import com.metrolist.shared.ui.components.controls.SnackbarHost
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isAiLabeled
@@ -149,8 +152,12 @@ import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.components.visibleRecommendations
 import com.metrolist.shared.ui.design.lens.LensBrowse
 import com.metrolist.shared.ui.design.lens.LensBrowseRow
+import com.metrolist.shared.ui.design.lens.LensDivider
+import com.metrolist.shared.ui.design.lens.LensEmptyMessage
 import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.LensTextButton
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
@@ -444,19 +451,21 @@ private fun SearchEmptyState(
         )
     }
 
-    val browseItems = if (usesLensLook()) LensBrowse.categories else emptyList()
+    val lens = usesLensLook()
+    val showsBrowseTiles = lens || usesLensTvLook()
+    val browseItems = if (showsBrowseTiles) LensBrowse.categories else emptyList()
     val browseColumns = if (isWide) 4 else 2
-    if (usesLensLook()) LaunchedEffect(Unit) { LensBrowse.load() }
+    if (showsBrowseTiles) LaunchedEffect(Unit) { LensBrowse.load() }
 
     // The tiles sit closer together than the groups above them.
-    val groupGap = if (usesLensLook()) 12.dp else 0.dp
+    val groupGap = if (showsBrowseTiles) 12.dp else 0.dp
     val listState = rememberLazyListState()
     DragScrollableColumn(
         desktopScrollbar = true,
         state = listState,
         modifier = modifier.fillMaxWidth().desktopArrowScroll(listState),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + bottomContentPadding),
-        verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 12.dp else 24.dp),
+        contentPadding = PaddingValues(top = if (lens) 0.dp else 8.dp, bottom = 8.dp + bottomContentPadding),
+        verticalArrangement = Arrangement.spacedBy(if (showsBrowseTiles) 12.dp else 24.dp),
     ) {
         if (recentSearchItems.isNotEmpty()) {
             item {
@@ -524,15 +533,15 @@ private fun SearchEmptyState(
                         )
                         Spacer(Modifier.height(12.dp))
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = if (lens) 20.dp else 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (lens) 0.dp else 2.dp),
                         ) {
-                            searchHistory.forEach { historyItem ->
+                            searchHistory.forEachIndexed { index, historyItem ->
                                 Row(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .heightIn(min = 60.dp)
+                                            .heightIn(min = if (lens) 54.dp else 60.dp)
                                             .focusOutline(RoundedCornerShape(ComponentShapes.SearchItemCornerRadius))
                                             .clip(RoundedCornerShape(ComponentShapes.SearchItemCornerRadius))
                                             .tvRowActions()
@@ -540,7 +549,7 @@ private fun SearchEmptyState(
                                                 onClick = { onHistoryItemClick(historyItem) },
                                                 onLongClickLabel = text.removeRecentSearchAction,
                                                 onLongClick = { historyItemToRemove = historyItem },
-                                            ).padding(horizontal = 16.dp),
+                                            ).padding(horizontal = if (lens) 0.dp else 16.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
@@ -548,11 +557,11 @@ private fun SearchEmptyState(
                                         MetrolistIcons.Outlined.History,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(24.dp),
+                                        modifier = Modifier.size(if (lens) 22.dp else 24.dp),
                                     )
                                     Text(
                                         text = historyItem,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = if (lens) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f),
@@ -570,6 +579,7 @@ private fun SearchEmptyState(
                                         )
                                     }
                                 }
+                                if (lens && index < searchHistory.lastIndex) LensDivider(Modifier.padding(start = 38.dp))
                             }
                         }
                     }
@@ -595,8 +605,8 @@ private fun SearchEmptyState(
         if (browseItems.isNotEmpty()) {
             val rows = browseItems.chunked(browseColumns)
             items(rows.size, key = { "browse_$it" }, contentType = { "browse" }) { index ->
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (index == 0) LensSectionHeading(text.browse, Modifier.padding(horizontal = 16.dp))
+                Column(Modifier.padding(top = if (index == 0) 24.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (index == 0) LensSectionHeading(text.browse, Modifier.padding(horizontal = 20.dp))
                     LensBrowseRow(rows[index], index * browseColumns, browseColumns, onBrowseClick)
                 }
             }
@@ -616,22 +626,23 @@ private fun RecentSectionTitle(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = title,
-            style =
-                if (usesLensLook()) {
-                    MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                } else {
-                    MaterialTheme.typography.headlineMediumEmphasized
-                },
-            color = if (usesLensLook()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
-        )
+        if (usesLensLook()) {
+            LensSectionHeading(title, Modifier.weight(1f))
+        } else {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+        }
         if (progressLabel != null) {
             ContainedLoadingIndicator(
                 modifier = Modifier.size(48.dp),
                 label = progressLabel,
             )
+        } else if (usesLensLook()) {
+            LensTextButton(stringResource(Res.string.clear), text.clearSection(title), onClearClick)
         } else {
             IconButton(onClick = onClearClick, shapes = IconButtonDefaults.shapes()) {
                 Icon(
@@ -775,22 +786,12 @@ private fun SearchSuggestionsList(
                 .desktopArrowScroll(listState)
                 .focusRestorer(),
         contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp + bottomContentPadding),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.dp else 4.dp),
     ) {
         if (querySuggestions.isNotEmpty()) {
             item {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Text(
-                        text = text.suggestions,
-                        style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier =
-                            Modifier
-                                .widthIn(
-                                    max = ContentMaxWidth,
-                                ).fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
-                    )
+                    SuggestionsHeading(text.suggestions, topPadding = 8.dp)
                 }
             }
             itemsIndexed(querySuggestions, key = { index, suggestion -> "${suggestion}_$index" }) { index, suggestion ->
@@ -800,6 +801,7 @@ private fun SearchSuggestionsList(
                             suggestion = suggestion,
                             text = text,
                             shape = searchListItemShape(index, querySuggestions.size),
+                            showDivider = index < querySuggestions.lastIndex,
                             onClick = { onSuggestionClick(suggestion) },
                             onInsertClick = { onSuggestionInsert(suggestion) },
                         )
@@ -811,17 +813,7 @@ private fun SearchSuggestionsList(
         if (recommendedItems.isNotEmpty()) {
             item {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Text(
-                        text = text.recommended,
-                        style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier =
-                            Modifier
-                                .widthIn(
-                                    max = ContentMaxWidth,
-                                ).fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp),
-                    )
+                    SuggestionsHeading(text.recommended, topPadding = 20.dp)
                 }
             }
             itemsIndexed(recommendedItems, key = { index, item -> "${item.id}_$index" }) { index, item ->
@@ -831,6 +823,7 @@ private fun SearchSuggestionsList(
                             item = item,
                             text = text,
                             shape = searchListItemShape(index, recommendedItems.size),
+                            showDivider = index < recommendedItems.lastIndex,
                             onClick = { onItemClick(item) },
                             onLongClick = { onItemLongClick(item) },
                             onMenuClick = if (isDesktop && item is SongItem) ({ onItemLongClick(item) }) else null,
@@ -843,21 +836,60 @@ private fun SearchSuggestionsList(
 }
 
 @Composable
+private fun SuggestionsHeading(
+    title: String,
+    topPadding: Dp,
+) {
+    val modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = topPadding)
+    if (usesLensLook()) {
+        LensSectionHeading(title, modifier.padding(bottom = 4.dp))
+    } else {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMediumEmphasized,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = modifier.padding(bottom = 10.dp),
+        )
+    }
+}
+
+/** What a row of suggestions sits on: a tonal card, or in Lens the page itself with a thin line below. */
+@Composable
+private fun SuggestionRowSurface(
+    shape: RoundedCornerShape,
+    showDivider: Boolean,
+    dividerInset: Dp,
+    content: @Composable () -> Unit,
+) {
+    if (usesLensLook()) {
+        Column(Modifier.fillMaxWidth()) {
+            content()
+            if (showDivider) LensDivider(Modifier.padding(start = dividerInset, end = 16.dp))
+        }
+    } else {
+        Surface(
+            shape = shape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
 private fun SearchSuggestionRow(
     suggestion: String,
     text: SearchContentText,
     shape: RoundedCornerShape,
+    showDivider: Boolean,
     onClick: () -> Unit,
     onInsertClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val lens = usesLensLook()
 
-    Surface(
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-    ) {
+    SuggestionRowSurface(shape, showDivider, dividerInset = if (lens) 52.dp else 0.dp) {
         Row(
             modifier =
                 Modifier
@@ -877,29 +909,38 @@ private fun SearchSuggestionRow(
                         }
                     }.clickable(
                         interactionSource = interactionSource,
-                        indication = null,
+                        indication = if (lens) LocalIndication.current else null,
                         onClick = onClick,
-                    ).padding(horizontal = 14.dp),
+                    ).padding(start = if (lens) 16.dp else 14.dp, end = if (lens) 4.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Surface(
-                shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(32.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        MetrolistIcons.Outlined.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(18.dp),
-                    )
+            if (lens) {
+                Icon(
+                    MetrolistIcons.Outlined.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 2.dp).size(22.dp),
+                )
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(100.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            MetrolistIcons.Outlined.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
             Text(
                 text = suggestion,
-                style = MaterialTheme.typography.titleMedium,
+                style = if (lens) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -926,6 +967,7 @@ private fun SearchRecommendationRow(
     item: YTItem,
     text: SearchContentText,
     shape: RoundedCornerShape,
+    showDivider: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onMenuClick: (() -> Unit)?,
@@ -938,11 +980,7 @@ private fun SearchRecommendationRow(
             else -> ComponentShapes.ThumbnailShape
         }
 
-    Surface(
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-    ) {
+    SuggestionRowSurface(shape, showDivider, dividerInset = 76.dp) {
         Row(
             modifier =
                 Modifier
@@ -950,14 +988,14 @@ private fun SearchRecommendationRow(
                     .heightIn(min = 72.dp)
                     .onSecondaryClick(onMenuClick)
                     .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = if (usesLensLook()) 16.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 modifier =
                     Modifier
-                        .squareArtworkSlot(52.dp, item.thumbnailAspectRatio)
+                        .squareArtworkSlot(if (usesLensLook()) 48.dp else 52.dp, item.thumbnailAspectRatio)
                         .clipToBounds()
                         .clip(artworkShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
@@ -1259,11 +1297,29 @@ private fun SearchResultsList(
                         }
                     }
                     item(key = "section_gap_$index") {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(if (usesLensLook()) 12.dp else 24.dp))
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun topResultButtonBorder(): BorderStroke? =
+    if (usesLensLook()) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+@Composable
+private fun TopResultCardSurface(content: @Composable () -> Unit) {
+    if (usesLensLook()) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) { content() }
+    } else {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceBright,
+            content = content,
+        )
     }
 }
 
@@ -1306,16 +1362,9 @@ private fun TopResultCard(
     val saveLabel = if (podcastActions?.isSaved == true) stringResource(Res.string.saved) else text.save
     val canSave = podcastActions?.let { !it.isSaving && !it.isSaved } ?: true
 
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceBright,
-    ) {
+    TopResultCardSurface {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (mainItem.thumbnail != null && !Settings.shared.removesBlur && !Settings.shared.usesHighContrast) {
+            if (mainItem.thumbnail != null && !usesLensLook() && !Settings.shared.removesBlur && !Settings.shared.usesHighContrast) {
                 if (!supportsNativeBlur()) {
                     BlurredArtworkBackground(
                         url = mainItem.thumbnail,
@@ -1443,10 +1492,7 @@ private fun TopResultCard(
                                         color = MaterialTheme.colorScheme.surfaceVariant,
                                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                         border =
-                                            androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                            ),
+                                            topResultButtonBorder(),
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxSize(),
@@ -1740,10 +1786,7 @@ private fun TopResultCard(
                                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 border =
-                                                    androidx.compose.foundation.BorderStroke(
-                                                        1.dp,
-                                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                                    ),
+                                                    topResultButtonBorder(),
                                             ) {
                                                 Row(
                                                     modifier = Modifier.padding(horizontal = 20.dp),
@@ -1808,10 +1851,7 @@ private fun TopResultCard(
                                         color = MaterialTheme.colorScheme.surfaceVariant,
                                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                         border =
-                                            androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                            ),
+                                            topResultButtonBorder(),
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxSize(),
@@ -2191,6 +2231,10 @@ private fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
 ) {
+    if (usesLensLook()) {
+        LensSectionHeading(title, modifier.padding(horizontal = 20.dp, vertical = 8.dp), maxLines = 1)
+        return
+    }
     val titleStyle = MaterialTheme.typography.headlineMediumEmphasized
     val rowHeight = 64.dp
 
@@ -2304,6 +2348,10 @@ private fun NoResultsFound(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            if (usesLensLook()) {
+                LensEmptyMessage(MetrolistIcons.Outlined.Search, text.noResultsFound)
+                return@Column
+            }
             Surface(
                 shape = ComponentShapes.AlbumArtShape,
                 color = MaterialTheme.colorScheme.secondaryContainer,

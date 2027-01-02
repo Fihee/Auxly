@@ -60,6 +60,8 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.icons.LensPlayerIcons
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.LensIconButton
 import com.metrolist.shared.ui.theme.dimmed
@@ -179,9 +181,9 @@ internal fun LensWidePlayerContent(
                 )
                 if (progressAvailable) WideProgress(progress, color)
             }
-            WideButton(MetrolistIcons.Outlined.Lyrics, stringResource(Res.string.lyrics), color, onClick = actions.onOpenLyrics)
+            WideButton(LensPlayerIcons.Lyrics, stringResource(Res.string.lyrics), color, onClick = actions.onOpenLyrics)
             WideButton(
-                MetrolistIcons.AutoMirrored.Filled.QueueMusic,
+                LensPlayerIcons.Queue,
                 stringResource(Res.string.queue),
                 color,
                 onClick = actions.onOpenQueue,
@@ -199,7 +201,7 @@ private fun RowScope.WideTransport(
 ) {
     if (showsModes) {
         WideButton(
-            icon = MetrolistIcons.Rounded.Shuffle,
+            icon = LensIcons.Shuffle,
             label = stringResource(Res.string.shuffle),
             color = color,
             iconSize = 20.dp,
@@ -208,23 +210,23 @@ private fun RowScope.WideTransport(
         )
     }
     if (controls.canSkipPrevious) {
-        WideButton(MetrolistIcons.Rounded.FastRewind, stringResource(Res.string.previous), color, 28.dp, onClick = controls.onSkipPrevious)
+        WideButton(LensPlayerIcons.Previous, stringResource(Res.string.previous), color, 28.dp, onClick = controls.onSkipPrevious)
     }
     WideButton(
         icon =
             controls.playbackActionIcon
-                ?: if (controls.isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
+                ?: if (controls.isPlaying) LensPlayerIcons.Pause else LensPlayerIcons.Play,
         label = controls.playbackActionLabel ?: stringResource(if (controls.isPlaying) Res.string.pause else Res.string.play),
         color = color,
         iconSize = 32.dp,
         onClick = controls.onTogglePlay,
     )
     if (controls.canSkipNext) {
-        WideButton(MetrolistIcons.Rounded.FastForward, stringResource(Res.string.next), color, 28.dp, onClick = controls.onSkipNext)
+        WideButton(LensPlayerIcons.Next, stringResource(Res.string.next), color, 28.dp, onClick = controls.onSkipNext)
     }
     if (showsModes) {
         WideButton(
-            icon = if (actions.repeatMode == RepeatMode.ONE) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
+            icon = if (actions.repeatMode == RepeatMode.ONE) MetrolistIcons.Rounded.RepeatOne else LensPlayerIcons.Repeat,
             label = stringResource(Res.string.repeat),
             color = color,
             iconSize = 20.dp,

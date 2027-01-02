@@ -1,5 +1,6 @@
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.constants.LyricsNeutralColorKey
 import com.russhwolf.settings.Settings as MultiplatformSettings
 
 /** Every device starts with Lens. TVs and desktop have their own layouts of it. */
@@ -57,7 +58,7 @@ private val earlierStyles: Map<String, Any> =
         "playerBackgroundStyle" to PlayerBackgroundStyle.SOLID.ordinal,
         "sliderStyle" to SliderStyle.DEFAULT.ordinal,
         "lyricsTextPosition" to "CENTER",
-        "lyricsNeutralColor" to false,
+        LyricsNeutralColorKey to false,
     )
 
 private val lensStyles: Map<String, Any> =
@@ -66,5 +67,5 @@ private val lensStyles: Map<String, Any> =
         "playerBackgroundStyle" to PlayerBackgroundStyle.BLURRED_ARTWORK.ordinal,
         "sliderStyle" to SliderStyle.LENS.ordinal,
         "lyricsTextPosition" to "LEFT",
-        "lyricsNeutralColor" to true,
+        LyricsNeutralColorKey to true,
     )

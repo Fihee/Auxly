@@ -1,6 +1,6 @@
 # Android TV
 
-Android TV uses the same Compose UI as tablets. A change to a shared screen also changes the TV app. Only the Lens player has its own TV layout, in `LensTvPlayer.kt`.
+Android TV uses the same Compose UI as tablets. A change to a shared screen also changes the TV app. With the Lens look, the side menu, Home and the player have their own TV layout, in `LensTvMenu.kt`, `LensTvHome.kt` and `LensTvPlayer.kt`. `usesLensLook()` is false on TV, and `usesLensTvLook()` is true only there.
 
 ## Detection
 
@@ -21,6 +21,14 @@ The remote only reaches what can take focus, and the user can only follow it whe
 - Turn pull-to-refresh off on TV. Focus scrolling pulls the indicator out and nothing releases it.
 
 `TvNavigationFocus` wraps every page. It focuses the page when it opens and restores the opened item on Back. In `MetrolistApp`, Up and Down never enter the navigation rail from a page. Left does.
+
+## Lens side menu and Home
+
+The menu lists Search, Home, New, Jam and Library, with the account above and the open player below. Its order is set through focus requesters in `MetrolistNavigationScaffold`, because the default focus search would leave the menu for the page.
+
+Home shows every shelf of covers as one row. Two `BringIntoViewSpec`s decide the scrolling. A row keeps the focused cover at its start, and the page keeps the heading of the focused row on the screen. The page's actions and moods are in its header, which Up reaches from the first row.
+
+`LensTvAmbientBackground` colors the screen from the focused cover. It stretches an image of a few pixels instead of blurring, because a blur of the whole screen is too slow on streaming sticks. Pages must leave their background transparent to show it.
 
 ## Lens player
 

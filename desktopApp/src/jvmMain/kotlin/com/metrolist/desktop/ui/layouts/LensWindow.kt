@@ -5,6 +5,7 @@
 
 package com.metrolist.desktop.ui.layouts
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -30,7 +32,6 @@ import com.metrolist.shared.ui.components.PlayerControlColors
 import com.metrolist.shared.ui.design.lens.LensBackdropSource
 import com.metrolist.shared.ui.design.lens.LocalLensArt
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
-import com.metrolist.shared.ui.design.lens.lensArtBackground
 import com.metrolist.shared.ui.design.lens.rememberLensArt
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.utils.OsUtil
@@ -39,7 +40,7 @@ import com.metrolist.shared.utils.OsUtil
 val LocalFloatingPlayerInset = compositionLocalOf { 0.dp }
 
 /**
- * The window of the Lens look: the colors of the playing song fill it, and the sidebar and the player bar float on them.
+ * The window of the Lens look: plain pages, with the sidebar and the player bar floating on them.
  * [titleBar] stays beside the sidebar, so the sidebar reaches the top of the window.
  */
 @Composable
@@ -62,7 +63,7 @@ internal fun LensWindow(
         LocalLensBackdrop provides rememberLensBackdrop(enabled = false, art = art),
         LocalFloatingPlayerInset provides inset,
     ) {
-        Row(Modifier.fillMaxSize().lensArtBackground(art)) {
+        Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
             sidebar?.invoke(Modifier.padding(start = WindowMargin, top = sidebarTopMargin(), bottom = WindowMargin))
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 titleBar()

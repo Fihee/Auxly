@@ -42,5 +42,6 @@ internal val secureSettingsKeys =
         RemoteApiClientsKey,
         "listenTogetherPairedRoomCode",
         "spotifySession",
+        "spotifyJamSession",
         SendspinCredentialsKey,
     )

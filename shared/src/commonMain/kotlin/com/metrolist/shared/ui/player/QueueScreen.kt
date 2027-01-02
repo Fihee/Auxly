@@ -49,7 +49,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconToggleButton
@@ -60,7 +59,6 @@ import androidx.compose.material3.IconToggleButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -69,6 +67,7 @@ import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -124,25 +123,32 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_download
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.add_to_playlist
+import com.metrolist.shared.generated.resources.autoplay
+import com.metrolist.shared.generated.resources.autoplay_queue_desc
 import com.metrolist.shared.generated.resources.clear_selection
 import com.metrolist.shared.generated.resources.collapse
 import com.metrolist.shared.generated.resources.delete
 import com.metrolist.shared.generated.resources.deselect_all
 import com.metrolist.shared.generated.resources.deselect_track_by_artist
+import com.metrolist.shared.generated.resources.done
+import com.metrolist.shared.generated.resources.edit
 import com.metrolist.shared.generated.resources.explicit
 import com.metrolist.shared.generated.resources.filter_downloaded
 import com.metrolist.shared.generated.resources.liked
 import com.metrolist.shared.generated.resources.lock_queue
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.generated.resources.move_up
 import com.metrolist.shared.generated.resources.n_selected
 import com.metrolist.shared.generated.resources.pause_track_by_artist
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.play_track_by_artist
+import com.metrolist.shared.generated.resources.playing_next
 import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.queue_loading
 import com.metrolist.shared.generated.resources.queue_move_hint
 import com.metrolist.shared.generated.resources.queue_select_hint
 import com.metrolist.shared.generated.resources.queue_track_count_duration
+import com.metrolist.shared.generated.resources.remove_from_queue
 import com.metrolist.shared.generated.resources.removed_from_queue
 import com.metrolist.shared.generated.resources.repeat_mode_all
 import com.metrolist.shared.generated.resources.repeat_mode_off
@@ -172,6 +178,8 @@ import com.metrolist.shared.ui.components.SwipeActionBackground
 import com.metrolist.shared.ui.components.aiLabeledIds
 import com.metrolist.shared.ui.components.animateCurrentSongColors
 import com.metrolist.shared.ui.components.animatedCurrentSongArtworkShape
+import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.components.controls.SnackbarHost
 import com.metrolist.shared.ui.components.currentSongSemantics
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isAiLabeled
@@ -181,6 +189,7 @@ import com.metrolist.shared.ui.design.lens.LensQueueChips
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
@@ -211,6 +220,9 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 private val queueHorizontalInset = 12.dp
 private val queueItemGap = 4.dp
+
+/** The rows have 8 dp of their own, which puts their covers 24 dp from the edge. */
+private val LensQueueInset = 16.dp
 private val queueItemShape = RoundedCornerShape(12.dp)
 
 sealed class QueueEvent {
@@ -420,6 +432,7 @@ fun QueueScreen(
     isDesktopPanel: Boolean = false,
     hideBarsOnScroll: Boolean = false,
     headerActions: @Composable RowScope.() -> Unit = {},
+    playerHeader: (@Composable () -> Unit)? = null,
     playerControls: (@Composable () -> Unit)? = null,
 ) {
     // Suggested tracks are a feed, so labeled songs leave them. Queued songs stay and show a badge.
@@ -469,6 +482,7 @@ fun QueueScreen(
     val canControlPlayback = state.canControlPlayback && !isListenTogetherGuest
     // Lens has the buttons of the bottom bar in the header, so the bar is only for selected songs.
     val lens = usesLensLook()
+    val insidePlayer = lens && playerHeader != null
     val showBottomBar = !isTv && (hasSelection || (canControlPlayback && !lens))
     val showReorderHandleSpace = !isTv && isUnlocked && canControlPlayback
     val systemBars = playerSystemBars()
@@ -504,7 +518,7 @@ fun QueueScreen(
             emptyList()
         }
     var hasScrolledToCurrent by remember { mutableStateOf(false) }
-    val queueHeadingCount = if (!isDesktopPanel && state.tracks.isNotEmpty()) 1 else 0
+    val queueHeadingCount = if (!isDesktopPanel && !insidePlayer && state.tracks.isNotEmpty()) 1 else 0
     var tvScrollTarget by remember { mutableStateOf<TvReorderScrollTarget?>(null) }
     val trackKeys = remember(state.tracks) { state.tracks.map(QueueTrack::uniqueKey) }
     LaunchedEffect(tvScrollTarget, trackKeys, queueHeadingCount) {
@@ -626,7 +640,26 @@ fun QueueScreen(
                     Column(Modifier.onSizeChanged { headerHeightPx = it.height }) {
                         Spacer(modifier = Modifier.height(4.dp))
 
+                        playerHeader?.invoke()
+
+                        val queueChips: @Composable () -> Unit = {
+                            if (lens && canControlPlayback && !hasSelection) {
+                                LensQueueChips(
+                                    isShuffleOn = state.isShuffleOn,
+                                    repeatMode = state.repeatMode,
+                                    onShuffle = { onEvent(QueueEvent.ToggleShuffle) },
+                                    onRepeat = { onEvent(QueueEvent.CycleRepeat) },
+                                    modifier =
+                                        Modifier
+                                            .padding(horizontal = if (insidePlayer) 24.dp else 16.dp)
+                                            .padding(bottom = if (insidePlayer) 8.dp else 12.dp),
+                                )
+                            }
+                        }
+                        if (insidePlayer) queueChips()
+
                         PlaylistHeader(
+                            insidePlayer = insidePlayer,
                             playlist = state.playlist,
                             shape =
                                 if (isDesktopPanel) {
@@ -670,15 +703,7 @@ fun QueueScreen(
                             },
                         )
 
-                        if (lens && canControlPlayback && !hasSelection) {
-                            LensQueueChips(
-                                isShuffleOn = state.isShuffleOn,
-                                repeatMode = state.repeatMode,
-                                onShuffle = { onEvent(QueueEvent.ToggleShuffle) },
-                                onRepeat = { onEvent(QueueEvent.CycleRepeat) },
-                                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                            )
-                        }
+                        if (!insidePlayer) queueChips()
 
                         if (isTv && (tvMovement.enabled || tvSelecting)) {
                             Text(
@@ -740,7 +765,7 @@ fun QueueScreen(
                 Box(
                     modifier =
                         Modifier
-                            .padding(horizontal = queueHorizontalInset)
+                            .padding(horizontal = if (insidePlayer) LensQueueInset else queueHorizontalInset)
                             .weight(1f)
                             .fillMaxWidth()
                             .clip(queueItemShape),
@@ -780,7 +805,7 @@ fun QueueScreen(
                                         false
                                     }
                                 }.focusGroup(),
-                        verticalArrangement = Arrangement.spacedBy(queueItemGap),
+                        verticalArrangement = Arrangement.spacedBy(if (insidePlayer) 0.dp else queueItemGap),
                         contentPadding =
                             PaddingValues(
                                 bottom =
@@ -856,6 +881,8 @@ fun QueueScreen(
                                         showSelectionCheckbox = if (isTv) tvSelecting else isUnlocked,
                                         isReorderable = showReorderHandleSpace && track.canRemove,
                                         showReorderHandleSpace = showReorderHandleSpace,
+                                        insidePlayer = insidePlayer,
+                                        quickActions = insidePlayer && !isUnlocked && canControlPlayback,
                                         isMoving = grabbed,
                                         movementMode = isTv && tvMovement.enabled,
                                         modifier =
@@ -890,7 +917,7 @@ fun QueueScreen(
                                                     true
                                                 },
                                         onMoveUp =
-                                            if (isUnlocked && reorderEnabled && index > 0) {
+                                            if ((isUnlocked || insidePlayer) && reorderEnabled && index > 0) {
                                                 { onMoveTrack(index, index - 1) }
                                             } else {
                                                 null
@@ -953,7 +980,11 @@ fun QueueScreen(
                                 Spacer(modifier = Modifier.height(3.dp))
                             }
                             item(key = "suggested-heading", contentType = "heading") {
-                                QueueSectionHeading(stringResource(Res.string.suggested_tracks))
+                                if (insidePlayer) {
+                                    LensAutoplayHeading()
+                                } else {
+                                    QueueSectionHeading(stringResource(Res.string.suggested_tracks))
+                                }
                             }
                             items(
                                 items = state.suggestedTracks,
@@ -982,6 +1013,8 @@ fun QueueScreen(
                                             isSelected = false,
                                             isReorderable = false,
                                             showReorderHandleSpace = showReorderHandleSpace,
+                                            insidePlayer = insidePlayer,
+                                            quickActions = insidePlayer && !isUnlocked && canControlPlayback,
                                             onEvent = trackEvent,
                                             modifier = Modifier.onFocusChanged { if (it.isFocused) focusedEntryKey = track.entryKey },
                                             onClick = {
@@ -1089,6 +1122,64 @@ private fun QueueSleepTimerButton(onClick: () -> Unit) {
             contentDescription = sleepTimerContentDescription(sleepTimerState),
             tint = MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+@Composable
+private fun QueueRowButton(
+    icon: ImageVector,
+    label: String,
+    iconSize: Dp,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberMetrolistHaptics()
+    IconButton(
+        onClick = {
+            haptics.perform(HapticEvent.PRESS)
+            onClick()
+        },
+        modifier = Modifier.size(44.dp),
+        shapes = IconButtonDefaults.shapes(),
+    ) {
+        Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(iconSize))
+    }
+}
+
+/** Opens the handles and check boxes for moving and choosing several songs. */
+@Composable
+private fun LensQueueEditButton(
+    isEditing: Boolean,
+    onEditingChange: (Boolean) -> Unit,
+) {
+    TextButton(onClick = { onEditingChange(!isEditing) }) {
+        Text(
+            text = stringResource(if (isEditing) Res.string.done else Res.string.edit),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun LensAutoplayHeading() {
+    Row(
+        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(LensPlayerIcons.Autoplay, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+        Column {
+            Text(
+                text = stringResource(Res.string.autoplay),
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(Res.string.autoplay_queue_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -1259,6 +1350,7 @@ private fun QueueBottomToolbar(
 
 @Composable
 private fun PlaylistHeader(
+    insidePlayer: Boolean,
     playlist: PlaylistInfo?,
     shape: Shape,
     isQueueLoading: Boolean,
@@ -1276,17 +1368,17 @@ private fun PlaylistHeader(
         shape = shape,
         modifier =
             modifier
-                .padding(horizontal = queueHorizontalInset)
+                .padding(horizontal = if (insidePlayer) LensQueueInset else queueHorizontalInset)
                 .fillMaxWidth()
-                .heightIn(min = 64.dp),
+                .heightIn(min = if (insidePlayer) 52.dp else 64.dp),
     ) {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = if (insidePlayer) 0.dp else 8.dp, vertical = if (insidePlayer) 2.dp else 8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                    modifier = Modifier.weight(1f).padding(horizontal = if (insidePlayer) 8.dp else 6.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
@@ -1294,14 +1386,15 @@ private fun PlaylistHeader(
                             if (selectedCount > 0) {
                                 pluralStringResource(Res.plurals.n_selected, selectedCount, selectedCount)
                             } else {
-                                playlist?.name ?: stringResource(Res.string.up_next)
+                                playlist?.name?.takeUnless { insidePlayer }
+                                    ?: stringResource(if (insidePlayer) Res.string.playing_next else Res.string.up_next)
                             },
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         style =
                             MaterialTheme.typography.headlineSmall.copy(
-                                fontSize = 24.sp,
+                                fontSize = if (insidePlayer) 18.sp else 24.sp,
                                 fontWeight = if (usesLensLook()) FontWeight.Bold else FontWeight.Medium,
-                                lineHeight = 28.sp,
+                                lineHeight = if (insidePlayer) 23.sp else 28.sp,
                                 letterSpacing = 0.sp,
                             ),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -1322,12 +1415,16 @@ private fun PlaylistHeader(
                                     )
                                 } ?: "",
                             style =
-                                MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    lineHeight = 16.sp,
-                                    letterSpacing = 0.5.sp,
-                                ),
+                                if (insidePlayer) {
+                                    MaterialTheme.typography.bodyMedium
+                                } else {
+                                    MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        lineHeight = 16.sp,
+                                        letterSpacing = 0.5.sp,
+                                    )
+                                },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,
                         )
@@ -1366,7 +1463,9 @@ private fun PlaylistHeader(
                 } else {
                     actions()
                 }
-                if (selectedCount == 0 && !LocalIsTv.current) {
+                if (selectedCount == 0 && insidePlayer) {
+                    LensQueueEditButton(isEditing = isUnlocked, onEditingChange = onUnlockedChange)
+                } else if (selectedCount == 0 && !LocalIsTv.current) {
                     FilledTonalIconToggleButton(
                         checked = isUnlocked,
                         onCheckedChange = onUnlockedChange,
@@ -1464,6 +1563,8 @@ private fun TrackItem(
     showSelectionCheckbox: Boolean = false,
     isMoving: Boolean = false,
     movementMode: Boolean = false,
+    insidePlayer: Boolean = false,
+    quickActions: Boolean = false,
     modifier: Modifier = Modifier,
     dragHandleModifier: Modifier = Modifier,
     onMoveUp: (() -> Unit)? = null,
@@ -1498,7 +1599,7 @@ private fun TrackItem(
                 },
             )
         }
-    val artworkShape = animatedCurrentSongArtworkShape(isActive && !lens, RoundedCornerShape(6.dp))
+    val artworkShape = animatedCurrentSongArtworkShape(isActive && !lens, RoundedCornerShape(if (lens) 8.dp else 6.dp))
     val motionScale = rememberMotionDurationScale()
     val motionEnabled = isActive && !lens && motionScale > 0f && !rememberReducedMotion()
     val artworkRotation = rememberArtworkShapeRotation(spinning = isPlaying, motionEnabled = motionEnabled)
@@ -1554,7 +1655,7 @@ private fun TrackItem(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = 60.dp)
+                .heightIn(min = if (insidePlayer) 58.dp else 60.dp)
                 .tvFocusHighlight(shape, outlined = true)
                 .currentSongSemantics(isActive, isPlaying)
                 .cursorContextMenu(contextMenu)
@@ -1571,7 +1672,7 @@ private fun TrackItem(
                 },
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (insidePlayer) 7.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AnimatedVisibility(
@@ -1635,7 +1736,7 @@ private fun TrackItem(
                 }
             }
 
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(if (lens) 12.dp else 10.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -1645,10 +1746,10 @@ private fun TrackItem(
                     text = track.title,
                     style =
                         MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontSize = if (lens) 16.sp else 15.sp,
+                            fontWeight = if (lens) FontWeight.Medium else FontWeight.SemiBold,
                             lineHeight = 20.sp,
-                            letterSpacing = 0.15.sp,
+                            letterSpacing = if (lens) 0.sp else 0.15.sp,
                         ),
                     maxLines = if (Settings.shared.multilineSongTitles) 3 else 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1681,10 +1782,10 @@ private fun TrackItem(
                                 .joinToString(" \u00b7 "),
                         style =
                             MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontSize = if (lens) 14.sp else 13.sp,
+                                fontWeight = if (lens) FontWeight.Normal else FontWeight.Medium,
                                 lineHeight = 18.sp,
-                                letterSpacing = 0.1.sp,
+                                letterSpacing = if (lens) 0.sp else 0.1.sp,
                             ),
                         color = secondaryContentColor,
                         maxLines = 1,
@@ -1699,6 +1800,15 @@ private fun TrackItem(
                     contentAlignment = Alignment.Center,
                 ) {
                     Checkbox(checked = isSelected, onCheckedChange = null)
+                }
+            } else if (quickActions) {
+                if (onMoveUp != null && !isActive) {
+                    QueueRowButton(LensPlayerIcons.MoveUp, stringResource(Res.string.move_up), 20.dp, onMoveUp)
+                }
+                if (track.canRemove) {
+                    QueueRowButton(LensPlayerIcons.Remove, stringResource(Res.string.remove_from_queue), 18.dp) {
+                        onEvent(QueueEvent.RemoveTrack(track.entryKey))
+                    }
                 }
             } else {
                 IconButton(
@@ -1813,6 +1923,7 @@ fun QueueScreen(
     backHandlerEnabled: Boolean = true,
     handleDismissalBack: Boolean = true,
     hideBarsOnScroll: Boolean = false,
+    playerHeader: (@Composable () -> Unit)? = null,
     playerControls: (@Composable () -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -1951,6 +2062,7 @@ fun QueueScreen(
 
     QueueScreen(
         queueState = state,
+        playerHeader = playerHeader,
         playerControls = playerControls,
         session = session,
         isListenTogetherGuest = isListenTogetherGuest,

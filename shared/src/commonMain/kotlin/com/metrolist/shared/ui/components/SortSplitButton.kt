@@ -4,12 +4,12 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
@@ -38,6 +38,11 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.playlist_direction_ascending
 import com.metrolist.shared.generated.resources.playlist_direction_descending
 import com.metrolist.shared.model.SortDirection
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
+import com.metrolist.shared.ui.design.lens.LensCapsule
+import com.metrolist.shared.ui.design.lens.LensQuietButton
+import com.metrolist.shared.ui.design.lens.LensSortControls
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
@@ -49,7 +54,7 @@ private val TrailingShape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.
 
 /** Sort picker: the label opens a menu of [options], the arrow flips [direction]. */
 @Composable
-internal fun <T> SortSplitButton(
+fun <T> SortSplitButton(
     options: List<T>,
     selectedOption: T?,
     optionLabel: @Composable (T) -> String,
@@ -76,69 +81,92 @@ internal fun <T> SortSplitButton(
     }
 
     Box(modifier.trackPressPosition { menuOffset = it.round() }) {
-        SplitButtonLayout(
-            leadingButton = {
-                SplitButtonDefaults.TonalLeadingButton(
-                    onClick = {
-                        takeFocus(leadingFocusRequester)
-                        expanded = true
-                    },
-                    enabled = enabled,
-                    modifier =
-                        Modifier
-                            .focusRequester(leadingFocusRequester)
-                            .tvFocusHighlight(LeadingShape)
-                            .menuAnchorSemantics(expanded)
-                            .then(
-                                if (menuDescription != null) {
-                                    Modifier.semantics { contentDescription = menuDescription }
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                ) {
-                    Text(
-                        text = selectedOption?.let { optionLabel(it) }.orEmpty(),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            },
-            trailingButton = {
-                SplitButtonDefaults.TrailingButton(
-                    colors = ButtonDefaults.filledTonalButtonColors(),
-                    elevation = ButtonDefaults.filledTonalButtonElevation(),
-                    onClick = {
-                        takeFocus(trailingFocusRequester)
-                        onDirectionChange(if (ascending) SortDirection.DESCENDING else SortDirection.ASCENDING)
-                    },
-                    enabled = directionEnabled,
-                    modifier =
-                        Modifier
-                            .focusRequester(trailingFocusRequester)
-                            .tvFocusHighlight(TrailingShape)
-                            .clip(TrailingShape),
-                    shapes = SplitButtonDefaults.trailingButtonShapesFor(trailingContainerHeight),
-                ) {
-                    val rotation by animateFloatAsState(
-                        targetValue = if (ascending) 180f else 0f,
-                        label = "Sort direction arrow",
-                    )
-                    Icon(
-                        imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
-                        contentDescription =
-                            stringResource(
-                                if (ascending) Res.string.playlist_direction_descending else Res.string.playlist_direction_ascending,
-                            ),
+        if (usesLensLook()) {
+            LensSortControls(
+                label = selectedOption?.let { optionLabel(it) }.orEmpty(),
+                ascending = ascending,
+                onLabelClick = {
+                    takeFocus(leadingFocusRequester)
+                    expanded = true
+                },
+                onDirectionClick = {
+                    takeFocus(trailingFocusRequester)
+                    onDirectionChange(if (ascending) SortDirection.DESCENDING else SortDirection.ASCENDING)
+                },
+                enabled = enabled,
+                directionEnabled = directionEnabled,
+                labelModifier =
+                    Modifier
+                        .focusRequester(leadingFocusRequester)
+                        .menuAnchorSemantics(expanded)
+                        .then(if (menuDescription != null) Modifier.semantics { contentDescription = menuDescription } else Modifier),
+                directionModifier = Modifier.focusRequester(trailingFocusRequester),
+            )
+        } else {
+            SplitButtonLayout(
+                leadingButton = {
+                    SplitButtonDefaults.TonalLeadingButton(
+                        onClick = {
+                            takeFocus(leadingFocusRequester)
+                            expanded = true
+                        },
+                        enabled = enabled,
                         modifier =
                             Modifier
-                                .size(SplitButtonDefaults.TrailingIconSize)
-                                .graphicsLayer { rotationZ = rotation },
-                    )
-                }
-            },
-        )
+                                .focusRequester(leadingFocusRequester)
+                                .tvFocusHighlight(LeadingShape)
+                                .menuAnchorSemantics(expanded)
+                                .then(
+                                    if (menuDescription != null) {
+                                        Modifier.semantics { contentDescription = menuDescription }
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                    ) {
+                        Text(
+                            text = selectedOption?.let { optionLabel(it) }.orEmpty(),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                trailingButton = {
+                    SplitButtonDefaults.TrailingButton(
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        elevation = ButtonDefaults.filledTonalButtonElevation(),
+                        onClick = {
+                            takeFocus(trailingFocusRequester)
+                            onDirectionChange(if (ascending) SortDirection.DESCENDING else SortDirection.ASCENDING)
+                        },
+                        enabled = directionEnabled,
+                        modifier =
+                            Modifier
+                                .focusRequester(trailingFocusRequester)
+                                .tvFocusHighlight(TrailingShape)
+                                .clip(TrailingShape),
+                        shapes = SplitButtonDefaults.trailingButtonShapesFor(trailingContainerHeight),
+                    ) {
+                        val rotation by animateFloatAsState(
+                            targetValue = if (ascending) 180f else 0f,
+                            label = "Sort direction arrow",
+                        )
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
+                            contentDescription =
+                                stringResource(
+                                    if (ascending) Res.string.playlist_direction_descending else Res.string.playlist_direction_ascending,
+                                ),
+                            modifier =
+                                Modifier
+                                    .size(SplitButtonDefaults.TrailingIconSize)
+                                    .graphicsLayer { rotationZ = rotation },
+                        )
+                    }
+                },
+            )
+        }
         ExpressiveSelectionMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -159,6 +187,19 @@ internal fun ReorderToggleButton(
     reorderLabel: String,
     lockLabel: String,
 ) {
+    if (usesLensLook()) {
+        if (!reorderMode) {
+            LensQuietButton(reorderLabel, { onReorderModeChange(true) }, Modifier.padding(end = 6.dp), enabled = canReorder)
+            return
+        }
+        LensCapsule(
+            label = lockLabel,
+            onClick = { onReorderModeChange(false) },
+            modifier = Modifier.semantics { selected = true },
+            selected = true,
+        )
+        return
+    }
     val colors = MaterialTheme.colorScheme
     FilledTonalButton(
         onClick = { onReorderModeChange(!reorderMode) },
