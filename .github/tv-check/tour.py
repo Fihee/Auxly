@@ -170,7 +170,7 @@ def f_tvall():
     if ok: key('DPAD_CENTER', wait=7)
     shot('tv-see-all-open'); result('tv-see-all', ok, name(focused(dump()))); key('BACK', wait=3); print('  back', name(focused(dump())))
 def f_tvback():
-    launch(); key('DPAD_RIGHT', wait=1.5); key('DPAD_RIGHT', wait=1.5); a = name(focused(dump())); key('DPAD_CENTER', wait=8); shot('tv-open'); print('  open', name(focused(dump()))); key('BACK', wait=3); b = name(focused(dump())); shot('tv-back'); result('tv-back', a.split('[')[0] == b.split('[')[0], a + ' then ' + b)
+    launch(); key('DPAD_RIGHT', wait=1.5); key('DPAD_DOWN', 'DPAD_DOWN', wait=1.5); key('DPAD_RIGHT', wait=1.5); a = name(focused(dump())); key('DPAD_CENTER', wait=8); shot('tv-open'); print('  open', name(focused(dump()))); key('BACK', wait=3); b = name(focused(dump())); shot('tv-back'); result('tv-back', a.split('[')[0] == b.split('[')[0], a + ' then ' + b)
 def f_tvpages():
     for p in ('New', 'Jam', 'Library', 'Search', 'Home'):
         ok = rail(p); shot('tv-page-' + p); r = dump(); print('  focus', name(focused(r)), '|', screen(r)[:250]); key('DPAD_RIGHT', wait=1.5); shot('tv-in-' + p); result('tv-' + p, ok, name(focused(dump())))
@@ -282,6 +282,7 @@ def settings(*names):
     for n in ('Settings',) + names:
         if not go(n, 40): shot('lost-' + re.sub(r'\W', '', n)); return False
         key('DPAD_CENTER', wait=4)
+        if n == names[0]: key('DPAD_RIGHT', wait=1); print('  right pane', name(focused(dump())))
     return True
 def f_crossfade():
     ok = settings('Player and audio'); shot('settings-audio'); c = ok and go('Crossfade.*', 45)
