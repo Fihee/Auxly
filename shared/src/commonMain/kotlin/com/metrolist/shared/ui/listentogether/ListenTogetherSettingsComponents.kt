@@ -45,6 +45,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -68,7 +69,7 @@ fun SettingsSubScreen(
                 title = title,
                 navigationIcon = {
                     if (onNavigateBack != null) {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = onNavigateBack, modifier = Modifier.pageBackInset(), shapes = IconButtonDefaults.shapes()) {
                             Icon(
                                 MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(Res.string.back),

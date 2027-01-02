@@ -91,7 +91,9 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.DropdownMenu
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.design.lens.LensTitle
+import com.metrolist.shared.ui.design.lens.LensTvPageInset
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.loadMediaItemSongs
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -99,6 +101,7 @@ import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.theme.dimmed
+import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.viewmodels.SearchViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -192,7 +195,11 @@ fun SearchScreen(
         ) {
             val isWide = maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.MEDIUM
 
-            Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            val lensTv = usesLensTvLook()
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = if (lensTv) LensTvPageInset - 16.dp else 0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 if (titleActions != null && usesLensLook()) {
                     AnimatedVisibility(visible = query.isEmpty() && !isQuerySubmitted) {
                         Row(
@@ -200,7 +207,7 @@ fun SearchScreen(
                                 Modifier
                                     .widthIn(max = ContentMaxWidth)
                                     .fillMaxWidth()
-                                    .height(64.dp)
+                                    .height(if (lensTv) 80.dp else 64.dp)
                                     .padding(start = 16.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -541,7 +548,7 @@ fun SearchBar(
                 Modifier
                     .width(maxWidth)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.faded(0.5f), RoundedCornerShape(16.dp)),
         ) {
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
                 history.forEach { historyItem ->

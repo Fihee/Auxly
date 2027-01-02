@@ -113,6 +113,8 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.lensGridGap
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -164,7 +166,7 @@ fun SpeedDialGrid(
         showSurprise && enabledItems.isNotEmpty() && shouldShowSpeedDialSurprise(items.size, surprisePinned)
     val contentCount = items.size + if (showSurprise) 1 else 0
     val gridItemSize = Settings.shared.gridItemSize
-    val itemGap = GridTileSpacing
+    val itemGap = if (usesLensTvLook()) lensGridGap() else GridTileSpacing
     val rootActive = LocalRootContentActive.current
     val currentRootActive by rememberUpdatedState(rootActive)
     val currentItems by rememberUpdatedState(items)
@@ -490,12 +492,12 @@ fun SpeedDialGridItem(
         modifier =
             modifier
                 .navigationPopupSource(shape)
+                .focusedItemBorder(shape)
                 .graphicsLayer {
                     alpha = if (enabled) 1f else 0.38f
                     this.shape = shape
                     clip = true
-                }.focusedItemBorder(shape)
-                .onPreviewKeyEvent { event ->
+                }.onPreviewKeyEvent { event ->
                     if (enabled && event.type == KeyEventType.KeyDown &&
                         (event.key == Key.Menu || (event.key == Key.F10 && event.isShiftPressed)) &&
                         (onShowSecondaryMenu ?: onShowMenu) != null
@@ -635,9 +637,9 @@ private fun Dice(
             modifier
                 .then(if (morphing) Modifier.onSizeChanged { diceWidthPx = it.width } else Modifier)
                 .navigationPopupSource(shape)
+                .focusedItemBorder(shape)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.secondaryContainer)
-                .focusedItemBorder(shape)
                 .onPreviewKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown &&
                         (event.key == Key.Menu || (event.key == Key.F10 && event.isShiftPressed)) &&

@@ -193,6 +193,14 @@ fun DetailBackButton(
 fun pageBackIcon(): ImageVector =
     if (usesLensLook()) MetrolistIcons.AutoMirrored.Filled.KeyboardArrowLeft else MetrolistIcons.AutoMirrored.Filled.ArrowBack
 
+/** Lines the back button of a page up with the content below it on a television, and keeps its focus clear of the title. */
+@Composable
+fun Modifier.pageBackInset(): Modifier = if (usesLensTvLook()) padding(start = LensTvPageInset - 4.dp, end = 12.dp) else this
+
+/** The same for the last button on the other side. */
+@Composable
+fun Modifier.pageActionInset(): Modifier = if (usesLensTvLook()) padding(end = LensTvPageInset - 8.dp) else this
+
 /** A button in the top corner of a page. Lens draws it as a round glass button. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

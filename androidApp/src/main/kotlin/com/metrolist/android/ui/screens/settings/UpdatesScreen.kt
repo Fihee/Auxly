@@ -151,6 +151,7 @@ import com.metrolist.shared.generated.resources.updates_size
 import com.metrolist.shared.generated.resources.updates_status_current
 import com.metrolist.shared.generated.resources.updates_title
 import com.metrolist.shared.generated.resources.updates_version
+import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.LocalSettingsPageHasTopBar
@@ -584,7 +585,7 @@ fun UpdateDetailsScreen(
                     modifier = Modifier.lensTvBackdrop(),
                     title = {},
                     navigationIcon = {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = onNavigateBack, modifier = Modifier.pageBackInset(), shapes = IconButtonDefaults.shapes()) {
                             Icon(
                                 MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(if (crashRecovery) Res.string.crash_back else Res.string.back),

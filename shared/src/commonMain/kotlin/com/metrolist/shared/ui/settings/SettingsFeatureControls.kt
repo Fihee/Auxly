@@ -93,6 +93,7 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.lyricsProviderName
+import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.parseThemeSeedColor
 import com.metrolist.shared.ui.theme.themeColorScheme
 import org.jetbrains.compose.resources.stringResource
@@ -181,7 +182,7 @@ internal fun CanvasContentOrderSetting(
                     },
                 )
             }
-            if (index < availableSources.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (index < availableSources.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
         }
     }
 }
@@ -220,7 +221,7 @@ internal fun LyricsProviderOrderSetting() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
         ReorderableColumn(
             list = providerOrder,
             onSettle = { from, to -> move(from, to, feedback = false) },
@@ -257,7 +258,7 @@ internal fun LyricsProviderOrderSetting() {
                             )
                         }
                         if (index < providerOrder.lastIndex) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
                         }
                     }
                 }

@@ -157,6 +157,7 @@ import com.metrolist.shared.ui.components.TouchPullToRefreshBox
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
 import com.metrolist.shared.ui.components.topPlaylistOrderControlsText
 import com.metrolist.shared.ui.design.lens.lensTvBackdrop
@@ -766,7 +767,7 @@ fun AutoPlaylistScreen(
                     navigationIcon = {
                         PageBarButton(
                             onClick = onBackClick,
-                            modifier = Modifier.padding(horizontal = 4.dp),
+                            modifier = Modifier.padding(horizontal = 4.dp).pageBackInset(),
                         ) {
                             Icon(pageBackIcon(), contentDescription = stringResource(Res.string.back))
                         }

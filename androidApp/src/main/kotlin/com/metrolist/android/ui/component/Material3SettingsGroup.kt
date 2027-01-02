@@ -154,9 +154,9 @@ private fun Material3SettingsItemRow(
                 .fillMaxWidth()
                 .bringIntoViewRequester(bringIntoViewRequester)
                 .padding(horizontal = horizontalPadding)
+                .focusOutline(shape)
                 .clip(shape)
                 .background(color = backgroundColor)
-                .focusOutline(shape)
                 .then(
                     if (item.checked != null) {
                         Modifier.toggleable(

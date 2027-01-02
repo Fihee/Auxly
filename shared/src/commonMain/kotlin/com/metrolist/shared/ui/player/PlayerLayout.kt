@@ -206,6 +206,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.ui.theme.dimmed
+import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.resizeMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -910,7 +911,7 @@ private fun LandscapePlayerCollapseButton(
                     if (isClassic) {
                         classicPlayerControlContainerColor()
                     } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        MaterialTheme.colorScheme.surfaceVariant.faded(0.5f)
                     },
                 contentColor =
                     if (isClassic) {

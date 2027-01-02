@@ -185,6 +185,7 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.loadingShimmer
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.components.rememberCurrentSongArtworkRotation
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -196,6 +197,7 @@ import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.widthBreakpoint
+import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.morphSafe
 import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.tv.tvCarouselItem
@@ -352,7 +354,7 @@ private fun ArtistScreenLayout(
         }
         if (!hasContent && !isLoading && onBackClick != null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PageBarButton(onClick = onBackClick) {
+                PageBarButton(onClick = onBackClick, modifier = Modifier.pageBackInset()) {
                     Icon(pageBackIcon(), stringResource(Res.string.back))
                 }
             }
@@ -768,7 +770,11 @@ private fun ArtistTopAppBarOverlay(
         },
         navigationIcon = {
             if (onBackClick != null) {
-                IconButton(onClick = onBackClick, modifier = buttonModifier, shapes = IconButtonDefaults.shapes()) {
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier.pageBackInset().then(buttonModifier),
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
                     Icon(pageBackIcon(), stringResource(Res.string.back), tint = iconColor)
                 }
             }
@@ -1167,7 +1173,7 @@ private fun ArtistHeader(
             val isBlocked = BlockedContent.isArtistBlocked(artist.id)
             val pillContainer =
                 if (isLightSurface) {
-                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
+                    MaterialTheme.colorScheme.surfaceContainerHighest.faded(0.85f)
                 } else {
                     Color.White.copy(alpha = 0.16f)
                 }
@@ -2208,7 +2214,7 @@ private fun ArtistCompactSongColumn(
                 if (index < songs.lastIndex) {
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 62.dp, end = 6.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        color = MaterialTheme.colorScheme.outlineVariant.faded(0.35f),
                     )
                 }
             }

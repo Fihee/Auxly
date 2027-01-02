@@ -88,6 +88,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalInnerTube
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.ExpressiveSwitch
+import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -433,7 +434,12 @@ fun TokenLoginScreen(
             LargeTopAppBar(
                 title = { Text(stringResource(Res.string.token_login_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack, enabled = !isSaving, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.pageBackInset(),
+                        enabled = !isSaving,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
                         Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                     }
                 },

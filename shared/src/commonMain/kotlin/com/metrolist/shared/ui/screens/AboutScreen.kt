@@ -89,6 +89,7 @@ import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -188,7 +189,7 @@ fun AboutScreen(
                 CollapsingTopAppBar(
                     title = text.title,
                     navigationIcon = {
-                        PageBarButton(onClick = onNavigateBack) {
+                        PageBarButton(onClick = onNavigateBack, modifier = Modifier.pageBackInset()) {
                             Icon(pageBackIcon(), stringResource(Res.string.back))
                         }
                     },

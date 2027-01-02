@@ -188,6 +188,7 @@ import com.metrolist.shared.ui.menu.cursorContextMenu
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
@@ -1135,7 +1136,7 @@ private fun QueueBottomToolbar(
         Surface(
             modifier = Modifier.width(176.dp).height(72.dp),
             shape = RoundedCornerShape(36.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest.faded(0.85f),
         ) {
             Row(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),

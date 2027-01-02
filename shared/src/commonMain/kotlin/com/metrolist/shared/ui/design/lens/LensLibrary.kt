@@ -106,7 +106,7 @@ internal fun LensLibraryBack(
             onBack,
             Modifier.graphicsLayer { translationX = -6.dp.toPx() },
         )
-        LensSectionHeading(title)
+        LensSectionHeading(title, Modifier.padding(start = if (usesLensTvLook()) 6.dp else 0.dp))
     }
 }
 

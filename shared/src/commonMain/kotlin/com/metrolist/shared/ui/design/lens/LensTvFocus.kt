@@ -44,11 +44,11 @@ internal enum class LensTvFocus {
     HALO,
 }
 
-private val LiftDistance = 7.dp
+private val LiftDistance = 6.dp
 private const val MAX_LIFT = 1.08f
 
 /** How far the sheet of glass reaches past a row or card, so nothing touches its edge. */
-private val PlateReachX = 8.dp
+private val PlateReachX = 7.dp
 private val PlateReachY = 5.dp
 
 /** Inverts the colors and lets the faint fill of a control vanish, which would look like dirt on the bright glass. */

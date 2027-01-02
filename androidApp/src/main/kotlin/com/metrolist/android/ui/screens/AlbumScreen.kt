@@ -91,7 +91,9 @@ import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.components.pageActionInset
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
@@ -285,7 +287,7 @@ fun AlbumScreen(
                             icon = pageBackIcon(),
                             contentDescription = stringResource(Res.string.back),
                             onClick = onBackClick,
-                            modifier = Modifier.padding(start = 4.dp),
+                            modifier = Modifier.padding(start = 4.dp).pageBackInset(),
                         )
                     },
                     actions = {
@@ -293,7 +295,7 @@ fun AlbumScreen(
                             icon = MetrolistIcons.Default.MoreVert,
                             contentDescription = stringResource(Res.string.more_actions),
                             onClick = { showMenu = true },
-                            modifier = Modifier.padding(end = 4.dp).navigationPopupSource(),
+                            modifier = Modifier.padding(end = 4.dp).pageActionInset().navigationPopupSource(),
                         )
                     },
                     colors =

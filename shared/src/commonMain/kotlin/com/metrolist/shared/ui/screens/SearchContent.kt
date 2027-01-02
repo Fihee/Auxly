@@ -164,6 +164,7 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.gridCellInset
 import com.metrolist.shared.ui.theme.gridCellShape
 import com.metrolist.shared.ui.tv.RequestTvFocus
@@ -1341,7 +1342,7 @@ private fun TopResultCard(
                         Modifier
                             .matchParentSize()
                             .background(
-                                MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.66f),
+                                MaterialTheme.colorScheme.surfaceBright.faded(0.66f),
                             ),
                 )
             }
@@ -1447,7 +1448,7 @@ private fun TopResultCard(
                                         border =
                                             androidx.compose.foundation.BorderStroke(
                                                 1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                                MaterialTheme.colorScheme.outlineVariant.faded(0.5f),
                                             ),
                                     ) {
                                         Row(
@@ -1472,7 +1473,7 @@ private fun TopResultCard(
                             }
                         }
 
-                        Spacer(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)))
+                        Spacer(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant.faded(0.2f)))
                         Spacer(Modifier.width(8.dp))
 
                         Column(
@@ -1569,7 +1570,7 @@ private fun TopResultCard(
                             if (relatedItems.isNotEmpty()) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    color = MaterialTheme.colorScheme.outlineVariant.faded(0.35f),
                                 )
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
@@ -1744,7 +1745,7 @@ private fun TopResultCard(
                                                 border =
                                                     androidx.compose.foundation.BorderStroke(
                                                         1.dp,
-                                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                                        MaterialTheme.colorScheme.outlineVariant.faded(0.5f),
                                                     ),
                                             ) {
                                                 Row(
@@ -1812,7 +1813,7 @@ private fun TopResultCard(
                                         border =
                                             androidx.compose.foundation.BorderStroke(
                                                 1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                                MaterialTheme.colorScheme.outlineVariant.faded(0.5f),
                                             ),
                                     ) {
                                         Row(

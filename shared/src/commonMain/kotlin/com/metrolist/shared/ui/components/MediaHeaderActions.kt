@@ -81,6 +81,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.theme.dimmed
+import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
@@ -276,7 +277,7 @@ fun CompactSearchBar(
     Surface(
         modifier = modifier.height(46.dp),
         shape = RoundedCornerShape(100.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest.faded(0.85f),
     ) {
         Row(
             modifier =

@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.theme.gridCellInset
@@ -36,6 +37,7 @@ fun LibraryItemContainer(
     val shape = gridCellShape()
     Row(
         Modifier
+            .then(if (usesLensTvLook()) Modifier.focusOutline(shape) else Modifier)
             .clip(shape)
             .background(LocalSwipeRowColor.current)
             .onSecondaryClick(onMenuClick)

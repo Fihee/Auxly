@@ -71,6 +71,7 @@ import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.utils.ContentBlurAvailability
 import com.metrolist.shared.ui.utils.LocalContentBackdrop
@@ -463,7 +464,7 @@ private fun MiniPlayerButtonsSetting(
             key(button) {
                 ReorderableItem {
                     Column(Modifier.background(MaterialTheme.colorScheme.settingsRowContainerColor())) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
                         MiniPlayerButtonRow(
                             button = button,
                             checked = true,
@@ -485,7 +486,7 @@ private fun MiniPlayerButtonsSetting(
         }
         hidden.forEach { button ->
             key(button) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
                 MiniPlayerButtonRow(
                     button = button,
                     checked = false,

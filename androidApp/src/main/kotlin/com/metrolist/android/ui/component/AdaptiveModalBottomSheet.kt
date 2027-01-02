@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -47,6 +48,9 @@ import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.ModalSheetState
 import com.metrolist.shared.ui.components.SheetHeader
 import com.metrolist.shared.ui.components.rememberModalSheetState
+import com.metrolist.shared.ui.design.lens.LensTvClearColors
+import com.metrolist.shared.ui.design.lens.lensTvGlass
+import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.android.ui.component.DensityAwareDialog as Dialog
 
@@ -95,26 +99,31 @@ fun AdaptiveModalBottomSheet(
                 withFrameNanos { }
                 initialFocusRequester.requestFocus()
             }
+            val glass = usesLensTvLook()
             Surface(
                 modifier =
                     modifier
                         .ignoreHeldActivationRelease()
                         .fillMaxWidth()
                         .widthIn(max = sheetMaxWidth)
-                        .heightIn(max = 640.dp),
+                        .heightIn(max = 640.dp)
+                        .then(if (glass) Modifier.lensTvGlass(ComponentShapes.MenuExteriorShape) else Modifier),
                 shape = ComponentShapes.MenuExteriorShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .focusRequester(initialFocusRequester)
-                            .focusGroup()
-                            .focusRestorer()
-                            .padding(24.dp),
-                    content = content,
-                )
+                LensTvClearColors {
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .focusRequester(initialFocusRequester)
+                                .focusGroup()
+                                .focusRestorer()
+                                .padding(24.dp),
+                        content = content,
+                    )
+                }
             }
         }
     } else {

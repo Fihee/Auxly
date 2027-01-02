@@ -128,7 +128,9 @@ import com.metrolist.shared.ui.components.CrossfadeArtwork
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.lyrics.LyricsOffsetEditor
 import com.metrolist.shared.ui.components.repeatContentDescription
+import com.metrolist.shared.ui.design.lens.LensTvFocus
 import com.metrolist.shared.ui.design.lens.drawGlassRim
+import com.metrolist.shared.ui.design.lens.lensTvFocus
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
@@ -1004,9 +1006,8 @@ private fun LensTvQueueCover(
                 scaleX = scale
                 scaleY = scale
                 alpha = coverAlpha
-            }.background(if (focused) color else Color.Transparent, shape)
-            .padding(3.dp)
-            .clip(RoundedCornerShape(PlayerArtworkCornerRadius - 3.dp))
+            }.lensTvFocus(shape, color, LensTvFocus.PLATE, focused)
+            .clip(shape)
             .combinedClickable(
                 interactionSource = null,
                 indication = null,

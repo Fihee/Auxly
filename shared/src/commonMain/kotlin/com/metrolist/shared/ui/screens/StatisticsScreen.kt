@@ -164,6 +164,7 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isAiLabeled
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.withStaticCorners
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -554,7 +555,7 @@ fun StatisticsScreen(
 
 @Composable
 private fun BackButton(onBack: () -> Unit) {
-    PageBarButton(onClick = onBack) {
+    PageBarButton(onClick = onBack, modifier = Modifier.pageBackInset()) {
         Icon(pageBackIcon(), stringResource(Res.string.back))
     }
 }

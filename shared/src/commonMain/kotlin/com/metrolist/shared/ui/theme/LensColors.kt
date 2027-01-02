@@ -167,6 +167,9 @@ private fun ColorScheme.tvGlass(
     )
 }
 
+/** A weaker form of a container color. Glass colors are faint already, and setting their alpha would make them solid. */
+fun Color.faded(alpha: Float): Color = copy(alpha = if (this.alpha < 1f) this.alpha * alpha else alpha)
+
 /** The color of the page for what has to hide something, because television pages are see-through in the Lens look. */
 val ColorScheme.opaqueSurface: Color get() = surface.copy(alpha = 1f)
 

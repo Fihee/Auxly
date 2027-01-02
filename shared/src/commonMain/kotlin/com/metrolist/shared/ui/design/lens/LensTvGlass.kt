@@ -118,7 +118,7 @@ internal fun LensTvSolidColors(content: @Composable () -> Unit) {
 
 /** Makes what lies on [lensTvGlass] clear again inside a window with [LensTvSolidColors]. */
 @Composable
-internal fun LensTvClearColors(content: @Composable () -> Unit) {
+fun LensTvClearColors(content: @Composable () -> Unit) {
     val scheme = LocalLensTvClearColors.current
     if (scheme == null) {
         content()

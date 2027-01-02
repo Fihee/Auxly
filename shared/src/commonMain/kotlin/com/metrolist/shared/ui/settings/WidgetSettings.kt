@@ -56,6 +56,7 @@ import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.morphSafe
 import com.metrolist.shared.widget.WidgetContent
 import com.metrolist.shared.widget.WidgetControl
@@ -340,7 +341,7 @@ private fun WidgetButtonsSetting(
                 ReorderableItem {
                     Column(Modifier.background(MaterialTheme.colorScheme.settingsRowContainerColor())) {
                         val joined = layout.isJoined(index)
-                        if (!joined) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        if (!joined) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
                         WidgetControlRow(
                             control = control,
                             detail =
@@ -384,7 +385,7 @@ private fun WidgetButtonsSetting(
             }
         }
         hidden.forEach { control ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
             WidgetControlRow(
                 control = control,
                 detail = null,
@@ -395,7 +396,7 @@ private fun WidgetButtonsSetting(
                 leading = { Box(Modifier.padding(horizontal = 24.dp)) },
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
         Text(
             stringResource(
                 if (kind == WidgetKind.TURNTABLE) Res.string.widget_settings_corners_footer else Res.string.widget_settings_buttons_footer,

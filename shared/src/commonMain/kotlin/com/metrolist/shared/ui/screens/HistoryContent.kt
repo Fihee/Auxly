@@ -117,6 +117,7 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.isAiLabeled
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.MediaMenuSheet
 import com.metrolist.shared.ui.menu.historySelectionMenuModel
@@ -257,7 +258,7 @@ fun HistoryContent(
             CollapsingTopAppBar(
                 title = stringResource(Res.string.history),
                 navigationIcon = {
-                    PageBarButton(onClick = onNavigateBack) {
+                    PageBarButton(onClick = onNavigateBack, modifier = Modifier.pageBackInset()) {
                         Icon(pageBackIcon(), stringResource(Res.string.back))
                     }
                 },

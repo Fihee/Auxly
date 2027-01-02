@@ -134,6 +134,7 @@ import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberAlbumArtworkSource
+import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.gridCellInset
 import com.metrolist.shared.ui.theme.gridCellShape
 import com.metrolist.shared.ui.tv.tvCaptionInset
@@ -701,7 +702,7 @@ fun YTGridItem(
                     Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f))
+                        .background(MaterialTheme.colorScheme.surfaceContainer.faded(0.95f))
                         .padding(4.dp),
                     serverProgressPercent = item.playbackProgressPercent,
                 )

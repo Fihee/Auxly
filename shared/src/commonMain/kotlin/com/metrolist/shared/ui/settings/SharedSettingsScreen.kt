@@ -115,6 +115,7 @@ import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SwipeBackLayout
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.components.singleLineMarquee
 import com.metrolist.shared.ui.design.lens.LensChoicePills
 import com.metrolist.shared.ui.design.lens.LensSectionHeading
@@ -423,7 +424,7 @@ private fun CompactSettingsHome(
                             contentDescription = stringResource(Res.string.back),
                             onClick = host.onClose,
                             modifier =
-                                Modifier.focusProperties {
+                                Modifier.pageBackInset().focusProperties {
                                     if (isTv) down = contentFocusRequester
                                 },
                         )
@@ -511,7 +512,7 @@ private fun CompactSettingsDetail(
                         contentDescription = stringResource(Res.string.back),
                         onClick = onBack,
                         modifier =
-                            Modifier.focusProperties {
+                            Modifier.pageBackInset().focusProperties {
                                 if (isTv) down = contentFocusRequester
                             },
                     )
@@ -1092,9 +1093,9 @@ internal fun SettingsNavigationRow(
                 .heightIn(min = if (lens) 56.dp else 72.dp)
                 .settingsRowDivider(visible = !last && containerColor == null, start = 56.dp)
                 .then(focusModifier(shape))
+                .focusOutline(shape)
                 .clip(shape)
                 .background(rowColor)
-                .focusOutline(shape)
                 .clickable(interactionSource = interactionSource, indication = ripple(enableFocusIndication = false), onClick = onClick)
                 .padding(horizontal = if (containerColor == null) settingsRowPadding() else 16.dp, vertical = if (lens) 10.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1212,7 +1213,8 @@ private fun settingsScrolledBarColor(): Color =
     if (usesLensLook()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer
 
 @Composable
-private fun lensRowColor(pressed: Boolean): Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (pressed) 1f else 0f)
+private fun lensRowColor(pressed: Boolean): Color =
+    MaterialTheme.colorScheme.surfaceContainerHigh.let { if (pressed) it else it.copy(alpha = 0f) }
 
 private const val MAX_PILLS = 4
 private const val MAX_PILL_LETTERS = 48
@@ -1330,9 +1332,9 @@ private fun SettingsItemRow(
                     .fillMaxWidth()
                     .heightIn(min = if (lens) 56.dp else 72.dp)
                     .settingsRowDivider(visible = !last)
+                    .focusOutline(shape)
                     .clip(shape)
                     .background(background)
-                    .focusOutline(shape)
                     .then(
                         if (item.control == SettingsControl.SWITCH && item.checked != null) {
                             Modifier.toggleable(
