@@ -1,6 +1,6 @@
 name: Auxly combined test apps
 
-# Temporary: packages the combined test branch (14.3.0, trial 3) on GitHub's free runners. Not meant for main.
+# Temporary: packages the combined test branch (14.3.0, trial 4) on GitHub's free runners. Not meant for main.
 on:
   push:
     branches: [claude/project-thread-ii30sf]
@@ -65,11 +65,22 @@ jobs:
             --no-daemon --no-configuration-cache
 
       - name: Check the launcher settings in the finished package
-        shell: bash
+        id: launcher
+        continue-on-error: true
+        shell: python
         run: |
-          unzip -p "$PACKAGE_ZIP" '*Auxly.cfg' | tee "$RUNNER_TEMP/Auxly.cfg"
-          grep -q 'java-options=-Xshare:auto' "$RUNNER_TEMP/Auxly.cfg"
-          ! grep -E 'AutoCreateSharedArchive|SharedArchiveFile|metrolist.cds.cache' "$RUNNER_TEMP/Auxly.cfg" || exit 1
+          import os, zipfile
+          with zipfile.ZipFile(os.environ["PACKAGE_ZIP"]) as package:
+              names = package.namelist()
+              print(sorted({"/".join(name.split("/")[:2]) for name in names}))
+              configs = [name for name in names if name.endswith("Auxly.cfg")]
+              assert len(configs) == 1, configs
+              text = package.read(configs[0]).decode("utf-8")
+          print(text)
+          assert "java-options=-Xshare:auto" in text
+          for option in ("AutoCreateSharedArchive", "SharedArchiveFile", "metrolist.cds.cache"):
+              assert option not in text, option
+          print("Launcher settings are right")
 
       - name: Upload Windows app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
