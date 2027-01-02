@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -87,16 +86,17 @@ import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.CollectionSongsLoadingPlaceholder
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.screens.AlbumContent
 import com.metrolist.shared.ui.screens.albumContentText
 import com.metrolist.shared.ui.selection.rememberSelectionState
-import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.utils.ShareUrls
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -279,25 +279,20 @@ fun AlbumScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(
+                        PageBarButton(
+                            icon = pageBackIcon(),
+                            contentDescription = stringResource(Res.string.back),
                             onClick = onBackClick,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(
-                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(Res.string.back),
-                            )
-                        }
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
                     },
                     actions = {
-                        IconButton(
-                            modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                        PageBarButton(
+                            icon = MetrolistIcons.Default.MoreVert,
+                            contentDescription = stringResource(Res.string.more_actions),
                             onClick = { showMenu = true },
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(MetrolistIcons.Default.MoreVert, contentDescription = stringResource(Res.string.more_actions))
-                        }
+                            modifier = Modifier.padding(end = 4.dp).navigationPopupSource(),
+                        )
                     },
                     colors =
                         TopAppBarDefaults.topAppBarColors(

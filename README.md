@@ -122,7 +122,7 @@
 <p>
   <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest/download/Metrolist.ipa"><img alt="Download the iOS IPA" src="assets/badges/platform/ios-ipa.svg"></a>
 </p>
-<p><sub>For updates, add the <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest/download/metrolist-altstore.json">AltStore and SideStore source</a></sub></p>
+<p><sub>For updates, add the <a href="https://github.com/Fihee/Auxly/releases/latest/download/auxly-source.json">AltStore and SideStore source</a></sub></p>
 
 <h3>Windows</h3>
 <p><sub>Windows 10+</sub></p>

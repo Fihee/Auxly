@@ -134,6 +134,7 @@ import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.topPlaylistOrderControlsText
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.SpeedDialPinMenuItem
 import com.metrolist.shared.ui.menu.groupedMenuItemShapes
@@ -402,6 +403,7 @@ internal fun MobileLibrary(
                 label = stringResource(Res.string.new_playlist),
                 onClick = onCreatePlaylist,
                 state = rememberScrollingFabState(libraryGridState),
+                visible = !usesLensLook() || selectedFilter == LibraryFilter.PLAYLISTS,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bottomContentPadding).padding(16.dp),
             )
         }

@@ -371,7 +371,7 @@ android {
         applicationId = "io.github.fihee.auxly"
         minSdk = 24
         targetSdk = 37
-        versionCode = 158
+        versionCode = 159
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -421,6 +421,8 @@ android {
 
     buildTypes {
         release {
+            // The first Auxly apps were debug builds. Android only updates an app that keeps its ID.
+            applicationIdSuffix = ".debug"
             isMinifyEnabled = true
             isShrinkResources = true
             // The embedded git revision would make a rebuild from any other commit, even a store text fix, differ.

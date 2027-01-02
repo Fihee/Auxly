@@ -33,7 +33,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add_to_favorites
+import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.remove_from_favorites
+import com.metrolist.shared.ui.design.lens.LensPillButton
+import com.metrolist.shared.ui.design.lens.LensPillHeight
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
@@ -49,6 +53,10 @@ fun PlaylistHeaderActions(
     onFavorite: (() -> Unit)?,
     buttonHeight: Dp,
 ) {
+    if (usesLensLook()) {
+        LensHeaderActions(onPlayAll, onShuffle, shuffleLabel, showPlayback, isFavorite, onFavorite)
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -73,6 +81,37 @@ fun PlaylistHeaderActions(
                     Modifier.size(20.dp),
                 )
             }
+        }
+    }
+}
+
+/** Play and Shuffle as two equal quiet pills, with the heart beside them. */
+@Composable
+private fun LensHeaderActions(
+    onPlayAll: () -> Unit,
+    onShuffle: () -> Unit,
+    shuffleLabel: String,
+    showPlayback: Boolean,
+    isFavorite: Boolean,
+    onFavorite: (() -> Unit)?,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showPlayback) {
+            LensPillButton(stringResource(Res.string.play), MetrolistIcons.Default.PlayArrow, onPlayAll, Modifier.weight(1f))
+            LensPillButton(shuffleLabel, MetrolistIcons.Rounded.Shuffle, onShuffle, Modifier.weight(1f))
+        }
+        if (onFavorite != null) {
+            LensPillButton(
+                label = null,
+                icon = if (isFavorite) MetrolistIcons.Filled.Favorite else MetrolistIcons.Default.FavoriteBorder,
+                onClick = onFavorite,
+                modifier = Modifier.width(LensPillHeight),
+                contentDescription = stringResource(if (isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
+            )
         }
     }
 }

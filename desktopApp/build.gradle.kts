@@ -874,9 +874,9 @@ compose.desktop {
                 } else {
                     versionComponents.joinToString(".")
                 }
-            description = if (platform == "win") "Auxly" else "Metrolist"
-            copyright = "© 2026 Metrolist"
-            vendor = "MetrolistGroup"
+            description = "Auxly"
+            copyright = "© 2026 Metrolist and Auxly contributors"
+            vendor = "Auxly"
 
             appResourcesRootDir.set(nativeResourcesDir)
 
@@ -909,7 +909,7 @@ compose.desktop {
                     extraKeysRawXml =
                         """
                         <key>NSLocalNetworkUsageDescription</key>
-                        <string>Metrolist uses the local network to find and control casting devices.</string>
+                        <string>Auxly uses the local network to find and control casting devices.</string>
                         <key>NSBonjourServices</key>
                         <array>
                             <string>_fcast._tcp</string>
@@ -921,7 +921,7 @@ compose.desktop {
                         <array>
                             <dict>
                                 <key>CFBundleURLName</key>
-                                <string>Metrolist URL</string>
+                                <string>Auxly URL</string>
                                 <key>CFBundleURLSchemes</key>
                                 <array>
                                     <string>metrolist</string>
@@ -939,9 +939,10 @@ compose.desktop {
     }
 }
 
+// Without a saved archive HotSpot records one, and on Windows each class then takes about 5 ms to load.
 val cdsCache =
     when (platform) {
-        "win" -> "\$LOCALAPPDATA/Metrolist/cache"
+        "win" -> null
         "mac" -> "\$HOME/Library/Caches/com.metrolist.desktop"
         else -> "\$METROLIST_CDS_CACHE"
     }
@@ -959,14 +960,11 @@ afterEvaluate {
             runtimeImage.set(tasks.named<AbstractJLinkTask>("createReleaseRuntimeImage").flatMap { it.destinationDir })
         }
         if (name.startsWith("createReleaseDistributable") || name.startsWith("packageRelease")) {
-            launcherJvmArgs.addAll(
-                "-Dmetrolist.cds.cache=$cdsCache",
-                "-Xshare:auto",
-                "-XX:+VerifySharedSpaces",
-                "-XX:+AutoCreateSharedArchive",
-            )
-            val cache = cdsCache
-            launcherJvmArgs.add(sentryBundleId.map { "-XX:SharedArchiveFile=$cache/appcds-$it.jsa" })
+            launcherJvmArgs.addAll("-Xshare:auto", "-XX:+VerifySharedSpaces")
+            cdsCache?.let { cache ->
+                launcherJvmArgs.addAll("-Dmetrolist.cds.cache=$cache", "-XX:+AutoCreateSharedArchive")
+                launcherJvmArgs.add(sentryBundleId.map { "-XX:SharedArchiveFile=$cache/appcds-$it.jsa" })
+            }
         }
     }
 }

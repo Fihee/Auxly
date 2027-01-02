@@ -23,17 +23,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
 val CollectionHeaderHorizontalPadding = 16.dp
+
+/** The space beside the song rows, which have 8 dp of their own. Lens draws no card around them, so the covers meet the page edge. */
+@Composable
+internal fun songRowHorizontalPadding(): Dp = if (usesLensLook()) 8.dp else CollectionHeaderHorizontalPadding
 
 internal fun mediumCollectionArtworkSize(
     contentWidth: Dp,
@@ -46,7 +55,34 @@ internal fun mediumCollectionArtworkSize(
         contentHeight.coerceAtLeast(0.dp) * 0.4f,
     )
 
-fun collectionCoverShape(): RoundedCornerShape = RoundedCornerShape(28.dp)
+/** How much of the page the cover takes in Lens, where it sits centered above the title. */
+private const val LENS_COVER_WIDTH = 0.66f
+
+@Composable
+internal fun collectionCoverFraction(isWide: Boolean): Float = if (usesLensLook() && !isWide) LENS_COVER_WIDTH else 1f
+
+@Composable
+fun collectionTitleStyle(): TextStyle =
+    if (usesLensLook()) {
+        MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    } else {
+        MaterialTheme.typography.headlineMediumEmphasized
+    }
+
+@Composable
+internal fun collectionSectionStyle(): TextStyle =
+    MaterialTheme.typography.titleLargeEmphasized.let { if (usesLensLook()) it.copy(fontWeight = FontWeight.Bold) else it }
+
+@Composable
+fun collectionCreatorStyle(): TextStyle =
+    if (usesLensLook()) {
+        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal, textAlign = TextAlign.Center)
+    } else {
+        MaterialTheme.typography.titleLarge
+    }
+
+@Composable
+fun collectionCoverShape(): RoundedCornerShape = RoundedCornerShape(if (usesLensLook()) 12.dp else 28.dp)
 
 fun collectionInfoCardShape(): RoundedCornerShape = RoundedCornerShape(20.dp)
 
@@ -77,7 +113,17 @@ internal fun CollectionHeader(
                 CollectionInfoCard(Modifier.weight(1f), content)
             }
         } else {
-            artwork(Modifier.fillMaxWidth().aspectRatio(1f), if (isWide) 20.dp else 28.dp)
+            if (usesLensLook()) {
+                artwork(
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .fillMaxWidth(collectionCoverFraction(isWide))
+                        .aspectRatio(1f),
+                    12.dp,
+                )
+            } else {
+                artwork(Modifier.fillMaxWidth().aspectRatio(1f), if (isWide) 20.dp else 28.dp)
+            }
             Spacer(Modifier.height(16.dp))
             CollectionInfoCard(content = content)
         }
@@ -93,6 +139,15 @@ fun CollectionInfoCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (usesLensLook()) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = content,
+        )
+        return
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = collectionInfoCardShape(),
@@ -108,17 +163,53 @@ fun DetailBackButton(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    IconButton(
+    PageBarButton(
+        icon = pageBackIcon(),
+        contentDescription = stringResource(Res.string.go_back),
         onClick = onBackClick,
-        modifier = modifier.padding(start = 8.dp, top = 8.dp).tvFocusHighlight(CircleShape),
+        modifier = modifier.padding(start = 8.dp, top = 8.dp),
+    )
+}
+
+@Composable
+fun pageBackIcon(): ImageVector =
+    if (usesLensLook()) MetrolistIcons.AutoMirrored.Filled.KeyboardArrowLeft else MetrolistIcons.AutoMirrored.Filled.ArrowBack
+
+/** A button in the top corner of a page. Lens draws it as a round glass button. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun PageBarButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PageBarButton(onClick, modifier) { Icon(icon, contentDescription) }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun PageBarButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val lens = usesLensLook()
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.then(if (lens) Modifier.size(44.dp) else Modifier).tvFocusHighlight(CircleShape),
         shapes = IconButtonDefaults.shapes(),
-    ) {
-        Icon(
-            MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = stringResource(Res.string.go_back),
-            tint = MaterialTheme.colorScheme.onSurface,
-        )
-    }
+        colors =
+            if (lens) {
+                IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                )
+            } else {
+                IconButtonDefaults.iconButtonColors()
+            },
+        content = content,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -142,19 +233,17 @@ fun CollectionHeaderNavigation(
                 }
                 DetailBackButton(onBackClick)
                 if (onMoreOptions != null) {
-                    IconButton(
+                    PageBarButton(
+                        icon = MetrolistIcons.Default.MoreVert,
+                        contentDescription = stringResource(Res.string.more_options),
                         onClick = onMoreOptions,
                         modifier =
                             Modifier
                                 .align(
                                     Alignment.TopEnd,
                                 ).padding(end = 8.dp, top = 8.dp)
-                                .tvFocusHighlight(CircleShape)
                                 .navigationPopupSource(),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
-                    }
+                    )
                 }
             }
         }
