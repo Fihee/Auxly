@@ -152,6 +152,7 @@ fun BrowseContent(
         page.sections.any { it.items.isNotEmpty() } && page.sections.all { section -> section.items.all { it is BrowseItem } }
     val lensTv = usesLensTvLook()
     val lens = usesLensLook() || lensTv
+    val usesFixedBar = lensTv || (lens && onBackClick == null)
     // The pages of the side menu show the colors behind them on a television. Pages opened from them cover the page below.
     val showsAmbience = lensTv && onBackClick == null
     val barColor = if (showsAmbience || !lensTv) Color.Transparent else MaterialTheme.colorScheme.surface
@@ -176,10 +177,11 @@ fun BrowseContent(
         modifier =
             modifier
                 .then(if (lens && !lensTv) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
+                // Without a bar that collapses, the connection would take every scroll for itself.
+                .then(if (usesFixedBar) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)),
         containerColor = if (showsAmbience || (lens && !lensTv)) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            if (lensTv || (lens && onBackClick == null)) {
+            if (usesFixedBar) {
                 TopAppBar(
                     title = {
                         LensTitle(
