@@ -1,6 +1,7 @@
 package com.metrolist.shared.karaoke.mic
 
 import com.metrolist.shared.playback.ffmpeg.LinuxAudioOutput
+import com.metrolist.shared.playback.ffmpeg.WindowsAudioScheduling
 import com.metrolist.shared.settings.PhoneMicSource
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.utils.Logger
@@ -51,6 +52,7 @@ private class DesktopVoiceOutput : VoiceOutput {
         val frames = ByteArray(MIC_FRAMES * 4)
         try {
             while (!closed.get()) {
+                awaitVoice()
                 buffer.pull(voice, MIC_FRAMES)
                 for (index in voice.indices) {
                     val low = voice[index].toByte()
@@ -67,6 +69,8 @@ private class DesktopVoiceOutput : VoiceOutput {
                         failed = true
                         return
                     }
+                    // PipeWire returns at once when it is full. Java Sound waits by itself.
+                    if (written == 0) Thread.sleep(1)
                     offset += written
                 }
             }
@@ -77,6 +81,16 @@ private class DesktopVoiceOutput : VoiceOutput {
             sink.close()
         }
     }
+
+    /**
+     * The line takes its sound in bursts, so the voice often runs out while the line still holds plenty. Silence for a late
+     * packet would be heard although there is time to wait for it.
+     */
+    private fun awaitVoice() {
+        while (buffer.waiting < MIC_FRAMES && sink.bufferSize - sink.available() > sink.bufferSize / 2 && !closed.get()) {
+            Thread.sleep(1)
+        }
+    }
 }
 
 internal actual fun holdLowLatencyWifi(): () -> Unit = {}
@@ -85,5 +99,9 @@ internal actual fun startAudioThread(
     name: String,
     block: () -> Unit,
 ) {
-    val _ = thread(name = name, isDaemon = true, priority = Thread.MAX_PRIORITY) { block() }
+    val _ =
+        thread(name = name, isDaemon = true, priority = Thread.MAX_PRIORITY) {
+            WindowsAudioScheduling.prioritizeCurrentThread()
+            block()
+        }
 }
