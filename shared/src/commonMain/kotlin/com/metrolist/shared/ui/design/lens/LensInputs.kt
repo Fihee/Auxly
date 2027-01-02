@@ -57,6 +57,7 @@ internal fun LensTextField(
     placeholder: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -65,6 +66,7 @@ internal fun LensTextField(
     val focused by interactionSource.collectIsFocusedAsState()
     BasicTextField(
         state = state,
+        enabled = enabled,
         modifier = modifier.fillMaxWidth().semantics { contentDescription = placeholder },
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
         cursorBrush = SolidColor(scheme.onSurface),
