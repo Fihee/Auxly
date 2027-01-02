@@ -4,8 +4,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -17,7 +23,59 @@ import com.metrolist.shared.ui.LocalIsTv
 @ReadOnlyComposable
 fun usesLensLook(): Boolean = Settings.shared.usesLensLook && !LocalIsTv.current
 
-/** The fill of the floating bars. Opaque, because blurring live content behind them on every scrolled frame is too slow on phones. */
+/**
+ * Liquid Glass: shows [backdrop] blurred, bent at the rim and lit from above, behind whatever this modifier is on.
+ *
+ * Use it for what floats over content, such as bars, round buttons, menus and sheets. Lists, cards and covers stay plain.
+ *
+ * @param tint A color the glass takes on, for a selected or main action. Its alpha says how strongly.
+ * @param highlighted Brighter glass, for a selected or focused part.
+ * @param light How far a touch lights the glass up, from 0 to 1. Only drawing reads it, so it can change on every frame.
+ */
+@Composable
+fun Modifier.lensGlass(
+    shape: Shape,
+    tint: Color = Color.Unspecified,
+    highlighted: Boolean = false,
+    backdrop: LensBackdrop? = LocalLensBackdrop.current,
+    light: () -> Float = NoLight,
+): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < 0.5f
+    val base = lensGlassColor()
+    val colors =
+        remember(base, scheme.surface, dark, tint, highlighted) {
+            val light = if (highlighted) 0.14f else 0f
+            val fill =
+                if (dark) {
+                    lerp(
+                        base,
+                        Color.White,
+                        light,
+                    ).copy(alpha = 0.4f)
+                } else {
+                    Color.White.copy(alpha = if (highlighted) 0.75f else 0.55f)
+                }
+            val solid = if (dark) lerp(base, Color.White, light) else base
+            LensGlassColors(
+                page = scheme.surface,
+                fill = if (tint.isSpecified) tint.compositeOver(fill) else fill,
+                solidFill = (if (tint.isSpecified) tint.compositeOver(solid) else solid).copy(alpha = 1f),
+                edgeTop = Color.White.copy(alpha = if (dark) 0.42f else 0.9f),
+                edgeMiddle = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f),
+                edgeBottom = if (dark) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.12f),
+                sheen = Color.White.copy(alpha = if (dark) 0.1f else 0.35f),
+            )
+        }
+    return this then LensGlassElement(shape, colors, backdrop, light)
+}
+
+/** The room beside the tab bar and the mini player, as measured in Apple Music. */
+internal val LensBarSideGap = 21.dp
+
+private val NoLight = { 0f }
+
+/** The solid color that stands in for glass. */
 @Composable
 fun lensGlassColor(): Color {
     val scheme = MaterialTheme.colorScheme
