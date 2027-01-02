@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.model.AlbumItem
+import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.ui.components.CollectionPreviews
 import kotlin.math.abs
@@ -36,12 +37,12 @@ import kotlin.uuid.Uuid
 val LocalAlbumArtworkSource = staticCompositionLocalOf<String?> { null }
 
 class AlbumArtworkSource(
-    private val album: AlbumItem,
+    private val item: YTItem,
     val token: String,
     private val navigate: () -> Unit,
 ) {
     fun select() {
-        CollectionPreviews.record(album)
+        CollectionPreviews.record(item)
         navigate()
     }
 
@@ -52,7 +53,7 @@ class AlbumArtworkSource(
         includePageSource: Boolean = true,
     ): Modifier =
         (if (includePageSource) Modifier.navigationPageSource(token) else Modifier)
-            .albumArtworkTransition(album.id, AlbumArtworkRole.Card, cornerRadius, token, carouselItem)
+            .albumArtworkTransition(item.id, AlbumArtworkRole.Card, cornerRadius, token, carouselItem)
 }
 
 @Composable
@@ -60,12 +61,18 @@ fun rememberAlbumArtworkSource(
     item: YTItem,
     onClick: (() -> Unit)?,
 ): AlbumArtworkSource? {
-    if (onClick == null || item !is AlbumItem ||
-        navigationPattern(LocalNavigationRoute.current, Screen.Album(item.id)) != NavigationPattern.Expressive
+    val page =
+        when (item) {
+            is AlbumItem -> Screen.Album(item.id)
+            is PlaylistItem -> Screen.Playlist(item.id)
+            else -> null
+        }
+    if (onClick == null || page == null ||
+        navigationPattern(LocalNavigationRoute.current, page) != NavigationPattern.Expressive
     ) {
         return null
     }
-    // Saved with the page, so the album still finds this card after the page was disposed behind it.
+    // Saved with the page, so the page still finds this card after the page was disposed behind it.
     val token = rememberSaveable(item.id) { Uuid.random().toString() }
     return AlbumArtworkSource(item, token, onClick)
 }

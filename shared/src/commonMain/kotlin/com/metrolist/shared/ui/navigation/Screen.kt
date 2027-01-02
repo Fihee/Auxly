@@ -94,6 +94,7 @@ sealed class Screen : NavKey {
         val id: String,
         val galleryEnabled: Boolean = false,
         val thumbnailHint: String? = null,
+        val artworkSource: String? = null,
     ) : Screen()
 
     @Serializable
@@ -186,6 +187,30 @@ sealed class Screen : NavKey {
         val type: String,
     ) : Screen()
 }
+
+/** The card whose cover grew into this page. */
+internal val Screen.pageArtworkSource: String?
+    get() =
+        when (this) {
+            is Screen.Album -> artworkSource
+            is Screen.Playlist -> artworkSource
+            else -> null
+        }
+
+internal val Screen.pageArtworkId: String?
+    get() =
+        when (this) {
+            is Screen.Album -> id
+            is Screen.Playlist -> id
+            else -> null
+        }
+
+internal fun Screen.withPageArtworkSource(source: String?): Screen =
+    when (this) {
+        is Screen.Album -> copy(artworkSource = artworkSource ?: source)
+        is Screen.Playlist -> copy(artworkSource = artworkSource ?: source)
+        else -> this
+    }
 
 val Screen.navigationId: String?
     get() =

@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -73,6 +74,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.player.LocalPlayerArtworkHandoff
 import com.metrolist.shared.ui.player.PlayerArtworkHandoff
@@ -216,6 +218,7 @@ fun BottomSheet(
     val density = LocalDensity.current
     val container = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerSheetContainerState() else null }
     val artworkHandoff = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerArtworkHandoff() else null }
+    SideEffect { artworkHandoff?.flight?.progress = { state.progress } }
     val outlineCache = remember { PlayerSheetOutlineCache() }
     val motionScheme = MaterialTheme.motionScheme
     val motion = remember(motionScheme) { PlayerSheetMotion(motionScheme) }
@@ -418,6 +421,7 @@ fun BottomSheet(
                     }
                     // The graphicsLayer above already clips to this outline; clipping again doubles the path mask cost.
                     drawContent()
+                    artworkHandoff?.flight?.draw(this, container?.coordinates)
                     if (style?.border != null && bounds != null && progress < 1f) {
                         drawOutline(outline, style.border.brush, alpha = 1f - progress, style = Stroke(style.border.width.toPx() * 2f))
                     }
@@ -434,7 +438,9 @@ fun BottomSheet(
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {
-                                if (!state.isCollapsed && !state.isDismissed && expandedAlpha(state.progress) > 0f) {
+                                // The flying cover needs to know where it lands before the player becomes visible.
+                                val isNeeded = expandedAlpha(state.progress) > 0f || (artworkHandoff != null && state.progress > 0f)
+                                if (!state.isCollapsed && !state.isDismissed && isNeeded) {
                                     placeable.placeRelative(0, 0)
                                 }
                             }
@@ -522,6 +528,8 @@ class BottomSheetState(
     initialAnchor: Int = DISMISSED_ANCHOR,
     private val spatialSpec: AnimationSpec<Dp>,
     private val isDismissible: Boolean = true,
+    private val openSpec: AnimationSpec<Dp> = spatialSpec,
+    private val pixelsToDp: (Float) -> Dp = { 0.dp },
 ) : DraggableState by draggableState {
     var collapsedBound by mutableStateOf(initialCollapsedBound)
         private set
@@ -632,28 +640,26 @@ class BottomSheetState(
         if (expandedBound > collapsedBound) (value - collapsedBound) / (expandedBound - collapsedBound) else 0f
     }
 
-    fun collapse(animationSpec: AnimationSpec<Dp>): Job {
+    fun collapse(
+        animationSpec: AnimationSpec<Dp>,
+        initialVelocity: Dp = animatable.velocity,
+    ): Job {
         onDismissComplete = null
         changeAnchor(COLLAPSED_ANCHOR)
         return coroutineScope.launch {
-            animatable.animateTo(collapsedBound, animationSpec)
+            animatable.animateTo(collapsedBound, animationSpec, initialVelocity)
         }
     }
 
-    fun expand(animationSpec: AnimationSpec<Dp>) {
+    fun expand(
+        animationSpec: AnimationSpec<Dp>,
+        initialVelocity: Dp = animatable.velocity,
+    ) {
         onDismissComplete = null
         changeAnchor(EXPANDED_ANCHOR)
         coroutineScope.launch {
-            animatable.upperBound?.let { animatable.animateTo(it, animationSpec) }
+            animatable.upperBound?.let { animatable.animateTo(it, animationSpec, initialVelocity) }
         }
-    }
-
-    private fun collapse() {
-        collapse(spatialSpec)
-    }
-
-    private fun expand() {
-        expand(spatialSpec)
     }
 
     fun collapseSoft() {
@@ -661,7 +667,7 @@ class BottomSheetState(
     }
 
     fun expandSoft() {
-        expand(spatialSpec)
+        expand(openSpec)
     }
 
     fun dismiss(onComplete: (() -> Unit)? = null) {
@@ -726,13 +732,15 @@ class BottomSheetState(
         velocity: Float,
         onDismiss: (() -> Unit)?,
     ) {
+        // The sheet leaves the finger at the speed it had.
+        val speed = pixelsToDp(velocity)
         if (velocity > 250) {
-            expand()
+            expand(openSpec, speed)
         } else if (velocity < -250) {
             if (value < collapsedBound && onDismiss != null) {
                 dismiss(onDismiss)
             } else {
-                collapse()
+                collapse(spatialSpec, speed)
             }
         } else {
             val dismissThreshold = dismissedBound + (collapsedBound - dismissedBound) / 2
@@ -743,16 +751,16 @@ class BottomSheetState(
                     if (onDismiss != null) {
                         dismiss(onDismiss)
                     } else {
-                        collapse()
+                        collapse(spatialSpec, speed)
                     }
                 }
 
                 value < expandThreshold -> {
-                    collapse()
+                    collapse(spatialSpec, speed)
                 }
 
                 else -> {
-                    expand()
+                    expand(openSpec, speed)
                 }
             }
         }
@@ -864,8 +872,10 @@ fun rememberBottomSheetState(
         }
     val currentDensity by rememberUpdatedState(density)
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
+    // The sheet cannot pass the top of the screen, so a bounce there would end in a jolt.
+    val openSpec = if (Settings.shared.usesLensLook) MaterialTheme.motionScheme.slowSpatialSpec<Dp>() else spatialSpec
     val state =
-        remember(coroutineScope, spatialSpec, isDismissible) {
+        remember(coroutineScope, spatialSpec, openSpec, isDismissible) {
             BottomSheetState(
                 draggableState =
                     DraggableState { delta ->
@@ -880,6 +890,8 @@ fun rememberBottomSheetState(
                 initialAnchor = previousAnchor,
                 spatialSpec = spatialSpec,
                 isDismissible = isDismissible,
+                openSpec = openSpec,
+                pixelsToDp = { with(currentDensity) { it.toDp() } },
             )
         }
     LaunchedEffect(state, dismissedBound, expandedBound, collapsedBound) {
