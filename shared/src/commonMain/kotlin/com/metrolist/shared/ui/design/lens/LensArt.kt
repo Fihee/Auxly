@@ -35,6 +35,11 @@ import kotlinx.coroutines.withContext
 
 private const val ART_SAMPLE_SIZE = 16
 private const val ART_FADE_MILLIS = 700
+private const val VIVID_SATURATION = 1.5f
+
+/** Dark covers get this much light, so their colors still show through the shade. */
+private const val MIN_BRIGHTNESS = 0.24f
+private const val MAX_LIFT = 2.2f
 
 /**
  * The colors of a cover, reduced to a few pixels and softened once. Stretching them over a page costs one small image per
@@ -108,9 +113,9 @@ fun Modifier.lensArtBackground(art: LensArt? = LocalLensArt.current): Modifier {
         remember(surface) {
             val dark = surface.luminance() < 0.5f
             Brush.verticalGradient(
-                0f to surface.copy(alpha = if (dark) 0.42f else 0.5f),
-                0.45f to surface.copy(alpha = if (dark) 0.72f else 0.76f),
-                1f to surface.copy(alpha = if (dark) 0.88f else 0.9f),
+                0f to surface.copy(alpha = if (dark) 0.3f else 0.55f),
+                0.45f to surface.copy(alpha = if (dark) 0.62f else 0.74f),
+                1f to surface.copy(alpha = if (dark) 0.84f else 0.86f),
             )
         }
     return drawBehind {
@@ -147,7 +152,7 @@ private fun ImageBitmap.softened(): ImageBitmap {
     val rows = height
     var pixels = IntArray(columns * rows).also { readPixels(it) }
     repeat(3) { pixels = pixels.averaged(columns, rows, radius = 2) }
-    return pixelsToImageBitmap(pixels, columns, rows)
+    return pixelsToImageBitmap(IntArray(pixels.size) { pixels[it].vivid() }, columns, rows)
 }
 
 private fun IntArray.averaged(
@@ -178,3 +183,14 @@ private fun IntArray.averaged(
 /** Still glass over the colors of the cover at [url]. */
 @Composable
 fun rememberLensArtBackdrop(url: String?): LensBackdrop = rememberLensArtBackdrop(rememberLensArt(url))
+
+/** Averaging grays the colors of a cover, so this brings them back. Gray covers stay gray. */
+private fun Int.vivid(): Int {
+    val color = Color(this)
+    val gray = color.red * 0.2126f + color.green * 0.7152f + color.blue * 0.0722f
+    val lift = if (gray < MIN_BRIGHTNESS) MIN_BRIGHTNESS / gray.coerceAtLeast(0.02f) else 1f
+
+    fun channel(value: Float): Int =
+        (((gray + (value - gray) * VIVID_SATURATION) * lift.coerceAtMost(MAX_LIFT)).coerceIn(0f, 1f) * 255).toInt()
+    return (0xFF shl 24) or (channel(color.red) shl 16) or (channel(color.green) shl 8) or channel(color.blue)
+}

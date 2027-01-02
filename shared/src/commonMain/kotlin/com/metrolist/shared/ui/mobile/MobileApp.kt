@@ -261,6 +261,7 @@ import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LocalLensArt
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
+import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.rememberLensArt
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
@@ -1042,7 +1043,10 @@ fun MobileApp(
                 }
                 Box {
                     IconButton(
-                        modifier = Modifier.navigationPopupSource(),
+                        modifier =
+                            Modifier.navigationPopupSource().then(
+                                if (usesLensLook) Modifier.size(44.dp).lensGlass(CircleShape) else Modifier,
+                            ),
                         onClick = { showAccountMenu = true },
                         colors = if (usesLensLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
                         shapes = IconButtonDefaults.shapes(),
@@ -1133,7 +1137,7 @@ fun MobileApp(
                     },
                     // The floating bar already reserves the bottom system inset.
                     modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = floatingContentInset)),
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = if (usesLensLook) Color.Transparent else MaterialTheme.colorScheme.surface,
                     topBar = {
                         if (isTopLevelRoute) {
                             TopAppBar(
@@ -1173,10 +1177,10 @@ fun MobileApp(
                                 colors =
                                     TopAppBarDefaults.topAppBarColors(
                                         containerColor =
-                                            if (pureBlack) {
+                                            if (usesLensLook) {
+                                                Color.Transparent
+                                            } else if (pureBlack) {
                                                 Color.Black
-                                            } else if (usesLensLook) {
-                                                MaterialTheme.colorScheme.surface
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainer
                                             },

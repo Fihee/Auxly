@@ -347,6 +347,7 @@ import com.metrolist.shared.ui.design.lens.LocalLensArt
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.LocalLensTabActions
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
+import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.rememberLensArt
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
 import com.metrolist.shared.ui.haptics.HapticEvent
@@ -1110,7 +1111,8 @@ fun MetrolistApp(
                                 CircleShape,
                                 scale = 1.08f,
                                 bringIntoView = false,
-                            ).navigationPopupSource(),
+                            ).navigationPopupSource()
+                                .then(if (usesLensLook) Modifier.size(44.dp).lensGlass(CircleShape) else Modifier),
                         colors = if (usesLensLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
@@ -1787,18 +1789,18 @@ fun MetrolistApp(
                                                         colors =
                                                             TopAppBarDefaults.topAppBarColors(
                                                                 containerColor =
-                                                                    if (pureBlack) {
+                                                                    if (usesLensLook) {
+                                                                        Color.Transparent
+                                                                    } else if (pureBlack) {
                                                                         Color.Black
-                                                                    } else if (usesLensLook) {
-                                                                        MaterialTheme.colorScheme.surface
                                                                     } else {
                                                                         MaterialTheme.colorScheme.surfaceContainer
                                                                     },
                                                                 scrolledContainerColor =
-                                                                    if (pureBlack) {
+                                                                    if (usesLensLook) {
+                                                                        Color.Transparent
+                                                                    } else if (pureBlack) {
                                                                         Color.Black
-                                                                    } else if (usesLensLook) {
-                                                                        MaterialTheme.colorScheme.surface
                                                                     } else {
                                                                         MaterialTheme.colorScheme.surfaceContainer
                                                                     },

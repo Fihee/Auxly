@@ -54,7 +54,7 @@ fun Modifier.lensGlass(
                         light,
                     ).copy(alpha = 0.4f)
                 } else {
-                    Color.White.copy(alpha = if (highlighted) 0.75f else 0.55f)
+                    Color.White.copy(alpha = if (highlighted) 0.66f else 0.46f)
                 }
             val solid = if (dark) lerp(base, Color.White, light) else base
             LensGlassColors(
@@ -98,3 +98,11 @@ fun lensGlassBorder(): BorderStroke {
 /** The shadow under the floating bars. Dark pages get none: it would not show there, yet every scrolled frame would blur it again. */
 @Composable
 fun lensGlassElevation(): Dp = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.dp else 8.dp
+
+/** The flat, see-through fill of buttons and chips that belong to the page, which lets the colors of the cover through. */
+@Composable
+@ReadOnlyComposable
+fun lensFlatColor(): Color {
+    val scheme = MaterialTheme.colorScheme
+    return scheme.onSurface.copy(alpha = if (scheme.surface.luminance() < 0.5f) 0.14f else 0.07f)
+}
