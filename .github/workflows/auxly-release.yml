@@ -1,0 +1,138 @@
+name: Publish Auxly release
+
+# Started by hand from the Actions page. It publishes the version in gradle.properties with the iPhone and Windows
+# builds named in .github/auxly-release.json. A null windowsRun leaves Windows out. Everyone with the link can download the result.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auxly-release
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android app
+    if: github.repository != 'MetrolistGroup/Metrolist'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Check that the iPhone build is named
+        run: jq -e .iosRun .github/auxly-release.json
+
+      - name: Prepare CI Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: auxly-android
+          persist-configuration-cache: 'false'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: ''
+
+      # Android only installs an update signed with the key of the installed app.
+      - name: Build and sign the app
+        env:
+          ANDROID_KEY: ${{ secrets.AUXLY_ANDROID_KEY }}
+          KEYSTORE_PATH: ${{ runner.temp }}/auxly.keystore
+          KEYSTORE_PASSWORD: android
+          KEY_ALIAS: androiddebugkey
+          KEY_PASSWORD: android
+          CERTIFICATE: 43d783f197f2554395eb69b1281917765b64c91e700e2bbd73ec9b2e5267a35f
+        run: |
+          set -euo pipefail
+          [[ -n "$ANDROID_KEY" ]] || { echo "Add the AUXLY_ANDROID_KEY secret first" >&2; exit 1; }
+          base64 -d <<< "$ANDROID_KEY" > "$KEYSTORE_PATH"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          ./gradlew :androidApp:assembleStandardRelease --no-daemon --no-configuration-cache --max-workers=4 \
+            "-Dorg.gradle.jvmargs=-Xmx10g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+          mkdir -p dist
+          cp androidApp/build/outputs/apk/standard/release/*.apk dist/Auxly-Android.apk
+          signers=("$ANDROID_HOME"/build-tools/*/apksigner)
+          "${signers[-1]}" verify --print-certs dist/Auxly-Android.apk > certificates.txt
+          cat certificates.txt
+          grep -q "SHA-256 digest: $CERTIFICATE" certificates.txt
+
+      - name: Keep the app for the next job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Auxly-Android-release
+          path: dist/Auxly-Android.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: android
+    permissions:
+      contents: write
+      actions: read
+    name: Publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Collect the apps
+        run: |
+          set -euo pipefail
+          version="$(jq -er .version .github/auxly-release.json)"
+          [[ "$version" == "$(awk -F= '$1 == "appVersion" { print $2 }' gradle.properties)" ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          gh run download "$(jq -er .iosRun .github/auxly-release.json)" --repo "$GITHUB_REPOSITORY" --name Auxly-iPhone --dir ios
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name Auxly-Android-release --dir release
+          mapfile -t ipas < <(find ios -name '*.ipa')
+          [[ ${#ipas[@]} -eq 1 ]]
+          mv "${ipas[0]}" release/Auxly-iPhone.ipa
+          if windows_run="$(jq -er .windowsRun .github/auxly-release.json)"; then
+            gh run download "$windows_run" --repo "$GITHUB_REPOSITORY" --name Auxly-Windows --dir windows
+            mapfile -t zips < <(find windows -name '*.zip')
+            [[ ${#zips[@]} -eq 1 ]]
+            mv "${zips[0]}" release/Auxly-Windows.zip
+            unzip -p release/Auxly-Windows.zip '*install-manifest.json' | tee /dev/stderr |
+              jq -e --arg version "$version" '.version == $version' > /dev/null
+          fi
+          python3 scripts/generate_altstore_source.py "$GITHUB_REPOSITORY" "$version" release/Auxly-iPhone.ipa release/auxly-source.json
+          cat release/auxly-source.json
+
+      - name: Check the apps
+        run: |
+          set -euo pipefail
+          mkdir unpacked
+          for file in release/*.{apk,ipa,zip}; do
+            [[ -f "$file" ]] || continue
+            if unzip -Z1 "$file" | grep -iE '\.(keystore|jks|p12|p8|mobileprovision|env)$|local\.properties$'; then
+              echo "$file holds a file that must not be published" >&2
+              exit 1
+            fi
+            unzip -q "$file" -d "unpacked/$(basename "$file")"
+          done
+          if grep -razlE 'ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{30}|PRIVATE KEY-----[[:space:]]+[A-Za-z0-9+/=]{40}' unpacked; then
+            echo "A file above holds a key or token" >&2
+            exit 1
+          fi
+
+      - name: Publish the release
+        run: |
+          set -euo pipefail
+          files=(release/*)
+          # Auxly 14.2.1 only finds an update under this name.
+          if [[ "$VERSION" == 14.3.0 ]]; then
+            cp release/Auxly-Android.apk release/Metrolist.apk
+            files+=("release/Metrolist.apk#Auxly update for 14.2.1 (same app as Auxly-Android.apk)")
+          fi
+          gh release create "v$VERSION" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$VERSION" --notes-file .github/auxly-release-notes.md --latest

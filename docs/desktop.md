@@ -219,7 +219,7 @@ make flatpak-bundle
 
 ## Runtime and CDS
 
-`desktopApp/build.gradle.kts` defines launcher options. Packaging generates a Java 25 base CDS archive with the target jlinked VM and the launcher's module options, without running the app. [AutoCreateSharedArchive](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html#creating-dynamic-cds-archive-file-with--xxautocreatesharedarchive) saves an optional `appcds-<bundle-id>.jsa` dynamic archive on normal exit and reuses it on later launches.
+`desktopApp/build.gradle.kts` defines launcher options. Packaging generates a Java 25 base CDS archive with the target jlinked VM and the launcher's module options, without running the app. [AutoCreateSharedArchive](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html#creating-dynamic-cds-archive-file-with--xxautocreatesharedarchive) saves an optional `appcds-<bundle-id>.jsa` dynamic archive on normal exit and reuses it on later launches on Linux and macOS. Windows launchers use only the base archive. Until the first normal exit HotSpot records the dynamic archive, and on Windows each class then takes about 5 ms to load: on a Ryzen 7 4800H the first frame took 41 s instead of 3 s, and every newly opened page stuttered. A saved archive cut later starts from about 5 s to 2.4 s, so a future Windows archive must be built during packaging, not on the user's first run.
 
 The packaging JDK must be Java 25.0.5.1 or a newer Java 25 update, including when supplied through `metrolist.desktop.javaHome`. This fixes [CVE-2026-114938](https://adoptium.net/news/2026/11/temurin-november-2026-cspu-java4shell/) in the bundled runtime.
 
@@ -229,9 +229,9 @@ Windows JVM packages include `jdk.accessibility` so Windows can load Java Access
 | --- | --- |
 | Linux | `$XDG_CACHE_HOME/metrolist`, default `~/.cache/metrolist` |
 | macOS | `~/Library/Caches/com.metrolist.desktop` |
-| Windows | `%LOCALAPPDATA%/Metrolist/cache` |
+| Windows | None |
 
-Archives stay outside read-only app mounts and installation directories. On Windows, both portable ZIP and installer launchers use `%LOCALAPPDATA%`, which [JDK 25's launcher expands](https://github.com/openjdk/jdk/blob/jdk-25-ga/src/jdk.jpackage/share/native/applauncher/CfgFile.cpp). Close the app before removing a corrupt archive. An unwritable cache can cause a nonzero exit when HotSpot saves it at shutdown. Use `-Xlog:cds=info` to check archive mapping.
+Archives stay outside read-only app mounts and installation directories. Close the app before removing a corrupt archive. An unwritable cache can cause a nonzero exit when HotSpot saves it at shutdown. Use `-Xlog:cds=info` to check archive mapping.
 
 AppImage packaging uses `createReleaseRuntimeImage`. A second jpackage runtime link would omit the base CDS archive and `jdk.localedata`, so the launcher finalizer compares the packaged module image and archive with the configured runtime before compression.
 

@@ -1,0 +1,7 @@
+• New Auxly name, icon and player design
+• Karaoke that lowers the singer's voice, also offline
+• Use another phone as the karaoke microphone
+• Start a jam and let friends join with a QR code
+• Word by word lyrics, also offline
+• Google TV player made for the remote
+• Auxly finds its own updates

@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   prepare:
+    # Auxly's own tags must not start this: it needs Metrolist's runners and secrets.
+    if: github.repository == 'MetrolistGroup/Metrolist'
     permissions:
       contents: read
       actions: read
@@ -322,14 +324,14 @@ jobs:
           done
           if [[ -f release-assets/Auxly.ipa ]]; then
             python3 scripts/generate_altstore_source.py \
-              "$GITHUB_REPOSITORY" "$APP_VERSION" release-assets/Auxly.ipa release-assets/metrolist-altstore.json
+              "$GITHUB_REPOSITORY" "$APP_VERSION" release-assets/Auxly.ipa release-assets/auxly-source.json
           fi
           expected=(
             "release-assets/Metrolist.apk"
             # Publish the FOSS APK with a flavor-specific asset name.
             "release-assets/Metrolist-foss.apk"
             "release-assets/Auxly.ipa"
-            "release-assets/metrolist-altstore.json"
+            "release-assets/auxly-source.json"
             "release-assets/Metrolist-Desktop-windows.zip"
             "release-assets/metrolist-installer-windows-x64-${APP_VERSION}.exe"
             "release-assets/metrolist-installer-windows-arm64-${APP_VERSION}.exe"

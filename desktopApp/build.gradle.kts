@@ -939,9 +939,10 @@ compose.desktop {
     }
 }
 
+// Without a saved archive HotSpot records one, and on Windows each class then takes about 5 ms to load.
 val cdsCache =
     when (platform) {
-        "win" -> "\$LOCALAPPDATA/Metrolist/cache"
+        "win" -> null
         "mac" -> "\$HOME/Library/Caches/com.metrolist.desktop"
         else -> "\$METROLIST_CDS_CACHE"
     }
@@ -959,14 +960,11 @@ afterEvaluate {
             runtimeImage.set(tasks.named<AbstractJLinkTask>("createReleaseRuntimeImage").flatMap { it.destinationDir })
         }
         if (name.startsWith("createReleaseDistributable") || name.startsWith("packageRelease")) {
-            launcherJvmArgs.addAll(
-                "-Dmetrolist.cds.cache=$cdsCache",
-                "-Xshare:auto",
-                "-XX:+VerifySharedSpaces",
-                "-XX:+AutoCreateSharedArchive",
-            )
-            val cache = cdsCache
-            launcherJvmArgs.add(sentryBundleId.map { "-XX:SharedArchiveFile=$cache/appcds-$it.jsa" })
+            launcherJvmArgs.addAll("-Xshare:auto", "-XX:+VerifySharedSpaces")
+            cdsCache?.let { cache ->
+                launcherJvmArgs.addAll("-Dmetrolist.cds.cache=$cache", "-XX:+AutoCreateSharedArchive")
+                launcherJvmArgs.add(sentryBundleId.map { "-XX:SharedArchiveFile=$cache/appcds-$it.jsa" })
+            }
         }
     }
 }
