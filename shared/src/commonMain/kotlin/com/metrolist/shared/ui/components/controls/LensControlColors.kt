@@ -1,7 +1,6 @@
 package com.metrolist.shared.ui.components.controls
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import com.metrolist.shared.ui.theme.LensMotion
 
 /** What the buttons of a dialog do, so Lens can set the main one apart without every dialog naming its colors. */
 internal enum class DialogActionRole { CONFIRM, DISMISS }
@@ -49,7 +49,7 @@ fun rememberLensPress(interactionSource: InteractionSource): State<Float> {
     val pressed by interactionSource.collectIsPressedAsState()
     return animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 632f),
+        animationSpec = LensMotion.press(),
         label = "lensPress",
     )
 }

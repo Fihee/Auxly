@@ -2,13 +2,6 @@
 
 package com.metrolist.shared.ui.menu
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,6 +61,7 @@ import com.metrolist.shared.ui.components.isAutoPlaylistIcon
 import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.components.squareArtworkSlot
+import com.metrolist.shared.ui.design.lens.LensSwap
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -342,13 +336,7 @@ private fun LensHeaderAction(action: MediaMenuHeaderAction) {
         if (action.isLoading) {
             ContainedLoadingIndicator(Modifier.size(24.dp), label = action.contentDescription)
         } else {
-            AnimatedContent(
-                targetState = action.icon,
-                transitionSpec = {
-                    (scaleIn(spring(0.6f, 500f), 0.4f) + fadeIn()) togetherWith (scaleOut(targetScale = 0.4f) + fadeOut())
-                },
-                label = "headerAction",
-            ) { icon ->
+            LensSwap(action.icon) { icon ->
                 Icon(icon, action.contentDescription, Modifier.size(24.dp), content)
             }
         }

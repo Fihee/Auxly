@@ -3,7 +3,6 @@ package com.metrolist.shared.ui.components.controls
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -40,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.theme.LensMotion
 import androidx.compose.material3.Checkbox as MaterialCheckbox
 import androidx.compose.material3.RadioButton as MaterialRadioButton
 import androidx.compose.material3.Switch as MaterialSwitch
@@ -61,8 +61,8 @@ fun Switch(
     }
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val position = animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 500f), label = "switchKnob")
-    val stretch = animateDpAsState(if (pressed) 7.dp else 0.dp, spring(dampingRatio = 0.6f, stiffness = 600f), label = "switchStretch")
+    val position = animateFloatAsState(if (checked) 1f else 0f, LensMotion.press(), label = "switchKnob")
+    val stretch = animateDpAsState(if (pressed) 7.dp else 0.dp, LensMotion.press(), label = "switchStretch")
     val on = lensAccentFill()
     val knob = lensOnAccentFill()
     val off = lensFill(strong = true)
@@ -150,7 +150,7 @@ private fun LensMark(
     filled: Boolean,
     modifier: Modifier,
 ) {
-    val progress = animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 450f), label = "checkMark")
+    val progress = animateFloatAsState(if (checked) 1f else 0f, LensMotion.press(), label = "checkMark")
     val fill = lensAccentFill()
     val scheme = MaterialTheme.colorScheme
     val mark by animateColorAsState(if (filled) lensOnAccentFill() else scheme.primary, label = "checkMarkColor")

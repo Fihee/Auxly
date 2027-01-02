@@ -3,7 +3,6 @@
 package com.metrolist.shared.ui.components.controls
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -32,6 +31,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.theme.LensMotion
 import androidx.compose.material3.Slider as MaterialSlider
 
 /** Material's slider. In the Lens look it has a thin track and a white knob that swells while it is held. The player's seek bar does not use it. */
@@ -102,7 +102,7 @@ private fun LensSliderKnob(
     val swell =
         animateFloatAsState(
             if (enabled && (pressed || dragged)) 1.22f else 1f,
-            spring(dampingRatio = 0.55f, stiffness = 500f),
+            LensMotion.press(),
             label = "sliderKnob",
         )
     Spacer(
