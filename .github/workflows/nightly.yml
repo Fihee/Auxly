@@ -321,7 +321,7 @@ jobs:
           cp "${zips[0]}" nightly-assets/Metrolist-Desktop-windows.zip
           [[ "$INSTALLER" != true ]] || cp "${installers[0]}" nightly-assets/Metrolist-Installer-windows-x64.exe
           cp "${dmgs[0]}" nightly-assets/Metrolist-Desktop-macos-arm64.dmg
-          cp "${ipas[0]}" nightly-assets/Metrolist.ipa
+          cp "${ipas[0]}" nightly-assets/Auxly.ipa
 
       - name: Publish nightly prerelease
         shell: bash

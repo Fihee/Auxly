@@ -33,9 +33,9 @@ function Invoke-SdkTool([string]$Tool, [string[]]$Arguments) {
 function Confirm-Executables([string]$Directory) {
     $expected = @{
         $installer = 0x8664
-        'x64/Metrolist.exe' = 0x8664
+        'x64/Auxly.exe' = 0x8664
         "x64/$helper" = 0x8664
-        'arm64/Metrolist.exe' = 0xAA64
+        'arm64/Auxly.exe' = 0xAA64
         "arm64/$helper" = 0xAA64
     }
     $root = (Resolve-Path $Directory).Path
@@ -46,7 +46,7 @@ function Confirm-Executables([string]$Directory) {
         if (!$expected.ContainsKey($name)) { throw "Unexpected file: $name" }
         $info = $file.VersionInfo
         Write-Host "${name}: $($info.ProductName) $($info.ProductVersion)"
-        if ($info.ProductName -cne 'Metrolist' -or $info.ProductVersion -cne $version) {
+        if ($info.ProductName -cne 'Auxly' -or $info.ProductVersion -cne $version) {
             throw "Unexpected product metadata for $name"
         }
         $reader = [IO.BinaryReader]::new($file.OpenRead())
@@ -69,7 +69,7 @@ if ($Step -eq 'stage') {
         if ($archives.Count -ne 1) { throw "Expected one $arch ZIP" }
         [IO.Compression.ZipFile]::ExtractToDirectory($archives[0].FullName, "$PWD/apps/$arch")
         New-Item -ItemType Directory "unsigned/$arch" | Out-Null
-        Copy-Item "apps/$arch/Metrolist.exe" "unsigned/$arch"
+        Copy-Item "apps/$arch/Auxly.exe" "unsigned/$arch"
         Copy-Item (Get-LoginHelper "apps/$arch") "unsigned/$arch"
     }
     Confirm-Executables 'unsigned'
@@ -110,7 +110,7 @@ function New-Msix([string]$Arch) {
   </Dependencies>
   <Resources><Resource Language="$language"/></Resources>
   <Applications>
-    <Application Id="Metrolist" Executable="Metrolist.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="Metrolist" Executable="Auxly.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="Metrolist Test" Description="Metrolist" BackgroundColor="transparent"
           Square44x44Logo="Assets\Logo44.png" Square150x150Logo="Assets\Logo150.png"/>
     </Application>
@@ -133,9 +133,9 @@ try {
         foreach ($arch in $architectures) {
             $app = "apps/$arch"
             $target = Get-LoginHelper $app
-            Copy-Item "signed/$arch/Metrolist.exe" "$app/Metrolist.exe" -Force
+            Copy-Item "signed/$arch/Auxly.exe" "$app/Auxly.exe" -Force
             Copy-Item "signed/$arch/$helper" $target -Force
-            Confirm-Signature "$app/Metrolist.exe"
+            Confirm-Signature "$app/Auxly.exe"
             Confirm-Signature $target
             (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant() |
                 Set-Content "$target.sha256" -Encoding ascii -NoNewline

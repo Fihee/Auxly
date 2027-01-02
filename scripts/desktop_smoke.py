@@ -4,6 +4,7 @@
 import argparse
 import base64
 from contextlib import contextmanager, nullcontext
+import json
 import os
 from pathlib import Path
 import re
@@ -66,7 +67,8 @@ def packaged_command(package, work, system, stdout):
         app = work / "app"
         with zipfile.ZipFile(package) as archive:
             archive.extractall(app)
-        yield [str(app / "Metrolist.exe")]
+        launcher = json.loads((app / "install-manifest.json").read_text())["launcher"]
+        yield [str(app / launcher)]
     elif system == "darwin" and package.suffix == ".app":
         yield [str(package / "Contents/MacOS/Metrolist")]
     elif system == "darwin" and package.suffix == ".zip":
