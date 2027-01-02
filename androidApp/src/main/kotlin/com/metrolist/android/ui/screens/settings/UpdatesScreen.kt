@@ -22,16 +22,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -51,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -151,8 +146,13 @@ import com.metrolist.shared.generated.resources.updates_size
 import com.metrolist.shared.generated.resources.updates_status_current
 import com.metrolist.shared.generated.resources.updates_title
 import com.metrolist.shared.generated.resources.updates_version
+import com.metrolist.shared.ui.components.PageBarButton
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.LinearWavyProgressIndicator
+import com.metrolist.shared.ui.components.controls.OutlinedButton
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.pageBackInset
-import com.metrolist.shared.ui.design.lens.lensTvBackdrop
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.LocalSettingsPageHasTopBar
 import com.metrolist.shared.ui.settings.settingsPageSubtitle
@@ -582,15 +582,14 @@ fun UpdateDetailsScreen(
         topBar = {
             if (!LocalSettingsPageHasTopBar.current) {
                 TopAppBar(
-                    modifier = Modifier.lensTvBackdrop(),
                     title = {},
                     navigationIcon = {
-                        IconButton(onClick = onNavigateBack, modifier = Modifier.pageBackInset(), shapes = IconButtonDefaults.shapes()) {
-                            Icon(
-                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(if (crashRecovery) Res.string.crash_back else Res.string.back),
-                            )
-                        }
+                        PageBarButton(
+                            pageBackIcon(),
+                            stringResource(if (crashRecovery) Res.string.crash_back else Res.string.back),
+                            onClick = onNavigateBack,
+                            modifier = Modifier.pageBackInset(),
+                        )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                 )
@@ -601,7 +600,6 @@ fun UpdateDetailsScreen(
                 Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
-                    .lensTvBackdrop()
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp + miniPlayerInset)
                     .heightIn(min = 56.dp)
             when {
@@ -637,7 +635,7 @@ fun UpdateDetailsScreen(
                 }
 
                 current is AppUpdateState.Error -> {
-                    Column(Modifier.background(MaterialTheme.colorScheme.surface).lensTvBackdrop()) {
+                    Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
                         if (release != null && current.failure == UpdateFailure.DIGEST) {
                             OutlinedButton(
                                 onClick = {
@@ -710,7 +708,7 @@ fun UpdateDetailsScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(title, style = MaterialTheme.typography.headlineLarge)
+                Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = if (usesLensLook()) FontWeight.Bold else null)
 
                 if (downloading || installing || current is AppUpdateState.Checking) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -797,7 +795,8 @@ fun UpdateDetailsScreen(
                     )
                     Text(
                         stringResource(if (crashRecovery) Res.string.crash_updates_changelog else Res.string.updates_changelog),
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = if (usesLensLook()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
+                        fontWeight = if (usesLensLook()) FontWeight.Bold else null,
                     )
                     GitHubMarkdown(release.body.orEmpty())
                 }

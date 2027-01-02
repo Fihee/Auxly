@@ -24,10 +24,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -122,6 +120,8 @@ import com.metrolist.shared.storage.importDownloads
 import com.metrolist.shared.storage.songCacheLimitIndex
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.controls.LinearWavyProgressIndicator
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.StorageConfirmationDialog
 import com.metrolist.shared.ui.settings.StorageSliderRow

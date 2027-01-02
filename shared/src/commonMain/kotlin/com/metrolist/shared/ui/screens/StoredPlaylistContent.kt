@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -16,7 +15,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -74,7 +72,11 @@ import com.metrolist.shared.ui.components.DownloadPlaylistFilterBar
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.SongRowActions
 import com.metrolist.shared.ui.components.SongSelectionControls
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
 import com.metrolist.shared.ui.design.lens.SelectionCheckbox
@@ -561,13 +563,7 @@ fun StoredPlaylistContent(
                                 onCheckedChange = { selection.toggle(song.id) },
                             )
                         } else {
-                            IconButton(
-                                modifier = Modifier.navigationPopupSource(),
-                                onClick = { onTrackMenu(song) },
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.menu))
-                            }
+                            SongRowActions(song, { onTrackMenu(song) })
                             if (selectionEnabled) {
                                 IconButton(onClick = { onRemoveSongs(setOf(song.id)) }, shapes = IconButtonDefaults.shapes()) {
                                     Icon(

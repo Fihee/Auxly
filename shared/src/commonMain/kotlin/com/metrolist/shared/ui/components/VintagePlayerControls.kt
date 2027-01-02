@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +50,7 @@ import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.repeat
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.model.RepeatMode
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -93,6 +93,8 @@ fun VintagePlayerControls(
     repeatMode: RepeatMode = RepeatMode.OFF,
     onRepeatClick: (() -> Unit)? = null,
     playPauseFocusRequester: FocusRequester? = null,
+    playIcon: ImageVector = MetrolistIcons.Rounded.PlayArrow,
+    pauseIcon: ImageVector = MetrolistIcons.Rounded.Pause,
     previousIcon: ImageVector = MetrolistIcons.Rounded.SkipPrevious,
     nextIcon: ImageVector = MetrolistIcons.Rounded.SkipNext,
 ) {
@@ -216,7 +218,7 @@ fun VintagePlayerControls(
                     )
                 } else {
                     Icon(
-                        imageVector = if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
+                        imageVector = if (isPlaying) pauseIcon else playIcon,
                         contentDescription = if (isPlaying) text.pause else text.play,
                         modifier = Modifier.size((playIconSize + 8.dp).coerceAtMost(playButtonSize)),
                         tint = sideButtonColor,

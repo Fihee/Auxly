@@ -14,16 +14,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.innertubex.models.response.AccountsListResponse
+import com.metrolist.shared.ui.components.controls.RadioButton
+import com.metrolist.shared.ui.components.controls.lensGroupRow
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.usesLensLook
 
 @Composable
 fun AccountPickerList(
@@ -34,11 +38,17 @@ fun AccountPickerList(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.dp else 8.dp),
     ) {
-        accounts.forEach { account ->
+        accounts.forEachIndexed { index, account ->
             val isSelected = selectedAccount == account
             AccountPickerItem(
+                modifier =
+                    if (usesLensLook()) {
+                        Modifier.lensGroupRow(index == 0, index == accounts.lastIndex, dividerInset = 64.dp)
+                    } else {
+                        Modifier
+                    },
                 account = account,
                 isSelected = isSelected,
                 onClick = { onAccountSelected(account) },
@@ -52,14 +62,18 @@ private fun AccountPickerItem(
     account: AccountsListResponse.Account,
     isSelected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val lens = usesLensLook()
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = if (lens) RectangleShape else RoundedCornerShape(12.dp),
         colors =
             CardDefaults.cardColors(
                 containerColor =
-                    if (isSelected) {
+                    if (lens) {
+                        Color.Transparent
+                    } else if (isSelected) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
                         MaterialTheme.colorScheme.surfaceContainerHigh

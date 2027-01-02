@@ -62,16 +62,3 @@ fun libraryArtwork(
     val builtin = BuiltinPlaylist.fromId(id.removePrefix("local:")) ?: return customThumbnail ?: thumbnail
     return customThumbnail ?: builtin.collectionType?.let { Settings.shared.collectionCovers[it] } ?: builtin.icon
 }
-
-/** Where the Lens cover of a built-in collection can be loaded from, so its page can take its colors. */
-fun lensLibraryCoverUri(identifier: String?): String? =
-    when (identifier?.let { BuiltinPlaylist.fromId(it.removePrefix("local:"))?.icon } ?: identifier) {
-        AUTO_PLAYLIST_ICON_LIKED -> Res.getUri("drawable/lens_cover_liked.webp")
-        AUTO_PLAYLIST_ICON_DOWNLOADED -> Res.getUri("drawable/lens_cover_downloaded.webp")
-        AUTO_PLAYLIST_ICON_TOP100 -> Res.getUri("drawable/lens_cover_top100.webp")
-        AUTO_PLAYLIST_ICON_CACHED -> Res.getUri("drawable/lens_cover_cached.webp")
-        AUTO_PLAYLIST_ICON_UPLOADED -> Res.getUri("drawable/lens_cover_uploaded.webp")
-        "auto_playlist_icon_podcasts" -> Res.getUri("drawable/lens_cover_podcasts.webp")
-        "auto_playlist_icon_episodes" -> Res.getUri("drawable/lens_cover_episodes_for_later.webp")
-        else -> null
-    }

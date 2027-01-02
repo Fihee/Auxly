@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,6 +86,7 @@ import com.metrolist.shared.settings.MiniPlayerType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.settings.miniPlayerButtons
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
 import com.metrolist.shared.ui.design.lens.LensBarSideGap
@@ -122,6 +122,7 @@ fun MiniPlayer(
     canSkipPrevious: Boolean = true,
     isActive: Boolean = true,
     playbackEnabled: Boolean = true,
+    wideActions: WidePlayerActions? = null,
 ) {
     val haptics = rememberMetrolistHaptics()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -146,6 +147,7 @@ fun MiniPlayer(
             onAddToPlaylist = onAddToPlaylist,
             onSubscribeToggle = onSubscribeToggle.takeIf { !artistId.isNullOrBlank() },
             onLike = onLike,
+            wide = wideActions,
         )
     if (settings.miniPlayerType.isPill) {
         val pixelSensitivity = (173f - settings.swipeSensitivity.coerceIn(0f, 100f)) / 100f

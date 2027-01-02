@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.metrolist.shared.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -76,8 +70,10 @@ import com.metrolist.shared.generated.resources.spotify_jam_warning_accept
 import com.metrolist.shared.generated.resources.spotify_jam_warning_scope
 import com.metrolist.shared.generated.resources.up_next
 import com.metrolist.shared.ui.components.images.AsyncImage
-import com.metrolist.shared.ui.design.lens.LensGlassCard
+import com.metrolist.shared.ui.design.lens.LensCard
 import com.metrolist.shared.ui.design.lens.LensPill
+import com.metrolist.shared.ui.design.lens.LensTextField
+import com.metrolist.shared.ui.design.lens.LensWaitingBar
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -139,7 +135,7 @@ internal fun SpotifyJamPage(
             SpotifyJamStep.SIGN_IN, SpotifyJamStep.CONNECTING -> {
                 SpotifyJamCard {
                     Text(stringResource(Res.string.jam_connecting), style = MaterialTheme.typography.titleMedium)
-                    LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+                    LensWaitingBar()
                 }
             }
 
@@ -183,7 +179,7 @@ internal fun SpotifyJamProblem(
 
 @Composable
 private fun SpotifyJamCard(content: @Composable ColumnScope.() -> Unit) {
-    LensGlassCard(contentPadding = PaddingValues(16.dp)) {
+    LensCard(contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
@@ -269,13 +265,7 @@ private fun SearchCard(controller: SpotifyJamController) {
         }
     }
     SpotifyJamCard {
-        OutlinedTextField(
-            state = query,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringResource(Res.string.spotify_jam_search)) },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            shape = RoundedCornerShape(14.dp),
-        )
+        LensTextField(query, stringResource(Res.string.spotify_jam_search), icon = MetrolistIcons.Outlined.Search)
         val found = results
         if (found != null && found.isEmpty()) JamNote(stringResource(Res.string.spotify_jam_no_results))
         found?.distinctBy { it.uri }?.forEach { track ->

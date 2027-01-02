@@ -42,7 +42,6 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
-import com.metrolist.shared.ui.design.lens.LensTvSolidColors
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.NavigationPopupOrigin
 import com.metrolist.shared.ui.navigation.blockInput
@@ -229,7 +228,7 @@ fun Dialog(
     val appearanceLocals = currentAppearanceLocals()
     PlatformDialog(onDismissRequest, properties) {
         CompositionLocalProvider(*appearanceLocals) {
-            Box(Modifier.popupMotion()) { LensTvSolidColors(content) }
+            Box(Modifier.popupMotion()) { content() }
         }
     }
 }
@@ -263,7 +262,7 @@ internal fun Popup(
         CompositionLocalProvider(*appearanceLocals) {
             Box(
                 Modifier.popupWindowBounds(windowSize, onDismissRequest, properties.dismissOnClickOutside, popupPositionProvider),
-            ) { LensTvSolidColors(content) }
+            ) { content() }
         }
     }
 }

@@ -44,7 +44,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -124,6 +123,7 @@ import com.metrolist.shared.generated.resources.saved
 import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
 import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.LocalNavSharedTransitionScope
@@ -136,7 +136,6 @@ import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.expressiveNavigationElement
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 import com.metrolist.shared.ui.statistics.StatisticsFormatter
-import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.utils.LocalMouseScrollFactors
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.Logger
@@ -253,7 +252,7 @@ internal fun ArtistAboutPhoto(
     modifier: Modifier = Modifier,
     alignment: Alignment = Alignment.Center,
 ) {
-    val surface = MaterialTheme.colorScheme.opaqueSurface
+    val surface = MaterialTheme.colorScheme.surface
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
         BlurredArtworkBackground(
             url = url,

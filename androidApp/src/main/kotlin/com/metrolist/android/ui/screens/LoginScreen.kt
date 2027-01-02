@@ -35,18 +35,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -96,12 +91,13 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AccountPickerList
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.PageBarButton
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.pageBackInset
-import com.metrolist.shared.ui.design.lens.lensTvBackdrop
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.sanitizeDataSyncId
-import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.utils.BlockScreenshots
 import com.metrolist.shared.utils.Logger
@@ -524,16 +520,18 @@ fun LoginScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                modifier = Modifier.lensTvBackdrop(),
                 title = {
                     Text(
                         stringResource(if (isSwitchingChannel) Res.string.switch_youtube_channel else Res.string.sign_in_to_youtube_music),
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack, modifier = Modifier.pageBackInset(), shapes = IconButtonDefaults.shapes()) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                    }
+                    PageBarButton(
+                        pageBackIcon(),
+                        stringResource(Res.string.back),
+                        onClick = onNavigateBack,
+                        modifier = Modifier.pageBackInset(),
+                    )
                 },
                 actions = {
                     if (loginStage == LoginStage.BrowsingAccounts || (loginStage == LoginStage.Authenticating && onYouTubeMusic)) {
@@ -856,7 +854,7 @@ fun LoginScreen(
 /** Hides the page while it must not be used, and keeps text on top of it readable. */
 @Composable
 private fun LoginCover(content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.opaqueSurface) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

@@ -14,15 +14,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +42,9 @@ import com.metrolist.shared.generated.resources.exporting_collection
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.BasicAlertDialog
+import com.metrolist.shared.ui.components.DialogSurface
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
+import com.metrolist.shared.ui.components.controls.OutlinedButton
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.utils.CollectionExportFormat
 import kotlinx.coroutines.Dispatchers
@@ -106,17 +105,13 @@ fun CollectionExportDialog(
             onDismissRequest = {},
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         ) {
-            Surface(
-                shape = AlertDialogDefaults.shape,
-                color = AlertDialogDefaults.containerColor,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
-            ) {
+            DialogSurface {
                 Row(
                     modifier = Modifier.padding(24.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CircularWavyProgressIndicator()
+                    LoadingIndicator()
                     Text(stringResource(Res.string.exporting_collection, title), style = MaterialTheme.typography.titleLarge)
                 }
             }

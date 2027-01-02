@@ -1,9 +1,9 @@
 package com.metrolist.desktop.ui.screens
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.content.ArtistState
@@ -26,6 +27,7 @@ import com.metrolist.desktop.ui.components.EpisodeContextMenu
 import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.SongContextMenu
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.model.AlbumItem
@@ -45,6 +47,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.menu.contextMenuAnchor
 import com.metrolist.shared.ui.menu.cursorContextMenu
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
@@ -137,6 +140,7 @@ fun ArtistScreenHost() {
         },
     )
     ArtistScreen(
+        contentPadding = PaddingValues(bottom = LocalFloatingPlayerInset.current),
         artist = displayArtist,
         artistId = artistId,
         currentSongId = PlayerState.currentTrack?.id,

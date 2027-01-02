@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,7 +36,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -66,6 +64,7 @@ import com.metrolist.desktop.ui.components.AlbumContextMenu
 import com.metrolist.desktop.ui.components.RetryableError
 import com.metrolist.desktop.ui.components.SongContextMenu
 import com.metrolist.desktop.ui.components.SongSwipeActions
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.desktop.utils.AppLogger
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error_occurred
@@ -92,6 +91,8 @@ import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
 import com.metrolist.shared.ui.components.SongSelectionControls
+import com.metrolist.shared.ui.components.controls.Checkbox
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.cursorContextMenu
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
@@ -298,11 +299,12 @@ fun AlbumScreen(albumId: String) {
                 songMenu.open()
             },
             listState = listState,
-            contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp + LocalFloatingPlayerInset.current),
             currentSongId = PlayerState.currentTrack?.id,
             isPlaying = PlayerState.isPlaying,
             description = page.description,
             otherVersions = page.otherVersions,
+            recommendations = page.artistAlbums.distinctBy { it.id },
             onAlbumClick = { PlaylistAlbumState.fetchAlbumData(it) },
             onAlbumArtworkClick = { id, token -> PlaylistAlbumState.fetchAlbumData(id, artworkSource = token) },
         )

@@ -82,10 +82,10 @@ import com.metrolist.shared.ui.design.lens.LensActionButton
 import com.metrolist.shared.ui.design.lens.LensSearchField
 import com.metrolist.shared.ui.design.lens.LensSearchFieldButton
 import com.metrolist.shared.ui.design.lens.usesLensLook
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.theme.dimmed
-import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
@@ -100,6 +100,7 @@ fun InlineSearchRow(
     modifier: Modifier = Modifier,
     placeholder: String = stringResource(Res.string.search_songs),
     aboveOrderControls: (@Composable () -> Unit)? = null,
+    favoriteButton: (@Composable () -> Unit)? = null,
     orderControls: (@Composable () -> Unit)? = null,
 ) {
     val visibility = remember { MutableTransitionState(false) }
@@ -123,7 +124,7 @@ fun InlineSearchRow(
             restoreFocus = false
         }
     }
-    Box(modifier.fillMaxWidth().heightIn(min = 64.dp), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier.fillMaxWidth().heightIn(min = if (usesLensLook()) 44.dp else 64.dp), contentAlignment = Alignment.CenterEnd) {
         AnimatedVisibility(
             visible = !isSearchOpen,
             enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
@@ -134,13 +135,14 @@ fun InlineSearchRow(
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.dp else 8.dp),
                 ) {
                     Box(Modifier.weight(1f)) { orderControls?.invoke() }
+                    favoriteButton?.invoke()
                     if (onSearchToggle != null) {
                         val buttonModifier = Modifier.focusRequester(searchButtonFocus).tvFocusHighlight(CircleShape)
                         if (usesLensLook()) {
-                            LensActionButton(MetrolistIcons.Default.Search, placeholder, onSearchToggle, buttonModifier)
+                            LensActionButton(LensIcons.Search, placeholder, onSearchToggle, buttonModifier, quiet = true)
                             return@Row
                         }
                         FilledTonalIconButton(
@@ -316,7 +318,7 @@ fun CompactSearchBar(
     Surface(
         modifier = modifier.height(46.dp),
         shape = RoundedCornerShape(100.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.faded(0.85f),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
     ) {
         Row(
             modifier =

@@ -33,8 +33,6 @@ import com.metrolist.android.utils.isAndroidTv
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.FocusOutlineProvider
-import com.metrolist.shared.ui.design.lens.LensTvAmbience
-import com.metrolist.shared.ui.design.lens.LocalLensTvAmbience
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
 import com.metrolist.shared.ui.theme.AppMotionProvider
 import com.metrolist.shared.ui.theme.DefaultThemeColor
@@ -78,7 +76,7 @@ fun MetrolistTheme(
             Settings.shared.lensThemeColors,
             Settings.shared.usesHighContrast,
         ) {
-            baseColorScheme.appLook(darkTheme, pureBlack, isTv)
+            baseColorScheme.appLook(darkTheme, pureBlack)
         }
 
     val motionScheme = rememberAppMotionScheme(isTv)
@@ -96,10 +94,8 @@ fun MetrolistTheme(
             shapes = MetrolistShapes,
             motionScheme = motionScheme,
         ) {
-            val ambience = remember { LensTvAmbience() }
             CompositionLocalProvider(
                 LocalIsTv provides isTv,
-                LocalLensTvAmbience provides ambience.takeIf { isTv && Settings.shared.usesLensLook },
             ) {
                 AppMotionProvider {
                     MetrolistHapticsProvider {

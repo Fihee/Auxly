@@ -46,11 +46,12 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.ModalSheetState
+import com.metrolist.shared.ui.components.SheetDragHandle
 import com.metrolist.shared.ui.components.SheetHeader
+import com.metrolist.shared.ui.components.controls.LensMenuShape
 import com.metrolist.shared.ui.components.rememberModalSheetState
-import com.metrolist.shared.ui.design.lens.LensTvClearColors
-import com.metrolist.shared.ui.design.lens.lensTvGlass
-import com.metrolist.shared.ui.design.lens.usesLensTvLook
+import com.metrolist.shared.ui.design.lens.lensPopupGlass
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.android.ui.component.DensityAwareDialog as Dialog
 
@@ -86,7 +87,7 @@ fun AdaptiveModalBottomSheet(
     modifier: Modifier = Modifier,
     sheetState: ModalSheetState = rememberModalSheetState(SheetValue.Hidden),
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
-    dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
+    dragHandle: @Composable (() -> Unit)? = { SheetDragHandle() },
     gesturesEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -99,7 +100,7 @@ fun AdaptiveModalBottomSheet(
                 withFrameNanos { }
                 initialFocusRequester.requestFocus()
             }
-            val glass = usesLensTvLook()
+            val glass = usesLensLook()
             Surface(
                 modifier =
                     modifier
@@ -107,23 +108,21 @@ fun AdaptiveModalBottomSheet(
                         .fillMaxWidth()
                         .widthIn(max = sheetMaxWidth)
                         .heightIn(max = 640.dp)
-                        .then(if (glass) Modifier.lensTvGlass(ComponentShapes.MenuExteriorShape) else Modifier),
-                shape = ComponentShapes.MenuExteriorShape,
+                        .then(if (glass) Modifier.lensPopupGlass(LensMenuShape) else Modifier),
+                shape = if (glass) LensMenuShape else ComponentShapes.MenuExteriorShape,
                 color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
-                LensTvClearColors {
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .focusRequester(initialFocusRequester)
-                                .focusGroup()
-                                .focusRestorer()
-                                .padding(24.dp),
-                        content = content,
-                    )
-                }
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .focusRequester(initialFocusRequester)
+                            .focusGroup()
+                            .focusRestorer()
+                            .padding(24.dp),
+                    content = content,
+                )
             }
         }
     } else {

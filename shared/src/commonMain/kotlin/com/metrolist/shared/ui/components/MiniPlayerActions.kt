@@ -16,7 +16,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import com.metrolist.shared.generated.resources.previous
 import com.metrolist.shared.generated.resources.remove_from_favorites
 import com.metrolist.shared.settings.MiniPlayerButton
 import com.metrolist.shared.settings.MiniPlayerLayout
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.MetrolistHaptics
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -76,6 +76,7 @@ data class MiniPlayerControls(
     // A Listen Together guest gets mute and unmute here instead of play and pause.
     val playbackActionLabel: String? = null,
     val playbackActionIcon: ImageVector? = null,
+    val wide: WidePlayerActions? = null,
 )
 
 private class MiniPlayerButtonState(

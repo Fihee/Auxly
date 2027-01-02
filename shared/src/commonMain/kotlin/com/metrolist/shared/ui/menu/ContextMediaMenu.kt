@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -95,11 +94,12 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.ui.components.AutoPlaylistThumbnail
 import com.metrolist.shared.ui.components.DropdownMenu
-import com.metrolist.shared.ui.components.DropdownMenuGroup
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PlayerMenuActionIcon
 import com.metrolist.shared.ui.components.Popup
+import com.metrolist.shared.ui.components.controls.DropdownMenuGroup
+import com.metrolist.shared.ui.components.controls.DropdownMenuItem
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isAutoPlaylistIcon
 import com.metrolist.shared.ui.components.playbackMarquee

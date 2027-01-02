@@ -4,7 +4,6 @@ package com.metrolist.shared.ui.menu
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -23,8 +22,9 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.model.BuiltinPlaylist
 import com.metrolist.shared.model.PlaylistItem
-import com.metrolist.shared.ui.components.DropdownMenuGroup
 import com.metrolist.shared.ui.components.DropdownMenuPopup
+import com.metrolist.shared.ui.components.controls.DropdownMenuGroup
+import com.metrolist.shared.ui.components.controls.DropdownMenuItem
 import com.metrolist.shared.ui.components.localizedBuiltinPlaylist
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource

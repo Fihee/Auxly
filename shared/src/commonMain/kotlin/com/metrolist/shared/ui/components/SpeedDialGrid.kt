@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -114,6 +113,7 @@ import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.lens.lensGridGap
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -529,6 +529,7 @@ fun SpeedDialGridItem(
             )
         }
 
+        val usesLens = usesLensLook()
         Box(
             modifier =
                 Modifier
@@ -536,11 +537,20 @@ fun SpeedDialGridItem(
                     .drawWithCache {
                         val gradientEnd = (size.height - if (multilineSongTitle) captionHeightPx else 0).coerceAtLeast(1f)
                         val scrim =
-                            Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)),
-                                startY = if (multilineSongTitle) 0f else size.height / 2f,
-                                endY = gradientEnd,
-                            )
+                            if (usesLens) {
+                                // Dark enough to hide the title that many covers carry at the same spot.
+                                Brush.verticalGradient(
+                                    0.35f to Color.Transparent,
+                                    0.74f to Color.Black.copy(alpha = 0.85f),
+                                    1f to Color.Black.copy(alpha = 0.92f),
+                                )
+                            } else {
+                                Brush.verticalGradient(
+                                    colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)),
+                                    startY = if (multilineSongTitle) 0f else size.height / 2f,
+                                    endY = gradientEnd,
+                                )
+                            }
                         onDrawBehind { drawRect(scrim) }
                     },
         )

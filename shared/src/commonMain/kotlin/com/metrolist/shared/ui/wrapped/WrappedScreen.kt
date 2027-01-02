@@ -52,18 +52,15 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconToggleButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -176,6 +173,9 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.playback.PlaybackController
@@ -191,7 +191,6 @@ import com.metrolist.shared.ui.statistics.StatisticsShareDialog
 import com.metrolist.shared.ui.statistics.epochRange
 import com.metrolist.shared.ui.statistics.rememberStatisticsFormatter
 import com.metrolist.shared.ui.statistics.statisticsDateRangeLabel
-import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.theme.rememberAppMotionScheme
 import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -768,7 +767,7 @@ private fun WrappedReport(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    WrappedSoundtrackButton(soundtrack, foreground, MaterialTheme.colorScheme.opaqueSurface)
+                    WrappedSoundtrackButton(soundtrack, foreground, MaterialTheme.colorScheme.surface)
                     FilledTonalButton(onClick = { sharing = true }, shapes = ButtonDefaults.shapes()) {
                         Icon(MetrolistIcons.Outlined.Share, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))

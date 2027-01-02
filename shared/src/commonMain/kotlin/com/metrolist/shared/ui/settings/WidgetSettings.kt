@@ -29,7 +29,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,10 +52,12 @@ import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.ReorderMenu
+import com.metrolist.shared.ui.components.controls.ToggleButton
+import com.metrolist.shared.ui.components.controls.choiceSpacing
+import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.morphSafe
 import com.metrolist.shared.widget.WidgetContent
 import com.metrolist.shared.widget.WidgetControl
@@ -255,7 +256,7 @@ private fun WidgetPreviewPane(
     var selectedId by rememberSaveable(kind) { mutableStateOf(sizes.firstOrNull()?.id) }
     val selected = sizes.firstOrNull { it.id == selectedId } ?: sizes.firstOrNull() ?: return
     val description = stringResource(Res.string.widget_preview_description, stringResource(kind.title))
-    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = quietFill(MaterialTheme.colorScheme.surfaceContainerHighest)) {
         Column(Modifier.fillMaxSize().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
                 Modifier
@@ -274,7 +275,7 @@ private fun WidgetPreviewPane(
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp)
                         .selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    horizontalArrangement = Arrangement.spacedBy(choiceSpacing()),
                 ) {
                     sizes.forEachIndexed { index, size ->
                         ToggleButton(
@@ -286,7 +287,7 @@ private fun WidgetPreviewPane(
                                     sizes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                                 }.morphSafe(),
-                            colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                            colors = ToggleButtonDefaults.colors(containerColor = quietFill(MaterialTheme.colorScheme.surfaceContainerLow)),
                             modifier = Modifier.semantics { role = Role.RadioButton },
                         ) {
                             Text(stringResource(size.label, *size.labelArguments.toTypedArray()), maxLines = 1)
@@ -341,7 +342,7 @@ private fun WidgetButtonsSetting(
                 ReorderableItem {
                     Column(Modifier.background(MaterialTheme.colorScheme.settingsRowContainerColor())) {
                         val joined = layout.isJoined(index)
-                        if (!joined) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
+                        if (!joined) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         WidgetControlRow(
                             control = control,
                             detail =
@@ -385,7 +386,7 @@ private fun WidgetButtonsSetting(
             }
         }
         hidden.forEach { control ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             WidgetControlRow(
                 control = control,
                 detail = null,
@@ -396,7 +397,7 @@ private fun WidgetButtonsSetting(
                 leading = { Box(Modifier.padding(horizontal = 24.dp)) },
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         Text(
             stringResource(
                 if (kind == WidgetKind.TURNTABLE) Res.string.widget_settings_corners_footer else Res.string.widget_settings_buttons_footer,

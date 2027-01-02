@@ -65,7 +65,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [look]
+        part: [look, home, player, menus, pages]
     name: Try ${{ matrix.part }}
     env:
       PART: ${{ matrix.part }}

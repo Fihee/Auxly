@@ -35,8 +35,8 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.chip_content_description
 import com.metrolist.shared.ui.design.lens.LensSegment
 import com.metrolist.shared.ui.design.lens.LensSegments
+import com.metrolist.shared.ui.design.lens.lensFlatColor
 import com.metrolist.shared.ui.design.lens.usesLensLook
-import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
@@ -182,7 +182,7 @@ fun ExpressiveFilterChip(
         shapes = if (lens) ToggleButtonShapes(CircleShape, CircleShape, CircleShape) else ToggleButtonDefaults.shapesFor(chipHeight),
         colors =
             ToggleButtonDefaults.colors(
-                containerColor = if (lens) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = if (lens) lensFlatColor() else MaterialTheme.colorScheme.surfaceContainer,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 checkedContainerColor = if (lens) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primaryContainer,
                 checkedContentColor =

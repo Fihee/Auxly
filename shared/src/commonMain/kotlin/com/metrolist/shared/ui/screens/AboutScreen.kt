@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -87,6 +86,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.PageBarButton
+import com.metrolist.shared.ui.components.controls.SnackbarHost
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.pageBackInset

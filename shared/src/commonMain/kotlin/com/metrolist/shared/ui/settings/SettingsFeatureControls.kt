@@ -45,11 +45,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,14 +84,19 @@ import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.settings.ThemeMode
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.ReorderMenu
+import com.metrolist.shared.ui.components.controls.LensFlatRowShape
+import com.metrolist.shared.ui.components.controls.OutlinedTextField
+import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.controls.lensFlatRow
+import com.metrolist.shared.ui.components.controls.quietFill
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.singleLineMarquee
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.lyricsProviderName
-import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.parseThemeSeedColor
 import com.metrolist.shared.ui.theme.themeColorScheme
 import org.jetbrains.compose.resources.stringResource
@@ -182,7 +185,7 @@ internal fun CanvasContentOrderSetting(
                     },
                 )
             }
-            if (index < availableSources.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
+            if (index < availableSources.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         }
     }
 }
@@ -221,7 +224,7 @@ internal fun LyricsProviderOrderSetting() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         ReorderableColumn(
             list = providerOrder,
             onSettle = { from, to -> move(from, to, feedback = false) },
@@ -258,7 +261,7 @@ internal fun LyricsProviderOrderSetting() {
                             )
                         }
                         if (index < providerOrder.lastIndex) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         }
                     }
                 }
@@ -522,7 +525,7 @@ internal fun ThemeSeedColorSetting(
                                 shape = CircleShape,
                             ),
                     shape = CircleShape,
-                    color = scheme.surfaceContainerHighest,
+                    color = quietFill(scheme.surfaceContainerHighest),
                     onClick = {
                         hex.setTextAndPlaceCursorAtEnd(color.toHexRgb())
                         onColorSelected(color.value.toLong())
@@ -615,15 +618,23 @@ fun SettingsMainSwitch(
             MaterialTheme.typography.titleLarge.lineHeight
                 .toDp()
         }
+    val lens = usesLensLook()
+    val shape = if (lens) LensFlatRowShape else CircleShape
     val height = if (density.fontScale > 1f) (labelHeight + 32.dp).coerceAtLeast(64.dp) else 64.dp
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(if (lens) Modifier.lensFlatRow() else Modifier)
                 .height(height)
-                .clip(CircleShape)
-                .background(if (checked) colors.primaryContainer else colors.settingsRowContainerColor())
-                .focusOutline(CircleShape)
+                .clip(shape)
+                .background(
+                    when {
+                        lens -> Color.Transparent
+                        checked -> colors.primaryContainer
+                        else -> colors.settingsRowContainerColor()
+                    },
+                ).focusOutline(shape)
                 .toggleable(
                     value = checked,
                     enabled = enabled,
@@ -634,17 +645,17 @@ fun SettingsMainSwitch(
                         haptics.toggle(it)
                         onCheckedChange(it)
                     },
-                ).padding(start = 32.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
+                ).padding(start = if (lens) 16.dp else 32.dp, end = if (lens) 16.dp else 20.dp, top = 16.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(23.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (lens) 12.dp else 23.dp),
     ) {
         Text(
             title,
             modifier = Modifier.weight(1f).singleLineMarquee(),
             maxLines = 1,
-            style = MaterialTheme.typography.titleLarge,
+            style = if (lens) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Medium,
-            color = (if (checked) colors.onPrimaryContainer else colors.onSurface).copy(alpha = if (enabled) 1f else 0.38f),
+            color = (if (checked && !lens) colors.onPrimaryContainer else colors.onSurface).copy(alpha = if (enabled) 1f else 0.38f),
         )
         ExpressiveSwitch(
             checked = checked,

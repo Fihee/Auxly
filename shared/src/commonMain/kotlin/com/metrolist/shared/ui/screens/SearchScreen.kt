@@ -105,7 +105,6 @@ import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.theme.dimmed
-import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.viewmodels.SearchViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -334,12 +333,12 @@ fun SearchBar(
     BoxWithConstraints(
         modifier =
             modifier
-                .padding(horizontal = 16.dp, vertical = if (isTv) 12.dp else 2.dp),
+                .padding(horizontal = if (usesLensLook()) 20.dp else 16.dp, vertical = if (isTv) 12.dp else 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         val isWide = maxWidth > 480.dp
 
-        if (!isWide && !isTv && usesLensLook()) {
+        if (!isTv && usesLensLook()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -581,7 +580,7 @@ fun SearchBar(
                 Modifier
                     .width(maxWidth)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.faded(0.5f), RoundedCornerShape(16.dp)),
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
         ) {
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
                 history.forEach { historyItem ->

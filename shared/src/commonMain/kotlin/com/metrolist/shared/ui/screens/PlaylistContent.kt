@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,6 +76,7 @@ import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GroupedListItem
 import com.metrolist.shared.ui.components.InlineSearchRow
+import com.metrolist.shared.ui.components.LensCoverTop
 import com.metrolist.shared.ui.components.MixingAnalysisLabel
 import com.metrolist.shared.ui.components.PlaylistHeader
 import com.metrolist.shared.ui.components.PlaylistHeaderActions
@@ -82,15 +84,17 @@ import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.components.ScrollableListBox
 import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.SongListItem
+import com.metrolist.shared.ui.components.collectionFavoriteButton
 import com.metrolist.shared.ui.components.collectionSectionStyle
-import com.metrolist.shared.ui.components.lensLibraryCoverUri
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
+import com.metrolist.shared.ui.components.plusTop
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.rememberSongTempos
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.components.totalDurationText
-import com.metrolist.shared.ui.design.lens.LensCoverPage
+import com.metrolist.shared.ui.design.lens.LensCollectionBarOverlap
+import com.metrolist.shared.ui.design.lens.LensPage
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
@@ -223,6 +227,7 @@ fun PlaylistContent(
     searchOpen: Boolean? = null,
     onSearchOpenChange: (Boolean) -> Unit = {},
     onMoreOptions: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null,
     onEdit: (() -> Unit)? = null,
     onAddSong: (() -> Unit)? = null,
     /** Opens the transition editor for a pair; non-null only while a mixed playlist is shown in its own order. */
@@ -367,11 +372,18 @@ fun PlaylistContent(
     var titleBottom by remember(playlist?.id) { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
     var listTop by remember { mutableFloatStateOf(0f) }
     val headerIndex = if (header != null) 1 else 0
-    val showCollapsedTitle by remember(playlist?.id, activeListState, headerIndex) {
-        derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop }
+    val lens = usesLensLook()
+    val showsNavigation = onBackClick != null && !(selectionActive && selectionControls != null)
+    // In Lens the cover starts beside the round buttons, unless something else comes first.
+    val besideButtons = if (showsNavigation) LensCoverTop else 0.dp
+    val belowButtons = besideButtons + LensCollectionBarOverlap
+    val barBottom =
+        with(LocalDensity.current) { if (lens) (contentPadding.calculateTopPadding() + belowButtons).toPx() else 0f }
+    val showCollapsedTitle by remember(playlist?.id, activeListState, headerIndex, barBottom) {
+        derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop + barBottom }
     }
 
-    LensCoverPage(cover?.let { lensLibraryCoverUri(playlist?.id) } ?: headerPlaylist.coverUrl(artworkSongs), modifier.fillMaxSize()) {
+    LensPage(modifier.fillMaxSize()) {
         // The header row shows its own title, so the top bar hides the collapsed one beside it.
         // Null until the content is measured, so the first frame of a two-pane layout cannot show the collapsed title.
         var twoPane by remember { mutableStateOf<Boolean?>(null) }
@@ -411,11 +423,18 @@ fun PlaylistContent(
                 }
             },
             selectionControls = selectionControls.takeIf { selectionActive },
+            lensTitle = playlist?.title.orEmpty(),
+            collapsed = twoPane == false && showCollapsedTitle && !isSearchOpen,
+            topInset = contentPadding.calculateTopPadding(),
+            onDownload = onDownload,
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize().then(hingeSplit.modifier), contentAlignment = Alignment.TopCenter) {
                 // Lens keeps the cover centered above the songs at every width, except on a television, whose pages are low.
                 val lens = usesLensLook() && !usesLensTvLook()
                 val isWide = (!lens && maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED) || hingeSplit.splitsPanes
+                val besideCover = lens && !isWide && !isSearchOpen && header == null
+                val contentPadding =
+                    if (lens) contentPadding.plusTop(if (besideCover) besideButtons else belowButtons) else contentPadding
                 SideEffect { twoPane = isWide }
                 val isMedium = !lens && maxWidth.widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM
                 val updateSearchQuery: (String) -> Unit = { newQuery ->
@@ -577,6 +596,7 @@ fun PlaylistContent(
                                             query = effectiveQuery,
                                             onQueryChange = updateSearchQuery,
                                             onClose = toggleSearch,
+                                            favoriteButton = collectionFavoriteButton(isFavorite, onAddToLibrary),
                                             orderControls = orderControls,
                                             aboveOrderControls = aboveOrderControls,
                                         )
@@ -709,7 +729,7 @@ fun PlaylistContent(
                             contentPadding = contentPadding,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            val headerPadding = CollectionHeaderHorizontalPadding
+                            val headerPadding = if (lens) 20.dp else CollectionHeaderHorizontalPadding
                             val controlsModifier =
                                 Modifier.padding(
                                     start = headerPadding,
@@ -785,6 +805,7 @@ fun PlaylistContent(
                                             query = effectiveQuery,
                                             onQueryChange = updateSearchQuery,
                                             onClose = toggleSearch,
+                                            favoriteButton = collectionFavoriteButton(isFavorite, onAddToLibrary),
                                             orderControls = orderControls,
                                             aboveOrderControls = aboveOrderControls,
                                         )
@@ -1164,9 +1185,3 @@ private fun PlaylistSuggestionItemRow(
         )
     }
 }
-
-/** The picture that gives the page its colors: the playlist's own cover, or that of its first song. */
-fun PlaylistItem?.coverUrl(songs: List<SongItem>): String? =
-    this?.customThumbnail?.takeIf(String::isNotBlank)
-        ?: this?.thumbnail?.takeIf(String::isNotBlank)
-        ?: songs.firstNotNullOfOrNull { song -> song.thumbnail?.takeIf(String::isNotBlank) }

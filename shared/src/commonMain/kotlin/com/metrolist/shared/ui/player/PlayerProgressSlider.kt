@@ -8,6 +8,7 @@ package com.metrolist.shared.ui.player
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
@@ -30,7 +31,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cd_playback_position
 import com.metrolist.shared.generated.resources.live
@@ -71,6 +74,7 @@ internal fun PlayerProgressSlider(
     showTimers: Boolean = true,
     timerTextStyle: TextStyle = MaterialTheme.typography.labelMedium,
     isLive: Boolean = false,
+    lens: Boolean = false,
 ) {
     val active = LocalPlayerContentActive.current
     val positionActive = LocalPlayerPositionActive.current
@@ -256,8 +260,9 @@ internal fun PlayerProgressSlider(
             sliderValue = { sliderValueState.floatValue },
             pendingSeek = { pendingSeek },
             currentSecond = { currentSecondState.value },
-            timerTextStyle = timerTextStyle,
+            timerTextStyle = if (lens) timerTextStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal) else timerTextStyle,
             textBackgroundColor = textBackgroundColor,
+            lens = lens,
         )
     }
 }
@@ -276,6 +281,7 @@ private fun PlayerProgressTimers(
     currentSecond: () -> Long,
     timerTextStyle: TextStyle,
     textBackgroundColor: Color,
+    lens: Boolean,
 ) {
     val displayedSecond =
         when {
@@ -284,8 +290,10 @@ private fun PlayerProgressTimers(
             else -> currentSecond()
         }
     val elapsedText = remember(displayedSecond) { formatDuration(displayedSecond * 1_000L) }
+    // The bar is drawn in the middle of a tall touch area. Lens keeps the times close to the bar itself.
+    val timerColor = textBackgroundColor.copy(alpha = if (lens) 0.9f else 0.75f)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).offset(y = if (lens) (-9).dp else 0.dp),
         horizontalArrangement = Arrangement.Absolute.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -294,18 +302,23 @@ private fun PlayerProgressTimers(
             Text(
                 text = elapsedText,
                 style = timerTextStyle,
-                color = textBackgroundColor.copy(alpha = 0.75f),
+                color = timerColor,
             )
         } else {
             Text(
                 text = elapsedText,
                 style = timerTextStyle,
-                color = textBackgroundColor.copy(alpha = 0.75f),
+                color = timerColor,
             )
             Text(
-                text = durationText,
+                text =
+                    if (lens && duration > 0L) {
+                        "-" + formatDuration((duration - displayedSecond * 1_000L).coerceAtLeast(0L))
+                    } else {
+                        durationText
+                    },
                 style = timerTextStyle,
-                color = textBackgroundColor.copy(alpha = 0.75f),
+                color = timerColor,
             )
         }
     }

@@ -12,6 +12,7 @@ import com.metrolist.desktop.state.content.PodcastState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.storage.DownloadManager
 import com.metrolist.desktop.ui.components.PodcastContextMenu
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.ui.menu.contextMenuAnchor
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
@@ -50,7 +51,7 @@ fun PodcastScreen() {
             onAddToQueue = { PlayerState.addToQueue(it.toSongItem(page?.podcast?.title)) },
             onDownload = { DownloadManager.download(it.toSongItem(page?.podcast?.title)) },
             onShare = { AppState.copyToClipboard(ShareUrls.youtubeMusicSong(it.id)) },
-            contentPadding = PaddingValues(bottom = 100.dp),
+            contentPadding = PaddingValues(bottom = 100.dp + LocalFloatingPlayerInset.current),
         )
         if (page != null) {
             PodcastContextMenu(

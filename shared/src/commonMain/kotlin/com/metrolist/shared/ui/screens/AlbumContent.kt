@@ -41,10 +41,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.album_order_original
+import com.metrolist.shared.generated.resources.recommended
 import com.metrolist.shared.generated.resources.search_no_results
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.PlaylistSongSort
@@ -52,22 +55,27 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.model.filterForPlaylistSearch
 import com.metrolist.shared.model.sortedForPlaylist
+import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.AlbumHeader
 import com.metrolist.shared.ui.components.CollectionHeaderHorizontalPadding
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.GroupedListItem
 import com.metrolist.shared.ui.components.InlineSearchRow
+import com.metrolist.shared.ui.components.LensCoverTop
 import com.metrolist.shared.ui.components.OtherVersionItem
 import com.metrolist.shared.ui.components.PlaylistHeaderActions
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.ScrollableListBox
 import com.metrolist.shared.ui.components.SongListItem
+import com.metrolist.shared.ui.components.collectionFavoriteButton
 import com.metrolist.shared.ui.components.collectionSectionStyle
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
+import com.metrolist.shared.ui.components.plusTop
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.components.songRowHorizontalPadding
-import com.metrolist.shared.ui.design.lens.LensCoverPage
+import com.metrolist.shared.ui.design.lens.LensCollectionBarOverlap
+import com.metrolist.shared.ui.design.lens.LensPage
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.menu.onSecondaryClick
@@ -112,6 +120,7 @@ fun AlbumContent(
     onPlayAll: (List<SongItem>) -> Unit,
     onShuffle: (List<SongItem>) -> Unit,
     onMoreOptions: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null,
     isFavorite: Boolean = false,
     onFavorite: (() -> Unit)? = null,
     onArtistClick: (String) -> Unit,
@@ -126,6 +135,7 @@ fun AlbumContent(
     downloadedSongIds: Set<String> = emptySet(),
     description: String? = null,
     otherVersions: List<AlbumItem> = emptyList(),
+    recommendations: List<AlbumItem> = emptyList(),
     onAlbumClick: (String) -> Unit = {},
     onAlbumArtworkClick: ((String, String) -> Unit)? = null,
     header: @Composable (() -> Unit)? = null,
@@ -224,11 +234,18 @@ fun AlbumContent(
     var titleBottom by remember(album.id) { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
     var listTop by remember { mutableFloatStateOf(0f) }
     val headerIndex = if (header != null) 1 else 0
-    val showCollapsedTitle by remember(album.id, activeListState, headerIndex) {
-        derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop }
+    val lens = usesLensLook()
+    val showsNavigation = onBackClick != null && !(selectionActive && selectionControls != null)
+    // In Lens the cover starts beside the round buttons, unless something else comes first.
+    val besideButtons = if (showsNavigation) LensCoverTop else 0.dp
+    val belowButtons = besideButtons + LensCollectionBarOverlap
+    val barBottom =
+        with(LocalDensity.current) { if (lens) (contentPadding.calculateTopPadding() + belowButtons).toPx() else 0f }
+    val showCollapsedTitle by remember(album.id, activeListState, headerIndex, barBottom) {
+        derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop + barBottom }
     }
 
-    LensCoverPage(album.thumbnail, modifier.fillMaxSize()) {
+    LensPage(modifier.fillMaxSize()) {
         // The header row shows its own title, so the top bar hides the collapsed one beside it.
         // Null until the content is measured, so the first frame of a two-pane layout cannot show the collapsed title.
         var twoPane by remember { mutableStateOf<Boolean?>(null) }
@@ -267,11 +284,20 @@ fun AlbumContent(
                 }
             },
             selectionControls = selectionControls.takeIf { selectionActive },
+            lensTitle = album.title,
+            collapsed = twoPane == false && showCollapsedTitle && !isSearchOpen,
+            topInset = contentPadding.calculateTopPadding(),
+            onDownload = onDownload,
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize().then(hingeSplit.modifier), contentAlignment = Alignment.TopCenter) {
                 // Lens keeps the cover centered above the songs at every width, except on a television, whose pages are low.
                 val lens = usesLensLook() && !usesLensTvLook()
                 val isWide = (!lens && maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED) || hingeSplit.splitsPanes
+                // A maximized desktop window has room for the title and the buttons beside the cover.
+                val titleBesideCover = lens && isDesktop && !isWide && maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
+                val besideCover = lens && !isWide && !isSearchOpen && header == null && !titleBesideCover
+                val contentPadding =
+                    if (lens) contentPadding.plusTop(if (besideCover) besideButtons else belowButtons) else contentPadding
                 SideEffect { twoPane = isWide }
                 val isMedium = !lens && maxWidth.widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM
                 LaunchedEffect(effectiveQuery.isNotBlank(), isWide) {
@@ -372,6 +398,7 @@ fun AlbumContent(
                                             query = effectiveQuery,
                                             onQueryChange = updateQuery,
                                             onClose = toggleSearch,
+                                            favoriteButton = collectionFavoriteButton(isFavorite, onFavorite),
                                             onSearchToggle = toggleSearch.takeIf { searchAvailable },
                                         ) {
                                             if (sortAvailable) {
@@ -493,7 +520,7 @@ fun AlbumContent(
                             contentPadding = contentPadding,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            val headerPadding = CollectionHeaderHorizontalPadding
+                            val headerPadding = if (lens) 20.dp else CollectionHeaderHorizontalPadding
                             val controlsModifier =
                                 Modifier.padding(
                                     start = headerPadding,
@@ -501,7 +528,7 @@ fun AlbumContent(
                                 )
                             val itemModifier =
                                 Modifier
-                                    .widthIn(max = ContentMaxWidth)
+                                    .widthIn(max = if (titleBesideCover) Dp.Infinity else ContentMaxWidth)
                                     .fillMaxWidth()
 
                             if (header != null) {
@@ -529,6 +556,7 @@ fun AlbumContent(
                                         showLessLabel = text.showLess,
                                         isMedium = isMedium,
                                         mediumArtworkSize = mediumArtworkSize,
+                                        besideCover = titleBesideCover,
                                         actions = playbackActions,
                                     )
                                 }
@@ -542,6 +570,7 @@ fun AlbumContent(
                                             query = effectiveQuery,
                                             onQueryChange = updateQuery,
                                             onClose = toggleSearch,
+                                            favoriteButton = collectionFavoriteButton(isFavorite, onFavorite),
                                             onSearchToggle = toggleSearch.takeIf { searchAvailable },
                                         ) {
                                             if (sortAvailable) {
@@ -612,36 +641,43 @@ fun AlbumContent(
                             if (paginationContent != null) {
                                 item(key = "pagination") { paginationContent() }
                             }
-                            if (otherVersions.isNotEmpty() && effectiveQuery.isBlank()) {
-                                item(key = "other_versions_title") {
-                                    Box(itemModifier) {
-                                        Text(
-                                            text = text.otherVersions,
-                                            style = collectionSectionStyle(),
-                                            modifier = Modifier.padding(16.dp),
-                                        )
+                            if (effectiveQuery.isBlank()) {
+                                listOf(
+                                    Triple("other_versions", otherVersions, false),
+                                    Triple("recommendations", recommendations, true),
+                                ).filter { it.second.isNotEmpty() }.forEach { (key, albums, recommended) ->
+                                    item(key = "${key}_title") {
+                                        Box(itemModifier) {
+                                            Text(
+                                                text = if (recommended) stringResource(Res.string.recommended) else text.otherVersions,
+                                                style = collectionSectionStyle(),
+                                                modifier = Modifier.padding(horizontal = headerPadding, vertical = 16.dp),
+                                            )
+                                        }
                                     }
-                                }
 
-                                item(key = "other_versions_list") {
-                                    Box(itemModifier) {
-                                        val otherRowState = rememberLazyListState()
-                                        val otherRowFling = rememberGalleryFlingBehavior()
-                                        LazyRow(
-                                            state = otherRowState,
-                                            flingBehavior = otherRowFling.forLazyRow(),
-                                            contentPadding = PaddingValues(horizontal = 16.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                            modifier = Modifier.fillMaxWidth().carouselScroll(otherRowState, otherRowFling),
-                                        ) {
-                                            items(otherVersions, key = { it.id }, contentType = { "album" }) { other ->
-                                                OtherVersionItem(
-                                                    album = other,
-                                                    sourceAlbumId = album.id,
-                                                    onClick = { token ->
-                                                        onAlbumArtworkClick?.invoke(other.id, token) ?: onAlbumClick(other.id)
-                                                    },
-                                                )
+                                    item(key = "${key}_list") {
+                                        Box(itemModifier) {
+                                            val rowState = rememberLazyListState()
+                                            val rowFling = rememberGalleryFlingBehavior()
+                                            LazyRow(
+                                                state = rowState,
+                                                flingBehavior = rowFling.forLazyRow(),
+                                                contentPadding = PaddingValues(horizontal = headerPadding),
+                                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                                modifier = Modifier.fillMaxWidth().carouselScroll(rowState, rowFling),
+                                            ) {
+                                                items(albums, key = { it.id }, contentType = { "album" }) { other ->
+                                                    OtherVersionItem(
+                                                        album = other,
+                                                        sourceAlbumId = album.id,
+                                                        onClick = { token ->
+                                                            onAlbumArtworkClick?.invoke(other.id, token) ?: onAlbumClick(other.id)
+                                                        },
+                                                        subtitle =
+                                                            if (recommended) other.artists.joinToString { it.displayName } else other.year,
+                                                    )
+                                                }
                                             }
                                         }
                                     }

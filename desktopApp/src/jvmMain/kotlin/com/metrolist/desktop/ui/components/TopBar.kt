@@ -59,21 +59,16 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -193,12 +188,19 @@ import com.metrolist.shared.playlistimport.PlaylistImportProgressIndicator
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.PlayerControlColors
+import com.metrolist.shared.ui.components.controls.DropdownMenuItem
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
+import com.metrolist.shared.ui.components.controls.LinearWavyProgressIndicator
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.playbackMarquee
+import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.LocalNavigator
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.player.DesktopLensButton
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.utils.DragScrollableColumn
@@ -219,7 +221,7 @@ fun DesktopWindowScope.CustomTitleBar(
     onMaximize: () -> Unit,
     requestBackgroundFocus: () -> Unit,
     hideSearch: Boolean = false,
-    searchInSidebar: Boolean = false,
+    besideSidebar: Boolean = false,
     canGoBack: Boolean,
     canGoForward: Boolean,
     onBack: () -> Unit,
@@ -237,7 +239,8 @@ fun DesktopWindowScope.CustomTitleBar(
 
     val titlebarContent: @Composable () -> Unit = {
         TitleBarLayout(
-            background = if (usesLensLook()) colorScheme.surface else colorScheme.surfaceContainer,
+            background = if (usesLensLook()) Color.Transparent else colorScheme.surfaceContainer,
+            reachesWindowEdge = !besideSidebar,
             start = {
                 if (isMacOS) {
                     Spacer(Modifier.width(12.dp))
@@ -251,7 +254,7 @@ fun DesktopWindowScope.CustomTitleBar(
                 DevtoolsButton(colorScheme)
             },
             center = {
-                if (searchInSidebar) return@TitleBarLayout
+                if (besideSidebar) return@TitleBarLayout
                 if (hideSearch) {
                     IconButton(onClick = { UiState.showFloatingSearch = true }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
@@ -276,7 +279,7 @@ fun DesktopWindowScope.CustomTitleBar(
                     PlaylistImportProgressIndicator()
                 }
                 ExpressiveDownloadIndicatorPill(colorScheme)
-                AccountMenuButton()
+                if (!besideSidebar) AccountMenuButton()
             },
         )
     }
@@ -725,10 +728,15 @@ private fun TitleBarLayout(
     center: @Composable () -> Unit,
     end: @Composable RowScope.() -> Unit,
     startSpacing: Dp = 0.dp,
+    reachesWindowEdge: Boolean = true,
 ) {
     val captionInsets = LocalCaptionBarInsets.current
     val trafficLightInset =
-        if (OsUtil.isMac && !Settings.shared.enableSystemWindowFrame && !UiState.isNativeFullscreen) 78.dp else 0.dp
+        if (reachesWindowEdge && OsUtil.isMac && !Settings.shared.enableSystemWindowFrame && !UiState.isNativeFullscreen) {
+            78.dp
+        } else {
+            0.dp
+        }
     // The title bar draws its own background, so provide the content color a Material surface would.
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Layout(
@@ -832,6 +840,28 @@ private fun TopBarNavigationButton(
     onClick: () -> Unit,
     isLoading: Boolean = false,
 ) {
+    if (usesLensLook()) {
+        // A dimmed glass button would look like a stain on the cover colors, so a button without a use is left out.
+        if (!enabled && !isLoading) return
+        Box(Modifier.padding(end = 8.dp).lensGlass(CircleShape)) {
+            if (isLoading) {
+                LoadingIndicator(
+                    modifier = Modifier.size(36.dp).padding(6.dp).semantics { this.contentDescription = contentDescription },
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            } else {
+                DesktopLensButton(
+                    icon = icon,
+                    label = contentDescription,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    onClick = onClick,
+                    modifier = Modifier.size(36.dp),
+                    iconSize = 19.dp,
+                )
+            }
+        }
+        return
+    }
     IconButton(
         onClick = onClick,
         enabled = enabled,

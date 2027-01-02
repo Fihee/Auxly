@@ -16,10 +16,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,9 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -66,6 +61,8 @@ import com.metrolist.shared.generated.resources.import_status_matching_tracks_sh
 import com.metrolist.shared.generated.resources.import_status_saving_tracks
 import com.metrolist.shared.generated.resources.import_status_search_paused
 import com.metrolist.shared.playlistimport.PlaylistImportManager
+import com.metrolist.shared.ui.components.controls.LinearWavyProgressIndicator
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -79,15 +76,11 @@ private fun ImportProgressLine(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val width = with(LocalDensity.current) { 4.dp.toPx() }
-    val stroke = Stroke(width = width, cap = StrokeCap.Round)
     if (progress == null) {
         LinearWavyProgressIndicator(
             modifier = modifier.height(8.dp),
             color = color,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            stroke = stroke,
-            trackStroke = stroke,
         )
     } else {
         LinearWavyProgressIndicator(
@@ -95,8 +88,6 @@ private fun ImportProgressLine(
             modifier = modifier.height(8.dp),
             color = color,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            stroke = stroke,
-            trackStroke = stroke,
         )
     }
 }

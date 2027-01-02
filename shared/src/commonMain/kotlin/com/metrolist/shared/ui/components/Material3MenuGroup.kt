@@ -24,8 +24,12 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.components.controls.lensGroupRow
+import com.metrolist.shared.ui.components.controls.lensGroupShape
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.navigation.navigationPopupSource
@@ -40,7 +44,7 @@ fun Material3MenuGroup(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.dp else 2.dp),
     ) {
         items.forEachIndexed { index, item ->
             Material3MenuGroupItem(item, index, items.size)
@@ -54,8 +58,10 @@ internal fun Material3MenuGroupItem(
     index: Int,
     count: Int,
 ) {
+    val lens = usesLensLook()
     val shape =
         when {
+            lens -> lensGroupShape(index == 0, index == count - 1)
             count == 1 -> ComponentShapes.MenuGroupShape
             index == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 5.dp, bottomEnd = 5.dp)
             index == count - 1 -> RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
@@ -66,11 +72,27 @@ internal fun Material3MenuGroupItem(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .animateContentSize(resizeMotion()),
+                .then(
+                    if (lens) {
+                        Modifier.lensGroupRow(
+                            index == 0,
+                            index == count - 1,
+                            if (item.icon !=
+                                null
+                            ) {
+                                60.dp
+                            } else {
+                                20.dp
+                            },
+                        )
+                    } else {
+                        Modifier
+                    },
+                ).animateContentSize(resizeMotion()),
         shape = shape,
         colors =
-            item.cardColors ?: CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            item.cardColors.takeUnless { lens } ?: CardDefaults.cardColors(
+                containerColor = if (lens) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
             ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -107,7 +129,7 @@ private fun Material3MenuItemRow(
         Column(
             modifier = Modifier.weight(1f),
         ) {
-            ProvideTextStyle(MaterialTheme.typography.titleMedium) {
+            ProvideTextStyle(if (usesLensLook()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium) {
                 item.title()
             }
 

@@ -14,10 +14,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,7 +51,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -64,7 +61,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -106,7 +102,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -127,7 +122,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -298,7 +292,6 @@ import com.metrolist.shared.karaoke.mic.PhoneMic
 import com.metrolist.shared.karaoke.mic.PhoneMicRole
 import com.metrolist.shared.karaoke.mic.PhoneMicWindow
 import com.metrolist.shared.listentogether.parseListenTogetherInvitation
-import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.BuiltinPlaylist
 import com.metrolist.shared.model.SearchFilter
 import com.metrolist.shared.model.SongItem
@@ -338,23 +331,28 @@ import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SendspinPairingHost
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
+import com.metrolist.shared.ui.components.rememberWidePlayerActions
 import com.metrolist.shared.ui.components.showSwipeFeedback
 import com.metrolist.shared.ui.design.expressive.components.expressiveMiniPlayerHeight
+import com.metrolist.shared.ui.design.lens.LensLibraryActions
 import com.metrolist.shared.ui.design.lens.LensLibraryTitle
 import com.metrolist.shared.ui.design.lens.LensTitle
-import com.metrolist.shared.ui.design.lens.LensTvAmbientBackground
 import com.metrolist.shared.ui.design.lens.LensTvMenuWidth
 import com.metrolist.shared.ui.design.lens.LocalLensArt
 import com.metrolist.shared.ui.design.lens.LocalLensBackdrop
 import com.metrolist.shared.ui.design.lens.LocalLensTabActions
-import com.metrolist.shared.ui.design.lens.LocalLensTvAmbience
 import com.metrolist.shared.ui.design.lens.lensAccountButtonColors
+import com.metrolist.shared.ui.design.lens.lensTabActions
 import com.metrolist.shared.ui.design.lens.rememberLensArt
 import com.metrolist.shared.ui.design.lens.rememberLensBackdrop
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.menu.ContentUndoHintsSnackbar
@@ -368,6 +366,7 @@ import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveHeightBreakpoint
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.DesktopContentMaxWidth
+import com.metrolist.shared.ui.navigation.LensSidebarAccount
 import com.metrolist.shared.ui.navigation.LocalAlbumArtworkSource
 import com.metrolist.shared.ui.navigation.LocalContentObscured
 import com.metrolist.shared.ui.navigation.LocalFloatingNavBar
@@ -1100,6 +1099,32 @@ fun MetrolistApp(
             LocalMouseScrollFactors provides rememberMouseScrollFactors(),
             LocalPlaylistAdder provides addToPlaylist,
         ) {
+            val accountMenu: @Composable (onClose: () -> Unit) -> Unit = { onClose ->
+                AccountMenu(
+                    onClose = onClose,
+                    onNavigateToLogin = { navigator.navigate(Screen.Login) },
+                    onNavigateToTokenLogin = { navigator.navigate(Screen.TokenLogin) },
+                    onNavigateToSwitchChannel = {
+                        navigator.navigate(Screen.SwitchChannel)
+                    },
+                    onNavigateToStatistics = { navigator.navigate(Screen.Statistics) },
+                    onNavigateToIntegrations = { navigator.navigate(Screen.Integrations) },
+                    onNavigateToSettings = { navigator.navigate(Screen.Settings) },
+                    onLogout = {
+                        coroutineScope.launch {
+                            authManager.clearAllCredentials()
+                            context.packageManager
+                                .getLaunchIntentForPackage(context.packageName)
+                                ?.apply {
+                                    addFlags(
+                                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                                            Intent.FLAG_ACTIVITY_CLEAR_TASK,
+                                    )
+                                }?.let(context::startActivitySafely)
+                        }
+                    },
+                )
+            }
             val appAccountButton: @Composable (Modifier) -> Unit = { buttonModifier ->
                 val accountName = authManager.accountName
                 val accountThumbnail = authManager.accountThumbnail
@@ -1120,7 +1145,8 @@ fun MetrolistApp(
                                 scale = 1.08f,
                                 bringIntoView = false,
                                 solid = false,
-                            ).navigationPopupSource(),
+                            ).navigationPopupSource()
+                                .then(if (usesLensLook) Modifier.padding(end = 14.dp).size(44.dp) else Modifier),
                         colors = if (usesLensLook || usesLensTvLook) lensAccountButtonColors() else IconButtonDefaults.iconButtonColors(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
@@ -1131,30 +1157,7 @@ fun MetrolistApp(
                         )
                     }
                     if (showAccountMenu) {
-                        AccountMenu(
-                            onClose = { showAccountMenu = false },
-                            onNavigateToLogin = { navigator.navigate(Screen.Login) },
-                            onNavigateToTokenLogin = { navigator.navigate(Screen.TokenLogin) },
-                            onNavigateToSwitchChannel = {
-                                navigator.navigate(Screen.SwitchChannel)
-                            },
-                            onNavigateToStatistics = { navigator.navigate(Screen.Statistics) },
-                            onNavigateToIntegrations = { navigator.navigate(Screen.Integrations) },
-                            onNavigateToSettings = { navigator.navigate(Screen.Settings) },
-                            onLogout = {
-                                coroutineScope.launch {
-                                    authManager.clearAllCredentials()
-                                    context.packageManager
-                                        .getLaunchIntentForPackage(context.packageName)
-                                        ?.apply {
-                                            addFlags(
-                                                Intent.FLAG_ACTIVITY_NEW_TASK or
-                                                    Intent.FLAG_ACTIVITY_CLEAR_TASK,
-                                            )
-                                        }?.let(context::startActivitySafely)
-                                }
-                            },
-                        )
+                        accountMenu { showAccountMenu = false }
                     }
                 }
             }
@@ -1530,7 +1533,7 @@ fun MetrolistApp(
                     val miniPlayerBackdrop =
                         rememberContentBackdrop(Settings.shared.miniPlayerContentBlur && shouldRenderMiniPlayer && !usesLensLook)
                     val lensArt = rememberLensArt(currentSong?.previewThumbnailUrl)
-                    val lensBackdrop = rememberLensBackdrop(usesLensLook, lensArt)
+                    val lensBackdrop = rememberLensBackdrop(usesLensLook || usesLensTvLook, null)
                     Box(Modifier.fillMaxSize()) {
                         val playerHandlesBack by remember(playerBottomSheetState) {
                             derivedStateOf { playerBottomSheetState.progress > 0.2f && !playerBottomSheetState.isDismissed }
@@ -1558,15 +1561,6 @@ fun MetrolistApp(
 
                                 else -> null
                             }
-                        if (usesLensTvLook) {
-                            LensTvAmbientBackground(
-                                (
-                                    LocalLensTvAmbience.current?.run {
-                                        pageArtwork ?: focusedArtwork
-                                    } ?: currentSong?.thumbnail
-                                ).takeIf { !pureBlack },
-                            )
-                        }
                         CompositionLocalProvider(
                             LocalLensTabActions provides lensTabActions,
                             LocalLensArt provides lensArt,
@@ -1601,6 +1595,7 @@ fun MetrolistApp(
                                 acceptsFocus = { !railFocusGate.closed },
                                 onScrollToTop = ::requestScrollToTop,
                                 tvAccountButton = appAccountButton,
+                                sidebarAccount = { LensSidebarAccount(authManager.accountThumbnail, accountMenu) },
                                 onOpenPlayer =
                                     if (hasMedia) {
                                         {
@@ -1710,7 +1705,10 @@ fun MetrolistApp(
                                                             when (displayedTopBarRoute) {
                                                                 Screen.Home -> {
                                                                     if (usesLensLook) {
-                                                                        LensTitle(stringResource(Res.string.home))
+                                                                        LensTitle(
+                                                                            stringResource(Res.string.home),
+                                                                            Modifier.padding(start = 4.dp),
+                                                                        )
                                                                     } else {
                                                                         HomeTitle(showName = showAppName)
                                                                     }
@@ -1823,7 +1821,16 @@ fun MetrolistApp(
                                                         }
                                                     }
                                                     if (!hasDesktopCaption && !usesLensTvLook) {
-                                                        appAccountButton(if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier)
+                                                        val account: @Composable () -> Unit = {
+                                                            appAccountButton(
+                                                                if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier,
+                                                            )
+                                                        }
+                                                        if (usesLensLook && displayedTopBarRoute == Screen.Library) {
+                                                            LensLibraryActions(account)
+                                                        } else {
+                                                            account()
+                                                        }
                                                     }
                                                 }
                                                 if (useFloatingTopBar) {
@@ -1833,33 +1840,43 @@ fun MetrolistApp(
                                                         actions = topBarActions,
                                                     )
                                                 } else {
+                                                    val barHeight = tabTopBarHeight(isLibrary = displayedTopBarRoute == Screen.Library)
                                                     TopAppBar(
-                                                        expandedHeight = tabTopBarHeight(),
+                                                        expandedHeight = barHeight,
                                                         navigationIcon = {
                                                         },
                                                         title = topBarTitle,
                                                         subtitle = topBarSubtitle,
-                                                        actions = topBarActions,
+                                                        actions = {
+                                                            if (usesLensLook) {
+                                                                Row(
+                                                                    Modifier.lensTabActions(barHeight),
+                                                                    verticalAlignment = Alignment.CenterVertically,
+                                                                ) { topBarActions() }
+                                                            } else {
+                                                                topBarActions()
+                                                            }
+                                                        },
                                                         scrollBehavior = topAppBarScrollBehavior,
                                                         colors =
                                                             TopAppBarDefaults.topAppBarColors(
                                                                 containerColor =
-                                                                    if (pureBlack) {
+                                                                    if (usesLensLook) {
+                                                                        Color.Transparent
+                                                                    } else if (pureBlack) {
                                                                         Color.Black
                                                                     } else if (usesLensTvLook) {
                                                                         Color.Transparent
-                                                                    } else if (usesLensLook) {
-                                                                        MaterialTheme.colorScheme.surface
                                                                     } else {
                                                                         MaterialTheme.colorScheme.surfaceContainer
                                                                     },
                                                                 scrolledContainerColor =
-                                                                    if (pureBlack) {
+                                                                    if (usesLensLook) {
+                                                                        Color.Transparent
+                                                                    } else if (pureBlack) {
                                                                         Color.Black
                                                                     } else if (usesLensTvLook) {
                                                                         Color.Transparent
-                                                                    } else if (usesLensLook) {
-                                                                        MaterialTheme.colorScheme.surface
                                                                     } else {
                                                                         MaterialTheme.colorScheme.surfaceContainer
                                                                     },
@@ -2153,6 +2170,7 @@ fun MetrolistApp(
                                         },
                                         bottomSheetState = playerBottomSheetState,
                                         cardFocusRequester = miniPlayerFocusRequester,
+                                        wideActions = rememberWidePlayerActions(playerViewModel, playerBottomSheetState::expandSoft),
                                         modifier =
                                             Modifier
                                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
@@ -2381,14 +2399,14 @@ private fun TopBarProfileAvatar(
     accountThumbnail: String,
     hasPendingUpdate: Boolean,
 ) {
+    val lens = usesLensLook()
     Box(modifier = Modifier.size(30.dp)) {
         Box(
             modifier =
                 Modifier
                     .align(Alignment.Center)
                     .size(24.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                    .then(if (lens) Modifier else Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer)),
             contentAlignment = Alignment.Center,
         ) {
             if (accountName.isNotEmpty() && accountThumbnail.isNotEmpty()) {
@@ -2425,9 +2443,9 @@ private fun TopBarProfileAvatar(
                 )
             } else {
                 Icon(
-                    MetrolistIcons.Outlined.AccountCircle,
+                    if (lens) LensIcons.Person else MetrolistIcons.Outlined.AccountCircle,
                     contentDescription = stringResource(Res.string.profile),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (lens) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp),
                 )
             }

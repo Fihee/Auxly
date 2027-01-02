@@ -479,6 +479,8 @@
     <!-- Queue Title -->
     <!-- Translators: Label for up next in the playback queue and desktop player. -->
     <string name="up_next">Up next</string>
+    <!-- Heading above the songs of the queue in the player -->
+    <string name="playing_next">Playing next</string>
     <!-- Translators: Progress or status message for loading in the playback queue. -->
     <string name="queue_loading">Loading queue…</string>
     <!-- Translators: Progress or status message for calculating in the settings. -->
@@ -552,6 +554,8 @@
     <!-- Switch in the queue: similar songs keep playing after the last one -->
     <string name="autoplay">Autoplay</string>
     <!-- Translators: Option or section label for auto load more in the settings. -->
+    <!-- Under the Autoplay heading, above the similar songs at the end of the queue -->
+    <string name="autoplay_queue_desc">Similar songs keep playing after your queue</string>
     <string name="auto_load_more">Add similar songs automatically</string>
     <!-- Translators: Supporting text beneath the auto load more option in the settings. -->
     <string name="auto_load_more_desc">Automatically add similar songs to radio and mix queues when they near the end</string>
@@ -1062,6 +1066,16 @@
     <string name="app_look_description">Lens has large covers, plain backgrounds and glass bars. Metrolist has the Material design of the original app</string>
     <!-- Translators: Name of a look in the App look setting. Metrolist is the name of an app. -->
     <string name="app_look_metrolist">Metrolist</string>
+    <!-- Translators: Title of a switch. Liquid Glass is Apple's name for see-through bars and buttons. -->
+    <string name="lens_glass">Liquid Glass</string>
+    <!-- Translators: Supporting text for the switch "Liquid Glass". -->
+    <string name="lens_glass_description">See-through bars, buttons and menus. Off, they are solid</string>
+    <!-- Translators: Supporting text for the switch "Liquid Glass" while the accessibility settings High contrast or Turn off blur keep it off. -->
+    <string name="lens_glass_description_overridden">High contrast or Turn off blur keeps it off</string>
+    <!-- Translators: Title of a slider that sets how clear or tinted see-through bars are. -->
+    <string name="lens_glass_tint">Glass tint</string>
+    <!-- Translators: Supporting text for the slider "Glass tint". Lower values are clearer, higher values are more tinted. -->
+    <string name="lens_glass_tint_description">Lower is clearer. Higher is easier to read</string>
     <!-- Translators: Title of a switch. Lens is the name of a look. Off, Lens uses its own blue for buttons and selected items. -->
     <string name="lens_theme_colors">Use theme colors in Lens</string>
     <!-- Translators: Supporting text for the switch "Use theme colors in Lens". -->
@@ -3949,6 +3963,20 @@
     <string name="speed_dial_move_earlier">Move earlier in Speed dial</string>
     <!-- Translators: Menu action that moves a pinned item one place toward the end of Speed dial. -->
     <string name="speed_dial_move_later">Move later in Speed dial</string>
+    <!-- Translators: Menu action that pins an item to the top of the Library and to Speed dial on Home. -->
+    <string name="pin_item">Pin</string>
+    <!-- Translators: Menu action that removes an item from the pins at the top of the Library and in Speed dial. -->
+    <string name="unpin_item">Unpin</string>
+    <!-- Translators: Menu action that moves a pinned item one place toward the start of the pins. -->
+    <string name="pin_move_earlier">Move pin earlier</string>
+    <!-- Translators: Menu action that moves a pinned item one place toward the end of the pins. -->
+    <string name="pin_move_later">Move pin later</string>
+    <!-- Translators: Library menu action that lets people remove and reorder the pinned covers. -->
+    <string name="edit_pins">Edit pins</string>
+    <!-- Translators: Library menu action that lets people choose and reorder sections such as Playlists and Songs. -->
+    <string name="edit_sections">Edit sections</string>
+    <!-- Translators: Explains how to pin an item. "Pin" is the menu action with the same name. -->
+    <string name="pins_hint">To add one, open the menu of a playlist, album, artist or song and choose Pin. Pins also show in Speed dial on Home.</string>
 
     <!-- Translators: Dialog or notice body text for logout dialog; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for view podcast in the media item menus and media item menu. -->
@@ -4736,6 +4764,10 @@
     <string name="no_track_playing">Not playing</string>
     <!-- Translators: Imperative action label for enter focus mode in the mini player. -->
     <string name="enter_focus_mode">Enter focus mode</string>
+    <!-- Translators: Imperative action label for the pin button of the desktop miniplayer, which keeps its window above other windows. -->
+    <string name="pin_miniplayer">Keep on top</string>
+    <!-- Translators: Imperative action label for the pin button of the desktop miniplayer while its window stays above other windows. -->
+    <string name="unpin_miniplayer">Stop keeping on top</string>
     <!-- Translators: Imperative action label for close miniplayer in the mini player and connected-player controls. -->
     <string name="close_miniplayer">Close miniplayer</string>
     <!-- Translators: Label for exit focus mode in the mini player. -->
@@ -6534,6 +6566,8 @@
     <!-- Translators: A jam is a shared listening session where one device plays and friends nearby control the queue. -->
     <string name="jam_title">Jam</string>
     <string name="jam_open">Start or join a jam</string>
+    <!-- Under "Start or join a jam" on Home. %1$s is the name of this app. -->
+    <string name="jam_open_desc">%1$s, Spotify or Apple Music</string>
     <string name="jam_together">We're together</string>
     <string name="jam_together_description">Music plays on this device. Everyone on your Wi-Fi controls the queue from their own phone.</string>
     <string name="jam_join_title">Join a jam</string>

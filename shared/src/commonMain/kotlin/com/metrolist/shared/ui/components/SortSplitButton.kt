@@ -4,12 +4,12 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
@@ -38,7 +38,9 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.playlist_direction_ascending
 import com.metrolist.shared.generated.resources.playlist_direction_descending
 import com.metrolist.shared.model.SortDirection
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
 import com.metrolist.shared.ui.design.lens.LensCapsule
+import com.metrolist.shared.ui.design.lens.LensQuietButton
 import com.metrolist.shared.ui.design.lens.LensSortControls
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -186,12 +188,15 @@ internal fun ReorderToggleButton(
     lockLabel: String,
 ) {
     if (usesLensLook()) {
+        if (!reorderMode) {
+            LensQuietButton(reorderLabel, { onReorderModeChange(true) }, Modifier.padding(end = 6.dp), enabled = canReorder)
+            return
+        }
         LensCapsule(
-            label = if (reorderMode) lockLabel else reorderLabel,
-            onClick = { onReorderModeChange(!reorderMode) },
-            modifier = Modifier.semantics { selected = reorderMode },
-            selected = reorderMode,
-            enabled = reorderMode || canReorder,
+            label = lockLabel,
+            onClick = { onReorderModeChange(false) },
+            modifier = Modifier.semantics { selected = true },
+            selected = true,
         )
         return
     }

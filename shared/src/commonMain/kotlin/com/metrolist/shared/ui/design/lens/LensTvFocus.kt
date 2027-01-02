@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusEventModifierNode
 import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -18,9 +19,12 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -51,34 +55,29 @@ private const val MAX_LIFT = 1.08f
 private val PlateReachX = 7.dp
 private val PlateReachY = 5.dp
 
-/** Inverts the colors and lets the faint fill of a control vanish, which would look like dirt on the bright glass. */
-private val Inverted =
-    ColorFilter.colorMatrix(
+/**
+ * Turns light text and icons dark, or the other way round, and lets the fill below them vanish. What is as bright as the
+ * text keeps its opacity, and what is as dark as the page loses it.
+ */
+private fun inverted(
+    ink: Color,
+    content: Color,
+): ColorFilter {
+    val lightness = if (ink.luminance() > 0.5f) 1.5f else -1.15f
+    return ColorFilter.colorMatrix(
         ColorMatrix(
             floatArrayOf(
-                -1f,
-                0f,
-                0f,
-                0f,
-                255f, // red
-                0f,
-                -1f,
-                0f,
-                0f,
-                255f, // green
-                0f,
-                0f,
-                -1f,
-                0f,
-                255f, // blue
-                0f,
-                0f,
-                0f,
-                1.5f,
-                -0.5f * 255f, // alpha
+                *floatArrayOf(0f, 0f, 0f, 0f, content.red * 255f),
+                *floatArrayOf(0f, 0f, 0f, 0f, content.green * 255f),
+                *floatArrayOf(0f, 0f, 0f, 0f, content.blue * 255f),
+                *floatArrayOf(0.3f * lightness, 0.59f * lightness, 0.11f * lightness, 1f, if (lightness > 0f) -1.2f * 255f else 0f),
             ),
         ),
     )
+}
+
+private val DarkContent = inverted(Color.White, Color(0xFF101116))
+private val LightContent = inverted(Color.Black, Color.White)
 
 internal fun Modifier.lensTvFocus(
     shape: Shape,
@@ -185,7 +184,13 @@ private fun ContentDrawScope.drawLifted(
                     this@drawLifted.drawContent()
                 } else {
                     drawIntoCanvas { canvas ->
-                        canvas.saveLayer(Rect(0f, 0f, size.width, size.height), Paint().apply { colorFilter = Inverted })
+                        canvas.saveLayer(
+                            Rect(0f, 0f, size.width, size.height),
+                            Paint().apply {
+                                colorFilter =
+                                    if (ink.luminance() > 0.5f) DarkContent else LightContent
+                            },
+                        )
                         this@drawLifted.drawContent()
                         canvas.restore()
                     }
@@ -246,5 +251,26 @@ private class LensTvIndicationNode(
             !found
         }
         return found
+    }
+}
+
+/** The bright upper edge of a glass shape that fades toward the lower one. */
+internal fun DrawScope.drawGlassRim(
+    shape: Shape,
+    ink: Color,
+    strength: Float = 1f,
+) {
+    val width = 1.dp.toPx()
+    if (size.minDimension <= width * 2) return
+    inset(width / 2) {
+        drawOutline(
+            shape.createOutline(size, layoutDirection, this),
+            Brush.verticalGradient(
+                0f to ink.copy(alpha = 0.55f * strength),
+                0.5f to ink.copy(alpha = 0.14f * strength),
+                1f to ink.copy(alpha = 0.26f * strength),
+            ),
+            style = Stroke(width),
+        )
     }
 }

@@ -21,6 +21,9 @@ private const val MAX_RESPONSE_BYTES = 1024 * 1024
 private const val MAX_SONG_DURATION_DIFFERENCE_MS = 3_000L
 private const val MAX_VIDEO_DURATION_DIFFERENCE_MS = 5_000L
 
+/** How much longer than the song a music video may be, for its opening and closing scenes. */
+private const val MAX_VIDEO_EXTRA_MS = 120_000L
+
 private val json = Json { ignoreUnknownKeys = true }
 private val bracketedRegex = Regex("""\s*[(\[\uFF08\u3010]([^()\[\]\uFF08\uFF09\u3010\u3011]*)[)\]\uFF09\u3011]""")
 private val creditRegex = Regex("""^(?:feat|ft|featuring|with|prod)\b.*""")
@@ -113,20 +116,23 @@ internal fun parseAppleCover(
     query: AppleCoverQuery,
 ): String? {
     val songs = json.decodeFromString<AppleSongResponse>(body).results.filter { it.kind == "song" }
-    return query.candidates().firstNotNullOfOrNull { candidate -> matchAppleCover(candidate, songs) }
+    val candidates = query.candidates()
+    return candidates.firstNotNullOfOrNull { matchAppleCover(it, songs) }
+        ?: candidates.takeIf { query.isVideo }?.firstNotNullOfOrNull { matchAppleCover(it, songs, extraMs = MAX_VIDEO_EXTRA_MS) }
 }
 
 /** Returns null unless title, artist, length and, when known, album all agree. A wrong cover is worse than the original one. */
 private fun matchAppleCover(
     query: AppleCoverQuery,
     songs: List<AppleSongResult>,
+    extraMs: Long = 0,
 ): String? {
     val title = query.title.titleKey()
     val album = query.album?.takeIf { it.isNotBlank() }?.albumKey()
     val tolerance = if (query.isVideo) MAX_VIDEO_DURATION_DIFFERENCE_MS else MAX_SONG_DURATION_DIFFERENCE_MS
     val matches =
         songs.filter {
-            it.trackTimeMillis > 0 && abs(it.trackTimeMillis - query.durationMs) <= tolerance &&
+            it.trackTimeMillis > 0 && query.durationMs - it.trackTimeMillis in -tolerance..tolerance + extraMs &&
                 it.trackName.titleKey() == title &&
                 matchesArtist(query.artists, it.artistName) &&
                 appleCoverUrl(it.artworkUrl100) != null

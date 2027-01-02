@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,6 +44,7 @@ import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.RetryableError
 import com.metrolist.desktop.ui.components.SongContextMenu
+import com.metrolist.desktop.ui.layouts.LocalFloatingPlayerInset
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.home_load_failed
@@ -68,6 +68,7 @@ import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.DesktopHorizontalScrollControls
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.PlayerMenuAction
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -159,7 +160,7 @@ fun HomeScreen() {
             isPlaying = remember { derivedStateOf { PlayerState.isPlaying } },
             listState = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = MdSpacing.sm, bottom = 32.dp),
+            contentPadding = PaddingValues(top = MdSpacing.sm, bottom = 32.dp + LocalFloatingPlayerInset.current),
             header = { horizontalShelves ->
                 if (lens) {
                     item(key = "home_title") {

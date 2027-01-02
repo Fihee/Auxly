@@ -42,7 +42,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.carousel.CarouselDefaults
@@ -67,7 +66,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
@@ -111,12 +109,10 @@ import com.metrolist.shared.generated.resources.total_views
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.ui.components.ExpandableText
 import com.metrolist.shared.ui.components.PageBarButton
-import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.loadingShimmer
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.pageBackInset
-import com.metrolist.shared.ui.design.lens.lensTvBackdrop
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.statistics.StatisticsFormatter
 import com.metrolist.shared.ui.statistics.rememberStatisticsFormatter
@@ -548,7 +544,6 @@ fun AboutArtistContent(
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        modifier = Modifier.lensTvBackdrop(),
                         title = { Text(artistName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         navigationIcon = {
                             PageBarButton(onClick = onBackClick, modifier = Modifier.pageBackInset()) {

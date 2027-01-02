@@ -1,8 +1,6 @@
 package com.metrolist.shared.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,29 +22,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.design.lens.LensBarSideGap
 import com.metrolist.shared.ui.design.lens.lensGlass
-import com.metrolist.shared.ui.theme.spatialMotion
+import com.metrolist.shared.ui.design.lens.lensHighlight
+import com.metrolist.shared.ui.design.lens.lensHighlightItem
+import com.metrolist.shared.ui.design.lens.rememberLensHighlight
 
 private val LensTabBarHeight = 62.dp
 private val LensTabBarPadding = 4.dp
@@ -54,23 +50,20 @@ private val LensTabBarPadding = 4.dp
 /** Five tabs fit a phone. Wider windows keep the tabs within reach of one another. */
 private val LensTabBarMaxWidth = 480.dp
 
-/** The Lens tab bar: one glass capsule, with a lighter drop that slides to the chosen tab. */
+/** The Lens tab bar: one glass capsule, with a drop that slides to the chosen tab. */
 @Composable
-internal fun <T> LensTabBar(
+fun <T> LensTabBar(
     items: List<AdaptiveNavigationItem<T>>,
     selectedKey: T?,
     onSelect: (T) -> Unit,
     itemModifier: @Composable (T) -> Modifier,
     modifier: Modifier = Modifier,
 ) {
-    val selectedIndex = items.indexOfFirst { it.key == selectedKey }
-    val dropPosition = remember { Animatable(selectedIndex.coerceAtLeast(0).toFloat()) }
-    val dropMotion = spatialMotion(spring<Float>(dampingRatio = 0.78f, stiffness = 420f))
-    LaunchedEffect(selectedIndex) {
-        if (selectedIndex >= 0) dropPosition.animateTo(selectedIndex.toFloat(), dropMotion)
-    }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val dropColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f)
+    val selected = rememberUpdatedState(selectedKey)
+    val highlight = rememberLensHighlight { selected.value }
+    // Dark glass is gray, so the chosen tab sinks into it. Light glass has the same darker drop.
+    val darkGlass = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val dropColor = Color.Black.copy(alpha = if (darkGlass) 0.62f else 0.13f)
     Box(
         modifier =
             modifier
@@ -93,17 +86,7 @@ internal fun <T> LensTabBar(
                     Modifier
                         .padding(LensTabBarPadding)
                         .selectableGroup()
-                        .drawBehind {
-                            if (selectedIndex < 0) return@drawBehind
-                            val width = size.width / items.size
-                            val x = dropPosition.value * width
-                            drawRoundRect(
-                                color = dropColor,
-                                topLeft = Offset(if (isRtl) size.width - x - width else x, 0f),
-                                size = Size(width, size.height),
-                                cornerRadius = CornerRadius(size.height / 2),
-                            )
-                        },
+                        .lensHighlight(highlight, dropColor),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items.forEach { item ->
@@ -111,7 +94,12 @@ internal fun <T> LensTabBar(
                         item = item,
                         selected = item.key == selectedKey,
                         onClick = { onSelect(item.key) },
-                        modifier = Modifier.weight(1f).fillMaxHeight().then(itemModifier(item.key)),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .lensHighlightItem(highlight, item.key)
+                                .then(itemModifier(item.key)),
                     )
                 }
             }
@@ -148,12 +136,12 @@ private fun <T> LensTab(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(imageVector = item.selectedIcon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(1.dp))
         Text(
             text = item.label,
             color = color,
-            fontSize = 11.sp,
-            lineHeight = 13.sp,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

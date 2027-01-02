@@ -82,6 +82,12 @@ interface SpeedDialDao {
         move(id, 1)
     }
 
+    /** Puts the pinned items in the order of [ids]. Items that [ids] misses keep their order after them. */
+    @Transaction
+    suspend fun reorder(ids: List<String>) {
+        writeOrder(getAllOnce().sortedBy { item -> ids.indexOf(item.id).takeIf { it >= 0 } ?: Int.MAX_VALUE })
+    }
+
     private suspend fun move(
         id: String,
         offset: Int,

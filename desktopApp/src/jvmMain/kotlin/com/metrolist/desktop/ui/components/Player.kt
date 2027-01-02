@@ -55,16 +55,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -131,6 +128,9 @@ import com.metrolist.shared.ui.components.PlayerPrimaryControls
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.VintagePlayerControls
 import com.metrolist.shared.ui.components.VintagePlayerControlsText
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
@@ -420,6 +420,7 @@ fun LiveProgressBar(
 internal fun StandardPlayerProgress(
     colorScheme: ColorScheme,
     compact: Boolean = false,
+    showTimes: Boolean = true,
 ) {
     if (UiState.videoFullscreenObscuresPlayer) return
     val playerBufferedPosition = PlayerState.playbackBufferedPosition.collectAsSecondsState()
@@ -496,13 +497,15 @@ internal fun StandardPlayerProgress(
                     else -> smoothPosition.longValue
                 }
             }
-            PlayerProgressTime(
-                positionProvider = displayPosition,
-                style = MaterialTheme.typography.labelMedium,
-                color = colorScheme.onSurfaceVariant,
-                modifier = timeModifier,
-                textAlign = TextAlign.Center,
-            )
+            if (showTimes) {
+                PlayerProgressTime(
+                    positionProvider = displayPosition,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colorScheme.onSurfaceVariant,
+                    modifier = timeModifier,
+                    textAlign = TextAlign.Center,
+                )
+            }
             PlayerSlider(
                 value = sampledProgress.coerceIn(0f, maxProgress),
                 songId = currentSongId,
@@ -545,13 +548,15 @@ internal fun StandardPlayerProgress(
                 },
                 enabled = canSeek,
             )
-            Text(
-                text = formatDuration(playerDuration),
-                style = MaterialTheme.typography.labelMedium,
-                color = colorScheme.onSurfaceVariant,
-                modifier = timeModifier,
-                textAlign = TextAlign.Center,
-            )
+            if (showTimes) {
+                Text(
+                    text = formatDuration(playerDuration),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colorScheme.onSurfaceVariant,
+                    modifier = timeModifier,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

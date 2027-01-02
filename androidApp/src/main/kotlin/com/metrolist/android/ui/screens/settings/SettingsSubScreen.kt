@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -32,13 +31,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -67,10 +63,13 @@ import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.beta_tag
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
+import com.metrolist.shared.ui.components.PageBarButton
+import com.metrolist.shared.ui.components.controls.LensFlatRowShape
+import com.metrolist.shared.ui.components.controls.lensFlatRow
+import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.pageBackInset
 import com.metrolist.shared.ui.components.singleLineMarquee
-import com.metrolist.shared.ui.design.lens.lensTvBackdrop
-import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.settings.LocalSettingsPageHasTopBar
 import com.metrolist.shared.ui.settings.rememberSettingsPageScrollBehavior
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -101,7 +100,6 @@ fun SettingsSubScreen(
                 Row(content = actions)
             } else if (compactTopBar) {
                 TopAppBar(
-                    modifier = Modifier.lensTvBackdrop(),
                     title = {
                         Text(
                             text = title,
@@ -110,9 +108,12 @@ fun SettingsSubScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onNavigateBack, modifier = Modifier.pageBackInset(), shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                        }
+                        PageBarButton(
+                            pageBackIcon(),
+                            stringResource(Res.string.back),
+                            onClick = onNavigateBack,
+                            modifier = Modifier.pageBackInset(),
+                        )
                     },
                     actions = actions,
                     colors =
@@ -124,15 +125,19 @@ fun SettingsSubScreen(
                 CollapsingTopAppBar(
                     title = title,
                     navigationIcon = {
-                        IconButton(onClick = onNavigateBack, modifier = Modifier.pageBackInset(), shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                        }
+                        PageBarButton(
+                            pageBackIcon(),
+                            stringResource(Res.string.back),
+                            onClick = onNavigateBack,
+                            modifier = Modifier.pageBackInset(),
+                        )
                     },
                     actions = actions,
                     colors =
                         TopAppBarDefaults.topAppBarColors(
                             containerColor = MaterialTheme.colorScheme.surface,
-                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            scrolledContainerColor =
+                                if (usesLensLook()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh,
                         ),
                     scrollBehavior = scrollBehavior,
                 )
@@ -175,14 +180,20 @@ fun SettingsSubScreenGroup(
     titleColor: Color = MaterialTheme.colorScheme.primary,
     content: @Composable () -> Unit,
 ) {
+    val lens = usesLensLook()
     Column(
         modifier = Modifier.fillMaxWidth().focusGroup(),
     ) {
         title?.let {
             Text(
                 text = if (isBeta) "$it ${stringResource(Res.string.beta_tag)}" else it,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-                color = titleColor,
+                style =
+                    if (lens) {
+                        MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    } else {
+                        MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium)
+                    },
+                color = if (lens) MaterialTheme.colorScheme.onSurface else titleColor,
                 modifier =
                     Modifier.padding(
                         bottom = if (description == null) 12.dp else 4.dp,
@@ -227,7 +238,7 @@ fun SettingsSubScreenGroup(
         if (items.isNotEmpty()) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(if (usesLensLook()) 0.dp else 4.dp),
             ) {
                 items.forEachIndexed { index, item ->
                     SettingsSubScreenItemRow(
@@ -251,7 +262,8 @@ internal fun SettingsSubScreenItemRow(
     val isTv = LocalIsTv.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(isFirst, isLast, isPressed)
+    val lens = usesLensLook()
+    val shape = if (lens) LensFlatRowShape else segmentedGroupShape(isFirst, isLast, isPressed)
     val backgroundColor by animateColorAsState(
         targetValue =
             if (isPressed) {
@@ -269,11 +281,10 @@ internal fun SettingsSubScreenItemRow(
                     .fillMaxWidth()
                     .focusProperties { canFocus = item.enabled && item.onClick != null }
                     .padding(horizontal = 16.dp)
+                    .then(if (lens) Modifier.lensFlatRow() else Modifier)
                     .clip(shape)
-                    .background(
-                        color = backgroundColor,
-                        shape = shape,
-                    ).tvFocusHighlight(shape, outlined = true)
+                    .then(if (lens) Modifier else Modifier.background(color = backgroundColor, shape = shape))
+                    .tvFocusHighlight(shape, outlined = true)
                     .then(
                         if (item.checked != null) {
                             Modifier.toggleable(
@@ -294,11 +305,11 @@ internal fun SettingsSubScreenItemRow(
                         },
                     ).padding(
                         horizontal = 16.dp,
-                        vertical = 16.dp,
+                        vertical = if (lens) 12.dp else 16.dp,
                     ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            item.icon?.let { icon ->
+            item.icon?.takeUnless { lens }?.let { icon ->
                 Box(
                     modifier = Modifier.size(32.dp),
                     contentAlignment = Alignment.Center,
@@ -320,6 +331,7 @@ internal fun SettingsSubScreenItemRow(
                     text = if (item.isBeta) "${item.title} ${stringResource(Res.string.beta_tag)}" else item.title,
                     style =
                         MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = if (lens) FontWeight.Medium else null,
                             color =
                                 if (!item.enabled) {
                                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)

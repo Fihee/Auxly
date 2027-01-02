@@ -39,6 +39,8 @@ import com.metrolist.shared.generated.resources.repeat_mode_off
 import com.metrolist.shared.generated.resources.repeat_mode_one
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.icons.LensIcons
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
@@ -61,17 +63,17 @@ internal fun LensQueueChips(
             },
         )
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QueueChip(MetrolistIcons.Rounded.Shuffle, stringResource(Res.string.shuffle), isShuffleOn) { onShuffle() }
+        QueueChip(LensIcons.Shuffle, stringResource(Res.string.shuffle), isShuffleOn) { onShuffle() }
         QueueChip(
-            icon = if (repeatMode == 1) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
+            icon = if (repeatMode == 1) MetrolistIcons.Rounded.RepeatOne else LensPlayerIcons.Repeat,
             label = stringResource(Res.string.repeat),
             on = repeatMode != 0,
             modifier = Modifier.semantics { stateDescription = repeatState },
         ) { onRepeat() }
-        QueueChip(MetrolistIcons.Rounded.JoinFull, stringResource(Res.string.crossfade), settings.crossfadeEnabled) {
+        QueueChip(LensPlayerIcons.Blend, stringResource(Res.string.crossfade), settings.crossfadeEnabled) {
             settings.crossfadeEnabled = it
         }
-        QueueChip(MetrolistIcons.Rounded.AllInclusive, stringResource(Res.string.autoplay), settings.autoLoadMore) {
+        QueueChip(LensPlayerIcons.Autoplay, stringResource(Res.string.autoplay), settings.autoLoadMore) {
             settings.autoLoadMore = it
         }
     }
@@ -113,7 +115,7 @@ private fun RowScope.QueueChip(
 }
 
 /** The cover behind the queue is dark, so everything on it is white. */
-internal fun ColorScheme.onLensBackdrop(): ColorScheme =
+fun ColorScheme.onLensBackdrop(): ColorScheme =
     copy(
         primary = Color.White,
         onPrimary = Color.Black,

@@ -9,14 +9,19 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -57,8 +62,8 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.bottom_sheet_pane_title
 import com.metrolist.shared.generated.resources.dismiss
 import com.metrolist.shared.generated.resources.expand
-import com.metrolist.shared.ui.design.lens.lensTvGlass
-import com.metrolist.shared.ui.design.lens.usesLensTvLook
+import com.metrolist.shared.ui.design.lens.lensPopupGlass
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.ComponentShapes
@@ -81,7 +86,7 @@ fun ModalBottomSheet(
     contentColor: Color = contentColorFor(containerColor),
     tonalElevation: Dp = 0.dp,
     scrimColor: Color = BottomSheetDefaults.ScrimColor,
-    dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
+    dragHandle: @Composable (() -> Unit)? = { SheetDragHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = { WindowInsets.safeDrawing },
     properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
     gesturesEnabled: Boolean = true,
@@ -145,7 +150,8 @@ fun ModalBottomSheet(
             }
         }
     val appearanceLocals = currentAppearanceLocals()
-    val glass = usesLensTvLook()
+    val lens = usesLensLook()
+    val lensTint = if (containerColor == MaterialTheme.colorScheme.surfaceContainerLow) Color.Unspecified else containerColor
     val dismissLabel = stringResource(Res.string.dismiss)
     val sheetLabel = stringResource(Res.string.bottom_sheet_pane_title)
     val expandLabel = stringResource(Res.string.expand)
@@ -193,6 +199,16 @@ fun ModalBottomSheet(
                                     }.widthIn(max = sheetMaxWidth)
                                     .fillMaxWidth()
                                     .then(
+                                        if (lens) {
+                                            // The glass floats over the page, clear of its edges.
+                                            Modifier
+                                                .windowInsetsPadding(contentWindowInsets().only(WindowInsetsSides.Bottom))
+                                                .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                                                .lensPopupGlass(LensSheetShape, lensTint)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).then(
                                         if (gesturesEnabled) {
                                             Modifier
                                                 .nestedScroll(nestedScrollConnection)
@@ -225,16 +241,21 @@ fun ModalBottomSheet(
                                             scope.launch { sheetState.show() }
                                             true
                                         }
-                                    }.then(if (glass) Modifier.lensTvGlass(shape) else Modifier),
-                            shape = shape,
-                            color = if (glass) Color.Transparent else containerColor,
+                                    },
+                            shape = if (lens) LensSheetShape else shape,
+                            color = if (lens) Color.Transparent else containerColor,
                             contentColor = contentColor,
                             tonalElevation = tonalElevation,
                         ) {
                             Column(
                                 Modifier
-                                    .windowInsetsPadding(contentWindowInsets().only(WindowInsetsSides.Bottom))
-                                    .graphicsLayer {
+                                    .then(
+                                        if (lens) {
+                                            Modifier
+                                        } else {
+                                            Modifier.windowInsetsPadding(contentWindowInsets().only(WindowInsetsSides.Bottom))
+                                        },
+                                    ).graphicsLayer {
                                         applySheetBackContentTransform(backProgress)
                                     },
                             ) {
@@ -266,6 +287,23 @@ fun ModalBottomSheet(
                 }
             }
         }
+    }
+}
+
+private val LensSheetShape = RoundedCornerShape(38.dp)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SheetDragHandle() {
+    if (usesLensLook()) {
+        Spacer(
+            Modifier
+                .padding(top = 8.dp, bottom = 10.dp)
+                .size(36.dp, 5.dp)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f), CircleShape),
+        )
+    } else {
+        BottomSheetDefaults.DragHandle()
     }
 }
 

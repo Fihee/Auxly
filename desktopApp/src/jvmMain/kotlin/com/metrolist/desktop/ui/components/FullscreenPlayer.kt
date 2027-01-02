@@ -18,6 +18,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,7 +48,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -89,6 +89,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -119,7 +122,11 @@ import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.LiquidBackground
 import com.metrolist.shared.ui.components.LocalPlayerControlBlendMode
 import com.metrolist.shared.ui.components.PlayerControlColors
+import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.lyrics.LyricsContrastScrim
+import com.metrolist.shared.ui.design.lens.LensPlayerBackground
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
@@ -232,13 +239,17 @@ fun FullscreenPlayerView(
             // A wide player shows the artwork beside the controls, over the chosen background.
             val stackedArtwork = hasFullscreenArtwork && !isWide
             val bleedsArtwork = hasFullscreenArtwork && isWide
-            if (!stackedArtwork) {
+            val usesLensBackground =
+                Settings.shared.playerType == PlayerType.LENS && playerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK
+            if (usesLensBackground && !stackedArtwork) {
+                LensPlayerBackground(PlayerState.currentArtworkUrl)
+            } else if (!stackedArtwork) {
                 FullscreenBackdropLayer(
                     playerBackgroundStyle = playerBackgroundStyle,
                     seedColor = seedColor,
                 )
             }
-            if (!isSolid && !stackedArtwork) {
+            if (!isSolid && !stackedArtwork && !usesLensBackground) {
                 val hasArtwork =
                     playerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK ||
                         playerBackgroundStyle == PlayerBackgroundStyle.LIQUID
@@ -339,6 +350,7 @@ fun FullscreenPlayerView(
                             FullscreenContentLayout(
                                 currentTrack = currentTrack,
                                 availableHeight = maxHeight,
+                                topInset = with(LocalDensity.current) { captionInsets.getTop(this).toDp() },
                                 isWide = isWide,
                                 bleedsArtwork = bleedsArtwork,
                                 lyricsFraction = lyricsFraction,
@@ -409,7 +421,9 @@ fun FullscreenPlayerView(
                     }
 
                     content()
-                    if (!OsUtil.isWindows) {
+                    if (usesLensLook()) {
+                        PlayerHandle(artworkIconTint, ::closeExpandedPlayer, Modifier.align(Alignment.TopCenter))
+                    } else if (!OsUtil.isWindows) {
                         if (PlayerState.isFullscreen) {
                             closeButton()
                         } else {
@@ -442,32 +456,64 @@ fun FullscreenPlayerView(
                     visible = queueDrawerOpen,
                     modifier = Modifier.fillMaxHeight(),
                     enter =
-                        expandHorizontally(
-                            expandFrom = Alignment.End,
-                            animationSpec = spatialMotion(spring(dampingRatio = 0.82f, stiffness = 380f)),
-                        ) +
-                            slideInHorizontally(
-                                initialOffsetX = { it },
+                        if (usesLensLook()) {
+                            paneEnter()
+                        } else {
+                            expandHorizontally(
+                                expandFrom = Alignment.End,
                                 animationSpec = spatialMotion(spring(dampingRatio = 0.82f, stiffness = 380f)),
-                            ) + fadeIn(),
+                            ) +
+                                slideInHorizontally(
+                                    initialOffsetX = { it },
+                                    animationSpec = spatialMotion(spring(dampingRatio = 0.82f, stiffness = 380f)),
+                                ) + fadeIn()
+                        },
                     exit =
-                        shrinkHorizontally(
-                            shrinkTowards = Alignment.End,
-                            animationSpec = spatialMotion(spring(dampingRatio = 0.88f, stiffness = 450f)),
-                        ) +
-                            slideOutHorizontally(
-                                targetOffsetX = { it },
+                        if (usesLensLook()) {
+                            paneExit()
+                        } else {
+                            shrinkHorizontally(
+                                shrinkTowards = Alignment.End,
                                 animationSpec = spatialMotion(spring(dampingRatio = 0.88f, stiffness = 450f)),
-                            ) + fadeOut(),
+                            ) +
+                                slideOutHorizontally(
+                                    targetOffsetX = { it },
+                                    animationSpec = spatialMotion(spring(dampingRatio = 0.88f, stiffness = 450f)),
+                                ) + fadeOut()
+                        },
                 ) {
                     DesktopQueueContent(
                         onDismiss = { UiState.showPersistentPlayerDrawer = false },
                         colorScheme = MaterialTheme.colorScheme,
+                        // A light player backdrop keeps the card, whose white text would vanish there.
+                        onPlayer = dockQueue && iconTint.luminance() > 0.5f,
                         modifier = Modifier.width(animatedQueueWidth.coerceAtLeast(0.dp)).padding(top = 8.dp, end = 8.dp, bottom = 8.dp),
                     )
                 }
             }
         }
+    }
+}
+
+/** The handle at the top of the Lens player, which closes it. */
+@Composable
+private fun PlayerHandle(
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val label = stringResource(Res.string.close_fullscreen_player)
+    Box(
+        modifier
+            .size(width = 120.dp, height = 36.dp)
+            .focusOutline(CircleShape)
+            .clickable(interactionSource, indication = null, onClickLabel = label, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(width = 44.dp, height = 5.dp).background(color.copy(alpha = if (hovered) 0.9f else 0.45f), CircleShape))
     }
 }
 

@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -29,6 +30,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import com.metrolist.shared.ui.components.DropdownMenuPopup
+import com.metrolist.shared.ui.components.controls.LensMenuShape
+import com.metrolist.shared.ui.design.lens.lensPopupGlass
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.ComponentShapes
@@ -63,11 +67,14 @@ internal fun DesktopDropdownMenu(
         onDismissRequest = onDismissRequest,
         popupPositionProvider = position,
     ) {
+        val lens = usesLensLook()
         Surface(
-            shape = ComponentShapes.MenuExteriorShape,
-            color = MenuDefaults.containerColor,
-            tonalElevation = tonalElevation,
-            shadowElevation = MenuDefaults.ShadowElevation,
+            modifier = if (lens) Modifier.lensPopupGlass(LensMenuShape) else Modifier,
+            shape = if (lens) LensMenuShape else ComponentShapes.MenuExteriorShape,
+            color = if (lens) Color.Transparent else MenuDefaults.containerColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = if (lens) 0.dp else tonalElevation,
+            shadowElevation = if (lens) 0.dp else MenuDefaults.ShadowElevation,
         ) {
             Column(
                 modifier =
@@ -76,7 +83,7 @@ internal fun DesktopDropdownMenu(
                         .widthIn(min = 200.dp, max = 400.dp)
                         .heightIn(max = maxHeight)
                         .verticalScrollWithDrag(rememberScrollState())
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 8.dp, horizontal = if (lens) 8.dp else 0.dp),
                 content = content,
             )
         }

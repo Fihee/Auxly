@@ -79,7 +79,6 @@ import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.player.GLASS_HANDOVER_PROGRESS
 import com.metrolist.shared.ui.player.LocalPlayerArtworkHandoff
 import com.metrolist.shared.ui.player.PlayerArtworkHandoff
-import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.utils.CONTENT_BACKDROP_TINT_ALPHA
 import com.metrolist.shared.ui.utils.drawContentBackdrop
 import kotlinx.coroutines.CoroutineScope
@@ -224,7 +223,7 @@ fun BottomSheet(
     val outlineCache = remember { PlayerSheetOutlineCache() }
     val motionScheme = MaterialTheme.motionScheme
     val motion = remember(motionScheme) { PlayerSheetMotion(motionScheme) }
-    val expandedColor = MaterialTheme.colorScheme.run { if (surface.alpha < 1f) opaqueSurface else surfaceContainer }
+    val expandedColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 1f)
     val expandedAlpha = if (morphCollapsedContainer) motion::expandedAlpha else contentAlpha
     val miniPlayerAlpha = if (morphCollapsedContainer) motion::collapsedAlpha else collapsedContentAlpha
 

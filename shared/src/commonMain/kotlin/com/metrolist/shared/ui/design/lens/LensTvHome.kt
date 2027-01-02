@@ -3,7 +3,6 @@ package com.metrolist.shared.ui.design.lens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -191,7 +189,6 @@ private fun LensTvCover(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
 ) {
-    val ambience = LocalLensTvAmbience.current
     val scheme = MaterialTheme.colorScheme
     var focused by remember { mutableStateOf(false) }
     val growth by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec())
@@ -201,10 +198,8 @@ private fun LensTvCover(
         modifier =
             Modifier
                 .width(size)
-                .onFocusChanged {
-                    focused = it.isFocused
-                    if (it.isFocused) ambience?.focusedArtwork = item.thumbnail
-                }.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
+                .onFocusChanged { focused = it.isFocused }
+                .graphicsLayer { alpha = if (enabled) 1f else 0.38f }
                 .combinedClickable(
                     interactionSource = null,
                     indication = null,

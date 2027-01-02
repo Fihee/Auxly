@@ -35,6 +35,13 @@ class AppleCoverSearchTest {
         assertNull(find("Ben&Ben - Kathang Isip (Karaoke)", "Some Channel", null, 319, true))
     }
 
+    @Test
+    fun musicVideoMayBeLongerThanTheSong() {
+        assertEquals(cover("native"), find("OneRepublic - Counting Stars", "OneRepublic", null, 284, true))
+        assertNull(find("OneRepublic - Counting Stars", "OneRepublic", null, 3600, true))
+        assertNull(find("Counting Stars", "OneRepublic", null, 284))
+    }
+
     private fun find(
         title: String,
         artist: String,
@@ -82,8 +89,9 @@ class AppleCoverSearchTest {
                     "okay",
                     "Various Artists",
                 ),
+                song("Counting Stars", "OneRepublic", "Native", 257839, "2013-03-22", "native"),
                 song("Uptown Funk (feat. Bruno Mars)", "Mark Ronson", "Uptown Special", 269658, "2014-11-10", "special"),
                 song("Uptown Funk (feat. Bruno Mars)", "Mark Ronson", "Cardio Pop 2023", 270627, "2014-11-10", "cardio", "Various Artists"),
-            ).joinToString(",", """{"resultCount":8,"results":[""", "]}")
+            ).joinToString(",", """{"resultCount":9,"results":[""", "]}")
     }
 }

@@ -188,31 +188,36 @@ private fun PlaylistTitleAndDescription(
                 }
             }
         }
-        playlist?.author?.takeIf(String::isNotBlank)?.let { author ->
-            val authorId = playlist.authorId
-            val clickable =
-                if (authorId != null && onAuthorClick != null) {
-                    Modifier.clickable(role = Role.Button) { onAuthorClick(authorId) }
-                } else {
-                    Modifier
+        val creator =
+            @Composable {
+                playlist?.author?.takeIf(String::isNotBlank)?.let { author ->
+                    val authorId = playlist.authorId
+                    val clickable =
+                        if (authorId != null && onAuthorClick != null) {
+                            Modifier.clickable(role = Role.Button) { onAuthorClick(authorId) }
+                        } else {
+                            Modifier
+                        }
+                    Row(
+                        modifier = clickable,
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        playlist.authorThumbnail?.let { thumbnail ->
+                            AsyncImage(url = thumbnail, modifier = Modifier.size(24.dp).clip(CircleShape))
+                        }
+                        Text(
+                            text = author,
+                            style = if (lens) MaterialTheme.typography.bodyMedium else collectionCreatorStyle(),
+                            color = if (lens) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-            Row(
-                modifier = clickable,
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                playlist.authorThumbnail?.let { thumbnail ->
-                    AsyncImage(url = thumbnail, modifier = Modifier.size(24.dp).clip(CircleShape))
-                }
-                Text(
-                    text = author,
-                    style = collectionCreatorStyle(),
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
-        }
+        // Lens says what is in the playlist first. Its owner matters only where that is somebody else.
+        if (!lens) creator()
         AnimatedVisibility(
             visibleState = metadataVisible,
             enter =
@@ -222,10 +227,11 @@ private fun PlaylistTitleAndDescription(
         ) {
             Text(
                 text = metadataLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = if (lens) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
+                color = if (lens) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        if (lens && playlist?.isLocal != true && playlist?.isEditable != true) creator()
         AnimatedVisibility(
             visibleState = descriptionVisible,
             enter =

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +53,7 @@ import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.initialLibraryFilter
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.design.lens.LensTvMenu
 import com.metrolist.shared.ui.design.lens.LensTvMenuButton
@@ -61,6 +61,7 @@ import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.LensPlayerIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveLayout
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
@@ -71,12 +72,16 @@ import com.metrolist.shared.ui.navigation.Navigator
 import com.metrolist.shared.ui.navigation.NewMusicScreen
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.navigation.isNavigationBar
+import com.metrolist.shared.ui.navigation.lensSidebarLibrary
+import com.metrolist.shared.ui.navigation.lensSidebarPlaylists
+import com.metrolist.shared.ui.navigation.rememberSidebarPlaylists
 import com.metrolist.shared.ui.navigation.visibleSidebarScreens
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import kotlin.time.Duration.Companion.milliseconds
 
 /** Tabs that only the Lens look has. The other look opens their pages from elsewhere. */
@@ -126,6 +131,17 @@ val Screen.iconFilled: ImageVector?
             else -> null
         }
 
+private val Screen.lensIcon: ImageVector?
+    get() =
+        when (this) {
+            Screen.Home -> LensPlayerIcons.Home
+            NewMusicScreen -> LensPlayerIcons.New
+            Screen.ListenTogether -> LensPlayerIcons.People
+            Screen.Library -> LensPlayerIcons.Library
+            Screen.Search -> LensPlayerIcons.Search
+            else -> null
+        }
+
 @Composable
 fun MetrolistNavigationScaffold(
     navigator: Navigator,
@@ -144,6 +160,7 @@ fun MetrolistNavigationScaffold(
     acceptsFocus: () -> Boolean = { true },
     onScrollToTop: (Screen) -> Unit = {},
     tvAccountButton: @Composable (Modifier) -> Unit = {},
+    sidebarAccount: (@Composable () -> Unit)? = null,
     onOpenPlayer: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -166,6 +183,7 @@ fun MetrolistNavigationScaffold(
     val selectedScreen =
         (navigationState.currentRoute.takeIf { it in screens } ?: navigationState.topLevelRoute)
             .takeIf { it in screens } ?: screens.first()
+    val usesLensLook = usesLensLook()
     val items =
         screens.mapNotNull { screen ->
             val label = screen.labelRes?.let { stringResource(it) } ?: return@mapNotNull null
@@ -174,7 +192,7 @@ fun MetrolistNavigationScaffold(
                 key = screen,
                 label = label,
                 icon = icon,
-                selectedIcon = screen.iconFilled ?: icon,
+                selectedIcon = screen.lensIcon.takeIf { usesLensLook } ?: screen.iconFilled ?: icon,
             )
         }
     val hapticManager = rememberMetrolistHaptics()
@@ -213,6 +231,7 @@ fun MetrolistNavigationScaffold(
             Modifier
         }
 
+    val sidebarPlaylists = if (usesLensLook() && usesNavigationRail) rememberSidebarPlaylists(koinInject()) else emptyList()
     val onSelect: (Screen) -> Unit = { screen ->
         if (screen == Screen.Search && suppressSearchClick) {
             suppressSearchClick = false
@@ -286,6 +305,19 @@ fun MetrolistNavigationScaffold(
     }
 
     AdaptiveNavigationScaffold(
+        lensSidebarItems = items.filter { it.key != Screen.Library }.sortedBy { it.key != Screen.Search },
+        lensSidebarFooter = sidebarAccount,
+        lensSidebarContent = {
+            if (Screen.Library in screens) {
+                lensSidebarLibrary(Settings.shared.initialLibraryFilter().takeIf { navigationState.currentRoute == Screen.Library }) {
+                    Settings.shared.libraryFilter = it
+                    onSelect(Screen.Library)
+                }
+            }
+            lensSidebarPlaylists(sidebarPlaylists, (navigationState.currentRoute as? Screen.Playlist)?.id) { id, playlist ->
+                navigator.navigate(Screen.Playlist(id, thumbnailHint = playlist.thumbnailUrl))
+            }
+        },
         layout = adaptiveLayout,
         items = items,
         selectedKey = selectedScreen,

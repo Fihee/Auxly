@@ -19,17 +19,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +44,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.backup.DesktopBackupRestoreManager
 import com.metrolist.desktop.state.DesktopLocaleManager
@@ -86,7 +83,13 @@ import com.metrolist.shared.generated.resources.yes
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GroupedListItem
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
+import com.metrolist.shared.ui.components.controls.OutlinedButton
+import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.onboarding.LensWelcomeBackdrop
 import com.metrolist.shared.ui.onboarding.OnboardingPage
 import com.metrolist.shared.ui.onboarding.OnboardingPageContent
 import com.metrolist.shared.ui.onboarding.OnboardingPreferences
@@ -293,8 +296,12 @@ private fun DesktopOnboardingCard(
     previousContent: OnboardingPageContent?,
     featureContent: @Composable (OnboardingPage) -> Unit,
 ) {
-    OnboardingTransition(content, previousContent) { page ->
-        DesktopOnboardingPage(page, featureContent)
+    val colors = MaterialTheme.colorScheme
+    // Fills the gap that shows between two pages while they slide.
+    Box(Modifier.fillMaxSize().background(if (usesLensLook()) colors.surface else colors.surfaceContainer)) {
+        OnboardingTransition(content, previousContent) { page ->
+            DesktopOnboardingPage(page, featureContent)
+        }
     }
 }
 
@@ -303,20 +310,29 @@ private fun DesktopOnboardingPage(
     content: OnboardingPageContent,
     featureContent: @Composable (OnboardingPage) -> Unit,
 ) {
+    val lens = usesLensLook()
     val colors = MaterialTheme.colorScheme
     val stepDescription = stringResource(Res.string.onboarding_step_of, content.step, content.stepCount)
     Box(
-        Modifier.fillMaxSize().background(colors.surfaceContainer).padding(32.dp),
+        Modifier.fillMaxSize().background(if (lens) colors.surface else colors.surfaceContainer),
         contentAlignment = Alignment.Center,
     ) {
+        if (lens) LensWelcomeBackdrop()
         Surface(
             modifier =
-                Modifier.widthIn(max = 720.dp).heightIn(max = 600.dp).fillMaxWidth().fillMaxHeight().semantics {
-                    paneTitle = content.title
-                    stateDescription = stepDescription
-                },
-            shape = RoundedCornerShape(12.dp),
-            color = colors.surface,
+                Modifier
+                    .padding(32.dp)
+                    .widthIn(max = 720.dp)
+                    .heightIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .semantics {
+                        paneTitle = content.title
+                        stateDescription = stepDescription
+                    },
+            shape = RoundedCornerShape(if (lens) 34.dp else 12.dp),
+            color = if (lens) colors.surface.copy(alpha = 0.72f) else colors.surface,
+            contentColor = colors.onSurface,
         ) {
             Column {
                 Row(
@@ -334,7 +350,7 @@ private fun DesktopOnboardingPage(
                     Spacer(Modifier.weight(1f))
                     StepIndicator(step = content.step, stepCount = content.stepCount)
                 }
-                HorizontalDivider(color = colors.outlineVariant)
+                if (!lens) HorizontalDivider(color = colors.outlineVariant)
                 Box(Modifier.weight(1f)) {
                     val page = content
                     Column(Modifier.fillMaxWidth().verticalScrollWithDrag(rememberScrollState()).padding(32.dp)) {
@@ -342,6 +358,7 @@ private fun DesktopOnboardingPage(
                         Text(
                             page.title,
                             style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = if (lens) FontWeight.Bold else null,
                             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
                         )
                         Text(
@@ -361,7 +378,7 @@ private fun DesktopOnboardingPage(
                         }
                     }
                 }
-                HorizontalDivider(color = colors.outlineVariant)
+                if (!lens) HorizontalDivider(color = colors.outlineVariant)
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,

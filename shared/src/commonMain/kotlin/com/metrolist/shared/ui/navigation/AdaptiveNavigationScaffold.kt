@@ -35,11 +35,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -87,7 +88,9 @@ import com.metrolist.shared.constants.WideNavigationRailCollapsedWidth
 import com.metrolist.shared.constants.WideNavigationRailExpandedWidth
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.drag_to_reorder_x
+import com.metrolist.shared.ui.components.controls.Checkbox
 import com.metrolist.shared.ui.design.lens.LensBackdropSource
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -307,6 +310,9 @@ fun <T> AdaptiveNavigationScaffold(
     isEditing: Boolean = false,
     onReorderFinished: ((List<T>) -> Unit)? = null,
     onToggleVisibility: ((T) -> Unit)? = null,
+    lensSidebarItems: List<AdaptiveNavigationItem<T>> = items,
+    lensSidebarContent: LazyListScope.() -> Unit = {},
+    lensSidebarFooter: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val visibleItems = if (isEditing) items else items.filter { it.visible }
@@ -348,15 +354,18 @@ fun <T> AdaptiveNavigationScaffold(
         )
     }
 
+    val lensSidebar =
+        usesLensLook() && !isEditing && !navigationSuiteType.isNavigationBar &&
+            (layout.formFactor == AdaptiveFormFactor.TOUCH || layout.formFactor == AdaptiveFormFactor.DESKTOP)
     val desktopRail =
-        layout.formFactor == AdaptiveFormFactor.DESKTOP &&
+        !lensSidebar && layout.formFactor == AdaptiveFormFactor.DESKTOP &&
             (
                 navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded ||
                     navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
             )
     val floatingBar = floatingNavigation && navigationSuiteType.isNavigationBar
     val slimBar = !floatingBar && navigationSuiteType.isShortNavigationBar
-    val customNavigation = desktopRail || floatingBar || slimBar
+    val customNavigation = lensSidebar || desktopRail || floatingBar || slimBar
     val density = LocalDensity.current
 
     // Keep the screen under one lookahead parent when navigation preferences or window size change.
@@ -369,7 +378,22 @@ fun <T> AdaptiveNavigationScaffold(
         containerColor = if (customNavigation) Color.Transparent else containerColor,
         navigationItemVerticalArrangement = navigationItemVerticalArrangement,
     ) {
-        Row(Modifier.fillMaxSize()) {
+        Row(
+            Modifier
+                .fillMaxSize()
+                .then(if (lensSidebar) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier),
+        ) {
+            if (lensSidebar && navigationVisible) {
+                LensNavigationSidebar(
+                    layout = layout,
+                    items = lensSidebarItems.filter { it.visible },
+                    selectedKey = selectedKey,
+                    onSelect = onSelect,
+                    itemModifier = itemModifier,
+                    footer = lensSidebarFooter,
+                    content = lensSidebarContent,
+                )
+            }
             if (desktopRail) {
                 DesktopWideNavigationRail(
                     items = items,
@@ -392,7 +416,10 @@ fun <T> AdaptiveNavigationScaffold(
                     Box(Modifier.fillMaxSize().then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier)) {
                         // Custom navigation layouts use the same content color as a Material surface.
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                            LensBackdropSource(Modifier.fillMaxSize()) { content() }
+                            LensBackdropSource(Modifier.fillMaxSize()) {
+                                // Inside of the source, so the glass shows the colors of the page too.
+                                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { content() }
+                            }
                         }
                     }
                     if (floatingBar) {
@@ -428,6 +455,40 @@ fun <T> AdaptiveNavigationScaffold(
                 }
             }
         }
+    }
+}
+
+/** The glass sidebar of tablets, with icons alone where the window is narrow or short. */
+@Composable
+private fun <T> LensNavigationSidebar(
+    layout: AdaptiveLayout,
+    items: List<AdaptiveNavigationItem<T>>,
+    selectedKey: T?,
+    onSelect: (T) -> Unit,
+    itemModifier: @Composable (T) -> Modifier,
+    footer: (@Composable () -> Unit)?,
+    content: LazyListScope.() -> Unit,
+) {
+    val compact =
+        layout.widthBreakpoint < AdaptiveWidthBreakpoint.EXPANDED || layout.heightBreakpoint == AdaptiveHeightBreakpoint.COMPACT
+    LensSidebarPane(
+        modifier =
+            Modifier
+                .windowInsetsPadding(WideNavigationRailDefaults.windowInsets)
+                .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+        compact = compact,
+        footer = footer,
+    ) {
+        items(items, key = { it.label }) { item ->
+            LensSidebarRow(
+                label = item.label,
+                icon = item.selectedIcon,
+                selected = item.key == selectedKey,
+                onClick = { onSelect(item.key) },
+                modifier = itemModifier(item.key),
+            )
+        }
+        content()
     }
 }
 

@@ -37,13 +37,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,7 +49,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.carousel.CarouselDefaults
@@ -182,6 +178,10 @@ import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.animateCurrentSongColors
 import com.metrolist.shared.ui.components.animatedCurrentSongArtworkShape
 import com.metrolist.shared.ui.components.carouselArtworkShape
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.DropdownMenuItem
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.components.currentSongSemantics
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLikedAsState
@@ -193,7 +193,7 @@ import com.metrolist.shared.ui.components.songRowHorizontalPadding
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.design.lens.LensArtistActions
 import com.metrolist.shared.ui.design.lens.LensCapsule
-import com.metrolist.shared.ui.design.lens.LensTintedPage
+import com.metrolist.shared.ui.design.lens.LensPage
 import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -205,9 +205,7 @@ import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.widthBreakpoint
-import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.morphSafe
-import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.tv.tvCarouselItem
 import com.metrolist.shared.ui.tv.tvRevealWhole
 import com.metrolist.shared.ui.tv.tvRowActions
@@ -284,7 +282,7 @@ fun ArtistScreen(
         }
     val state = listState ?: rememberLazyListState()
     Box(modifier.fillMaxSize()) {
-        LensTintedPage((artist ?: initialArtist).let { it.thumbnail ?: it.banner }) {
+        LensPage(Modifier.fillMaxSize()) {
             ArtistScreenLayout(
                 isLoading = isLoading,
                 hasContent = artist != null,
@@ -482,7 +480,7 @@ private fun ArtistScreenContent(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.opaqueSurface)
+                .background(MaterialTheme.colorScheme.surface)
                 .onGloballyPositioned { containerTop.floatValue = it.positionInWindow().y },
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -503,7 +501,7 @@ private fun ArtistScreenContent(
         val titleTop = remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
         val titleRestTop = remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
         val appBarBottom = remember { mutableFloatStateOf(0f) }
-        val surface = MaterialTheme.colorScheme.opaqueSurface
+        val surface = MaterialTheme.colorScheme.surface
         val headerTop = contentPadding.calculateTopPadding()
         val density = LocalDensity.current
         val headerHeightPx = with(density) { headerImageHeight.toPx() }.coerceAtLeast(1f)
@@ -759,7 +757,7 @@ private fun ArtistTopAppBarOverlay(
     }
     LaunchedEffect(showAppBar) { onAppBarVisibleChange(showAppBar) }
     val progress by animateFloatAsState(if (showAppBar) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
-    val surface = MaterialTheme.colorScheme.opaqueSurface
+    val surface = MaterialTheme.colorScheme.surface
     val lens = usesLensLook()
     val iconColor = if (lens) MaterialTheme.colorScheme.onSurface else lerp(Color.White, MaterialTheme.colorScheme.onSurface, progress)
     // The list starts behind this bar, so D-pad focus search never treats it as below.
@@ -767,7 +765,7 @@ private fun ArtistTopAppBarOverlay(
         Modifier
             .then(
                 if (lens) {
-                    Modifier.padding(horizontal = 4.dp).size(44.dp).lensGlass(CircleShape)
+                    Modifier.padding(horizontal = 12.dp).size(46.dp).lensGlass(CircleShape)
                 } else {
                     Modifier.drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
                 },
@@ -1189,7 +1187,7 @@ private fun ArtistHeader(
             val isBlocked = BlockedContent.isArtistBlocked(artist.id)
             val pillContainer =
                 if (isLightSurface) {
-                    MaterialTheme.colorScheme.surfaceContainerHighest.faded(0.85f)
+                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
                 } else {
                     Color.White.copy(alpha = 0.16f)
                 }
@@ -1211,8 +1209,6 @@ private fun ArtistHeader(
                         isSubscribed = isSubscribed,
                         showSubscribe = showSubscribe,
                         enabled = actionsEnabled,
-                        onPhoto = pillContent,
-                        behindPhotoText = if (isLightSurface) MaterialTheme.colorScheme.surface else Color.Black,
                         onPlay = onPlayAllClick,
                         onShuffle = onShuffleClick,
                         onRadio = onMixClick,
@@ -1487,7 +1483,7 @@ private fun ArtistHeaderImage(
             isWide -> BiasAlignment(0f, -0.35f)
             else -> BiasAlignment(0f, -0.65f)
         }
-    val surface = MaterialTheme.colorScheme.opaqueSurface
+    val surface = MaterialTheme.colorScheme.surface
     // The square photo covers the whole header, so once it has faded in the blur below it is never seen.
     var photoLoaded by remember(currentUrl) { mutableStateOf(false) }
     val backdropCovered by produceState(false, square, photoLoaded) {
@@ -2253,7 +2249,7 @@ private fun ArtistCompactSongColumn(
                 if (index < songs.lastIndex) {
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 62.dp, end = 6.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.faded(0.35f),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                     )
                 }
             }

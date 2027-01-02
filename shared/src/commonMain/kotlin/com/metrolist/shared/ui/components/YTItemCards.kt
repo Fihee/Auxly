@@ -127,14 +127,15 @@ import com.metrolist.shared.state.AlbumLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberAlbumArtworkSource
-import com.metrolist.shared.ui.theme.faded
 import com.metrolist.shared.ui.theme.gridCellInset
 import com.metrolist.shared.ui.theme.gridCellShape
 import com.metrolist.shared.ui.tv.tvCaptionInset
@@ -349,6 +350,8 @@ fun SongListItem(
     val artworkShape = animatedCurrentSongArtworkShape(isCurrent, gridCellShape())
     val artworkRotation = rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
     val numberedArtwork = index != null && !showThumbnail && leadingContent == null
+    val lens = usesLensLook()
+    val subtitleStyle = if (lens) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall
     Row(
         modifier =
             modifier
@@ -437,7 +440,7 @@ fun SongListItem(
             ListItemTitle(
                 text = effectiveSong.title,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                fontWeight = if (isCurrent && !lens) FontWeight.Bold else FontWeight.Medium,
                 color = contentColor,
                 maxLines = if (!effectiveSong.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
             )
@@ -448,7 +451,7 @@ fun SongListItem(
                 ArtistSubtitle(
                     artists = effectiveSong.artists,
                     onArtistClick = onArtistClick,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = subtitleStyle,
                     modifier = Modifier.weight(1f, fill = false),
                     clickable = clickableMetadata,
                     color = subtitleColor,
@@ -456,12 +459,12 @@ fun SongListItem(
                 )
 
                 if (showAlbum && effectiveSong.album != null) {
-                    Text(text = " • ", style = MaterialTheme.typography.bodySmall, color = subtitleColor)
+                    Text(text = " • ", style = subtitleStyle, color = subtitleColor)
                     MetadataLink(
                         text = effectiveSong.album.name,
                         id = effectiveSong.album.id,
                         onClick = onAlbumClick,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = subtitleStyle,
                         modifier = Modifier.weight(1f, fill = false),
                         enabled = clickableMetadata,
                         color = subtitleColor,
@@ -469,12 +472,13 @@ fun SongListItem(
                     )
                 }
 
-                effectiveSong.duration?.let {
+                // Phones and tablets leave the length to the player in Lens, as in its design.
+                effectiveSong.duration?.takeIf { !lens || LocalUseDesktopUi.current }?.let {
                     val mins = it / 60
                     val secs = it % 60
                     Text(
                         text = " • $mins:${secs.toString().padStart(2, '0')}",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = subtitleStyle,
                         color = subtitleColor,
                         maxLines = 1,
                         softWrap = false,
@@ -702,7 +706,7 @@ fun YTGridItem(
                     Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainer.faded(0.95f))
+                        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f))
                         .padding(4.dp),
                     serverProgressPercent = item.playbackProgressPercent,
                 )
@@ -857,6 +861,8 @@ fun YTListItem(
     val contentColor = colors.content
     val subtitleColor = colors.subtitle
     val linkColor = colors.link
+    val lensPhone = usesLensLook() && !LocalUseDesktopUi.current
+    val itemSubtitleStyle = if (lensPhone) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.labelSmall
     Row(
         modifier =
             modifier
@@ -929,7 +935,7 @@ fun YTListItem(
         Column(modifier = Modifier.weight(1f)) {
             ListItemTitle(
                 text = displayedSong?.title ?: item.displayTitle,
-                style = MaterialTheme.typography.bodyMedium,
+                style = if (lensPhone) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = contentColor,
                 maxLines = if (item is SongItem && !item.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
@@ -941,7 +947,7 @@ fun YTListItem(
                 ItemStatusBadges(displayedSong ?: item)
 
                 if (item is SongItem || item is AlbumItem) {
-                    val subtitleStyle = MaterialTheme.typography.labelSmall
+                    val subtitleStyle = itemSubtitleStyle
                     if (item is SongItem) {
                         SongSubtitle(
                             displayedSong ?: item,
@@ -952,6 +958,7 @@ fun YTListItem(
                             !compactSongSubtitle,
                             color = subtitleColor,
                             linkColor = linkColor,
+                            showDuration = !lensPhone,
                         )
                     } else if (item is AlbumItem) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
@@ -1019,7 +1026,7 @@ fun YTListItem(
                     if (subtitle.isNotEmpty()) {
                         Text(
                             text = subtitle,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = itemSubtitleStyle,
                             color = subtitleColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1032,6 +1039,8 @@ fun YTListItem(
 
         if (trailingContent != null) {
             trailingContent()
+        } else if (lensPhone && item is SongItem && onShowMenu != null) {
+            SongRowActions(item, onShowMenu)
         } else if (onShowMenu != null) {
             IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
                 Icon(

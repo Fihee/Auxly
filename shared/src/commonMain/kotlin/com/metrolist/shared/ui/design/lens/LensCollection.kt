@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -101,7 +102,7 @@ internal fun LensSortControls(
     directionModifier: Modifier = Modifier,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LensCapsule(
+        LensQuietButton(
             label = label,
             onClick = onLabelClick,
             modifier = Modifier.weight(1f, fill = false).then(labelModifier),
@@ -117,8 +118,45 @@ internal fun LensSortControls(
                 onClick = onDirectionClick,
                 modifier = directionModifier,
                 iconModifier = Modifier.graphicsLayer { rotationZ = rotation },
+                quiet = true,
             )
         }
+    }
+}
+
+/** A gray word that acts on the list below it. It has no background, so that the covers stand out. */
+@Composable
+internal fun LensQuietButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailingIcon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier =
+            modifier
+                .tvFocusHighlight(CircleShape)
+                .clip(CircleShape)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .heightIn(min = 44.dp)
+                .alpha(if (enabled) 1f else 0.38f),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f, fill = false),
+            color = color,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (trailingIcon != null) Icon(trailingIcon, contentDescription = null, modifier = Modifier.size(18.dp), tint = color)
     }
 }
 

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import com.metrolist.shared.generated.resources.radio
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.subscribe
 import com.metrolist.shared.generated.resources.subscribed
+import com.metrolist.shared.ui.icons.LensIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
@@ -39,8 +41,6 @@ internal fun LensArtistActions(
     isSubscribed: Boolean,
     showSubscribe: Boolean,
     enabled: Boolean,
-    onPhoto: Color,
-    behindPhotoText: Color,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onRadio: () -> Unit,
@@ -48,19 +48,16 @@ internal fun LensArtistActions(
     modifier: Modifier = Modifier,
     subscribeOverlay: @Composable (Modifier) -> Unit = {},
 ) {
-    val clear = onPhoto.copy(alpha = 0.16f)
     Row(
         modifier = modifier.widthIn(max = 460.dp).fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PhotoCapsule(
-            icon = MetrolistIcons.Filled.PlayArrow,
+            icon = LensIcons.Play,
             label = stringResource(Res.string.play),
             onClick = onPlay,
             enabled = enabled,
-            container = onPhoto,
-            content = behindPhotoText,
             modifier = Modifier.weight(1f),
         )
         if (showSubscribe) {
@@ -70,15 +67,13 @@ internal fun LensArtistActions(
                     label = stringResource(if (isSubscribed) Res.string.subscribed else Res.string.subscribe),
                     onClick = onSubscribe,
                     enabled = enabled,
-                    container = clear,
-                    content = onPhoto,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 subscribeOverlay(Modifier.matchParentSize())
             }
         }
-        PhotoCircle(MetrolistIcons.Rounded.Shuffle, stringResource(Res.string.shuffle), onShuffle, enabled, clear, onPhoto)
-        PhotoCircle(MetrolistIcons.Outlined.Radio, stringResource(Res.string.radio), onRadio, enabled, clear, onPhoto)
+        PhotoCircle(LensIcons.Shuffle, stringResource(Res.string.shuffle), onShuffle, enabled)
+        PhotoCircle(MetrolistIcons.Outlined.Radio, stringResource(Res.string.radio), onRadio, enabled)
     }
 }
 
@@ -88,8 +83,6 @@ private fun PhotoCapsule(
     label: String,
     onClick: () -> Unit,
     enabled: Boolean,
-    container: Color,
-    content: Color,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -97,8 +90,8 @@ private fun PhotoCapsule(
         enabled = enabled,
         modifier = modifier.height(LensPillHeight).tvFocusHighlight(CircleShape),
         shape = CircleShape,
-        color = container,
-        contentColor = content,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.primary,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp),
@@ -124,16 +117,14 @@ private fun PhotoCircle(
     label: String,
     onClick: () -> Unit,
     enabled: Boolean,
-    container: Color,
-    content: Color,
 ) {
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.size(LensPillHeight).tvFocusHighlight(CircleShape),
         shape = CircleShape,
-        color = container,
-        contentColor = content,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.primary,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))

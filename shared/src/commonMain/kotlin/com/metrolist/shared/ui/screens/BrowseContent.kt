@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,11 +48,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.constants.GridRowSpacing
 import com.metrolist.shared.constants.GridTileSpacing
@@ -62,10 +65,12 @@ import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.browse
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.nothing_to_show
+import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.BrowsePageData
 import com.metrolist.shared.model.EpisodeItem
 import com.metrolist.shared.model.HomeSectionLayout
+import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.canonicalHomeItemId
@@ -82,13 +87,19 @@ import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
 import com.metrolist.shared.ui.components.pageBackIcon
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.design.lens.LensBrowseRow
+import com.metrolist.shared.ui.design.lens.LensCoverRow
+import com.metrolist.shared.ui.design.lens.LensFeatureCard
+import com.metrolist.shared.ui.design.lens.LensLibraryRow
+import com.metrolist.shared.ui.design.lens.LensPageInset
+import com.metrolist.shared.ui.design.lens.LensSectionHeading
+import com.metrolist.shared.ui.design.lens.LensTileSize
 import com.metrolist.shared.ui.design.lens.LensTitle
 import com.metrolist.shared.ui.design.lens.LensTvPageInset
 import com.metrolist.shared.ui.design.lens.lensGridGap
 import com.metrolist.shared.ui.design.lens.lensGridRowGap
 import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.design.lens.usesLensTvLook
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -142,8 +153,13 @@ fun BrowseContent(
     val lens = usesLensLook() || lensTv
     // The pages of the side menu show the colors behind them on a television. Pages opened from them cover the page below.
     val showsAmbience = lensTv && onBackClick == null
-    val barColor = if (showsAmbience) Color.Transparent else MaterialTheme.colorScheme.surface
-    val sideInset = if (lensTv) LensTvPageInset else 16.dp
+    val barColor = if (showsAmbience || !lensTv) Color.Transparent else MaterialTheme.colorScheme.surface
+    val sideInset =
+        when {
+            lensTv -> LensTvPageInset
+            lens -> LensPageInset
+            else -> 16.dp
+        }
     val tileSpacing = if (lensTv) lensGridGap() else GridTileSpacing
     val rowSpacing = if (lensTv) lensGridRowGap() else GridRowSpacing
     val backButton: @Composable () -> Unit = {
@@ -161,8 +177,12 @@ fun BrowseContent(
         }
     }
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = if (showsAmbience) Color.Transparent else MaterialTheme.colorScheme.background,
+        modifier =
+            modifier
+                .then(if (lens && !lensTv) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
+                // Without a bar that collapses, the connection would take every scroll for itself.
+                .then(if (lensTv) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)),
+        containerColor = if (showsAmbience || (lens && !lensTv)) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
             if (lensTv || (lens && onBackClick == null)) {
                 TopAppBar(
@@ -180,16 +200,18 @@ fun BrowseContent(
                             containerColor = barColor,
                             scrolledContainerColor = barColor,
                         ),
+                    // The title of a tab scrolls away with the page.
+                    scrollBehavior = scrollBehavior.takeIf { !lensTv },
                 )
                 return@Scaffold
             }
             TwoRowsTopAppBar(
-                expandedHeight = if (lens) 112.dp else 128.dp,
+                expandedHeight = if (lens) 124.dp else 128.dp,
                 title = { expanded ->
                     if (lens && expanded) {
                         LensTitle(
                             title.orEmpty().ifBlank { stringResource(Res.string.browse) },
-                            Modifier.padding(end = 16.dp),
+                            Modifier.padding(end = 16.dp, bottom = 14.dp),
                         )
                         return@TwoRowsTopAppBar
                     }
@@ -355,9 +377,89 @@ fun BrowseContent(
                         if (headerContent != null) {
                             item(key = "section_actions", span = { GridItemSpan(maxLineSpan) }) { headerContent() }
                         }
+                        val isNewTab = lens && !lensTv && onBackClick == null && !categoriesOnly
+                        // The New tab opens with wide pictures of its first albums or playlists.
+                        val featured =
+                            page.sections.firstOrNull { it.items.isNotEmpty() && it.items.any { item -> item !is BrowseItem } }?.takeIf {
+                                isNewTab && it.items.all { item -> item is AlbumItem || item is PlaylistItem }
+                            }
+                        if (featured != null) {
+                            item(key = "featured", span = { GridItemSpan(maxLineSpan) }) {
+                                LensCoverRow(
+                                    items = featured.items,
+                                    itemKey = { index, item -> "featured_${item.id}_$index" },
+                                    horizontalPadding = sideInset,
+                                    modifier = Modifier.reachPageEdges(sideInset).padding(bottom = 12.dp),
+                                ) { item ->
+                                    LensFeatureCard(
+                                        item = item,
+                                        subtitle = homeCardSubtitle(item),
+                                        enabled = !item.isUnavailable && isItemEnabled(item),
+                                        onClick = { onItemClick(item, emptyList()) },
+                                        onLongClick = onItemLongClick?.let { callback -> { callback(item) } },
+                                    )
+                                }
+                            }
+                        }
                         page.sections.forEachIndexed { sectionIndex, section ->
-                            if (section.items.isEmpty()) return@forEachIndexed
+                            if (section.items.isEmpty() || section === featured) return@forEachIndexed
                             val songs = section.items.playableSongs()
+                            val title = section.title
+                            val links = section.items.filterIsInstance<BrowseItem>()
+                            if (isNewTab && links.size == section.items.size && links.size > MAX_LINK_ROWS) {
+                                item(key = "section_${sectionIndex}_title", span = { GridItemSpan(maxLineSpan) }) {
+                                    LensSectionHeading(title, Modifier.padding(vertical = 8.dp))
+                                }
+                                itemsIndexed(
+                                    items = links.chunked(2),
+                                    key = { row, _ -> "section_${sectionIndex}_tiles_$row" },
+                                    span = { _, _ -> GridItemSpan(maxLineSpan) },
+                                    contentType = { _, _ -> "category_tiles" },
+                                ) { row, tiles ->
+                                    Box(Modifier.reachPageEdges(sideInset)) {
+                                        LensBrowseRow(tiles, row * 2, 2) { link -> onItemClick(link, songs) }
+                                    }
+                                }
+                                return@forEachIndexed
+                            }
+                            if (isNewTab && links.size == section.items.size) {
+                                item(key = "section_${sectionIndex}_links", span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(Modifier.padding(bottom = 8.dp)) {
+                                        if (title.isNotBlank()) LensSectionHeading(title, Modifier.padding(vertical = 8.dp))
+                                        links.forEach { link ->
+                                            LensLibraryRow(icon = null, label = link.title, onClick = { onItemClick(link, songs) })
+                                        }
+                                    }
+                                }
+                                return@forEachIndexed
+                            }
+                            if (isNewTab && !section.isListStyle && section.items.none { it is SongItem || it is EpisodeItem }) {
+                                item(key = "section_${sectionIndex}_shelf", span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(Modifier.padding(bottom = 12.dp)) {
+                                        if (title.isNotBlank()) LensSectionHeading(title, Modifier.padding(vertical = 10.dp))
+                                        LensCoverRow(
+                                            items = section.items,
+                                            itemKey = { index, item -> "shelf_${item.id}_$index" },
+                                            horizontalPadding = sideInset,
+                                            modifier = Modifier.reachPageEdges(sideInset),
+                                        ) { item ->
+                                            CarouselItem(
+                                                item,
+                                                LensTileSize,
+                                                LensTileSize,
+                                                false,
+                                                isItemEnabled,
+                                                { onItemClick(it, songs) },
+                                                onItemLongClick,
+                                                onArtistClick,
+                                                currentSongId,
+                                                isPlaying,
+                                            )
+                                        }
+                                    }
+                                }
+                                return@forEachIndexed
+                            }
                             if (section.items.all { it is BrowseItem }) {
                                 if (!lensTv || section.title.isNotBlank()) {
                                     item(key = "section_${sectionIndex}_title", span = { GridItemSpan(maxLineSpan) }) {
@@ -519,3 +621,17 @@ private fun LoadMore(
         }
     }
 }
+
+/** More categories than this show as colored tiles, as on the Search tab. */
+private const val MAX_LINK_ROWS = 6
+
+/** Lets a row scroll from edge to edge inside a list that keeps [inset] free at both sides. */
+private fun Modifier.reachPageEdges(inset: Dp): Modifier =
+    layout { measurable, constraints ->
+        val extra = inset.roundToPx() * 2
+        val placeable =
+            measurable.measure(
+                constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
+            )
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+    }

@@ -25,10 +25,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,11 +74,15 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.settings.layout
 import com.metrolist.shared.settings.miniPlayerButtons
+import com.metrolist.shared.ui.components.LensWidePlayerContent
+import com.metrolist.shared.ui.components.LensWidePlayerHeight
+import com.metrolist.shared.ui.components.LensWidePlayerMaxWidth
 import com.metrolist.shared.ui.components.MiniPlayerBackgroundImage
 import com.metrolist.shared.ui.components.MiniPlayerButtons
 import com.metrolist.shared.ui.components.MiniPlayerControls
 import com.metrolist.shared.ui.components.PlayerSheetSurface
 import com.metrolist.shared.ui.components.WavyCircularProgressIndicator
+import com.metrolist.shared.ui.components.controls.LoadingIndicator
 import com.metrolist.shared.ui.components.currentSongArtworkShape
 import com.metrolist.shared.ui.components.forArtwork
 import com.metrolist.shared.ui.components.images.AsyncImage
@@ -85,6 +90,7 @@ import com.metrolist.shared.ui.components.isDark
 import com.metrolist.shared.ui.components.miniPlayerContainerColor
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
+import com.metrolist.shared.ui.components.usesLensWidePlayer
 import com.metrolist.shared.ui.design.lens.lensGlass
 import com.metrolist.shared.ui.design.lens.lensGlassColor
 import com.metrolist.shared.ui.player.fadesAsPlayerOpens
@@ -114,7 +120,13 @@ fun expressiveMiniPlayerHeight(): Dp =
         val subtitleLineHeight = MaterialTheme.typography.bodySmall.lineHeight
         val lens = Settings.shared.miniPlayerType == MiniPlayerType.LENS
         maxOf(
-            if (lens) LensMiniPlayerHeight else ExpressiveMiniPlayerHeight,
+            if (!lens) {
+                ExpressiveMiniPlayerHeight
+            } else if (usesLensWidePlayer()) {
+                LensWidePlayerHeight
+            } else {
+                LensMiniPlayerHeight
+            },
             titleLineHeight.toDp() + subtitleLineHeight.toDp() + if (lens) 10.dp else 20.dp,
         )
     }
@@ -181,9 +193,11 @@ fun ExpressiveMiniPlayer(
     var isFocused by remember { mutableStateOf(false) }
     val playerHeight = expressiveMiniPlayerHeight()
 
+    val wide = controls.wide.takeIf { lens }
     PlayerSheetSurface(
         modifier =
             modifier
+                .then(if (wide != null) Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = LensWidePlayerMaxWidth) else Modifier)
                 .fillMaxWidth()
                 .onFocusChanged { isFocused = it.isFocused }
                 .tvRowActions()
@@ -251,6 +265,10 @@ fun ExpressiveMiniPlayer(
                 containerColor = containerColor,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (wide != null) {
+                LensWidePlayerContent(song, controls, wide, progress, progressAvailable, onContainer, marquee)
+                return@Box
+            }
             Row(
                 modifier = Modifier.fillMaxSize().padding(start = if (lens) 7.dp else 10.dp, end = if (lens) 6.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically,

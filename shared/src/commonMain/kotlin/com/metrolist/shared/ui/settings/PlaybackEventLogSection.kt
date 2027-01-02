@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -41,6 +42,8 @@ import com.metrolist.shared.generated.resources.copy
 import com.metrolist.shared.generated.resources.devtools_playback_log_count
 import com.metrolist.shared.generated.resources.devtools_playback_log_title
 import com.metrolist.shared.generated.resources.share
+import com.metrolist.shared.ui.components.controls.FilledTonalButton
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
@@ -97,7 +100,16 @@ fun PlaybackEventLogSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onExport != null) {
+            if (usesLensLook()) {
+                onExport?.let {
+                    FilledTonalButton(onClick = it, shapes = ButtonDefaults.shapes(), enabled = events.isNotEmpty()) {
+                        Text(stringResource(Res.string.share))
+                    }
+                }
+                FilledTonalButton(onClick = onCopy, shapes = ButtonDefaults.shapes(), enabled = events.isNotEmpty()) {
+                    Text(stringResource(Res.string.copy))
+                }
+            } else if (onExport != null) {
                 SplitButtonLayout(
                     leadingButton = {
                         SplitButtonDefaults.TonalLeadingButton(onClick = onExport, enabled = events.isNotEmpty()) {

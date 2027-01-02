@@ -155,11 +155,14 @@ import com.metrolist.shared.constants.LastFmPhotoCacheJsonKey
 import com.metrolist.shared.constants.LastLibraryRefreshAccountKey
 import com.metrolist.shared.constants.LastLibraryRefreshEpochKey
 import com.metrolist.shared.constants.LastRemoteLibraryItemKeysJsonKey
+import com.metrolist.shared.constants.LensGlassKey
+import com.metrolist.shared.constants.LensGlassTintKey
 import com.metrolist.shared.constants.LensMiniPlayerButtonsKey
 import com.metrolist.shared.constants.LensThemeColorsKey
 import com.metrolist.shared.constants.LibraryGridColumnsKey
 import com.metrolist.shared.constants.LibraryManualOrderKey
 import com.metrolist.shared.constants.LibraryPinchColumnsKey
+import com.metrolist.shared.constants.LibraryRowsKey
 import com.metrolist.shared.constants.LibrarySortDirectionKey
 import com.metrolist.shared.constants.LibrarySortingByFilterKey
 import com.metrolist.shared.constants.LibraryViewsByFilterKey
@@ -191,6 +194,7 @@ import com.metrolist.shared.constants.MiniPlayerContentBlurKey
 import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
 import com.metrolist.shared.constants.MinimumTextScaleKey
 import com.metrolist.shared.constants.MiniplayerOpacityKey
+import com.metrolist.shared.constants.MiniplayerPinnedKey
 import com.metrolist.shared.constants.MixedPlaylistsJsonKey
 import com.metrolist.shared.constants.MobileAudioQualityKey
 import com.metrolist.shared.constants.ModernMiniPlayerButtonsKey
@@ -509,6 +513,9 @@ class Settings(
 
     /** Percentage for the desktop miniplayer window. */
     var miniplayerOpacity by preference(MiniplayerOpacityKey, 100f)
+
+    /** Whether the desktop miniplayer of the Lens look stays above other windows. */
+    var miniplayerPinned by preference(MiniplayerPinnedKey, true)
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     internal var expressiveMiniPlayerBackgroundStyle by preference(ExpressiveMiniPlayerBackgroundStyleKey, "DEFAULT")
     var miniPlayerContentBlur by preference(MiniPlayerContentBlurKey, false)
@@ -589,6 +596,16 @@ class Settings(
 
     /** Lens has its own accent color. With this on it uses the one from the theme settings instead. */
     var lensThemeColors by preference(LensThemeColorsKey, false)
+
+    /** Off, the floating parts of Lens are solid. */
+    var lensGlass by preference(LensGlassKey, true)
+
+    /** From 0, the clearest glass, to 100, the most tinted. */
+    var lensGlassTint by preference(LensGlassTintKey, 50f)
+
+    /** Whether Lens draws see-through glass. High contrast and Turn off blur want solid bars. */
+    val drawsLensGlass: Boolean
+        get() = lensGlass && !removesBlur && !usesHighContrast
 
     val usesLensLook: Boolean
         get() = appLook == AppLook.LENS
@@ -855,7 +872,7 @@ class Settings(
     var lyricsTextSize by preference(36f)
     var lyricsLineSpacing by preference(1.3f)
     var lyricsPlusLighter by preference(LyricsPlusLighterKey, true)
-    var lyricsNeutralColor by preference(LyricsNeutralColorKey, false)
+    var lyricsNeutralColor by preference(LyricsNeutralColorKey, usesLensPlayerByDefault)
     var lyricsAlwaysShowBackgroundLines by preference(LyricsAlwaysShowBackgroundLinesKey, false)
     var subtitleTextSize by preference(16f)
     var lyricsClickToSeek by preference(true)
@@ -1285,6 +1302,9 @@ class Settings(
     var albumFilter by preference(AlbumFilterKey, AlbumFilter.LIKED)
     var artistFilter by preference(ArtistFilterKey, ArtistFilter.LIKED)
     var libraryManualOrder by preference(LibraryManualOrderKey, "")
+
+    /** Read and written through [libraryRows] and [saveLibraryRows]. */
+    internal var savedLibraryRows by preference(LibraryRowsKey, "")
     var playlistPickerSort by preference(PlaylistPickerSortKey, PlaylistPickerSort.LIBRARY)
     var playlistPickerSortDirection by preference(PlaylistPickerSortDirectionKey, SortDirection.ASCENDING)
     var playlistEditLock by preference(PlaylistEditLockKey, true)

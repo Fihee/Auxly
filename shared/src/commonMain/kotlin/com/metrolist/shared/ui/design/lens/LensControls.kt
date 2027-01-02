@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.recognize_music
@@ -51,9 +52,9 @@ fun LensTitle(
         text = text,
         modifier = modifier.semantics { heading() },
         color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 34.sp,
-        lineHeight = 41.sp,
-        letterSpacing = (-0.4).sp,
+        fontSize = 36.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.03).em,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -73,7 +74,7 @@ fun LensSectionHeading(
         color = MaterialTheme.colorScheme.onSurface,
         fontSize = 22.sp,
         lineHeight = 28.sp,
-        letterSpacing = (-0.2).sp,
+        letterSpacing = (-0.015).em,
         fontWeight = FontWeight.Bold,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
@@ -84,7 +85,7 @@ fun LensSectionHeading(
 private fun Modifier.tvControlFocus(solid: Boolean = true): Modifier =
     if (LocalIsTv.current) tvFocusHighlight(CircleShape, solid = solid) else this
 
-/** A quiet round action. Only a [selected] one takes the accent color, as on Apple's glass. */
+/** A small round action. Only a [selected] one takes the accent color, and a [quiet] one is a gray icon without a circle. */
 @Composable
 fun LensActionButton(
     icon: ImageVector,
@@ -93,13 +94,25 @@ fun LensActionButton(
     modifier: Modifier = Modifier,
     iconModifier: Modifier = Modifier,
     selected: Boolean = false,
+    quiet: Boolean = false,
 ) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         modifier = modifier.minimumInteractiveComponentSize().size(36.dp).tvControlFocus(solid = !selected),
         shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        color =
+            when {
+                selected -> scheme.primary
+                quiet -> Color.Transparent
+                else -> lensFlatColor()
+            },
+        contentColor =
+            when {
+                selected -> scheme.onPrimary
+                quiet -> scheme.onSurfaceVariant
+                else -> scheme.onSurface
+            },
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription, iconModifier.size(20.dp))
@@ -107,7 +120,7 @@ fun LensActionButton(
     }
 }
 
-val LensPillHeight = 48.dp
+val LensPillHeight = 50.dp
 
 /** A quiet pill in the accent color: an icon with its label, or the icon alone. */
 @Composable
@@ -134,7 +147,7 @@ fun LensPillButton(
             if (label != null) {
                 Text(
                     label,
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
@@ -175,7 +188,7 @@ fun LensHomeActions(
     }
 }
 
-/** The round account button at the top of the Lens tabs. */
+/** The round account button at the top of the Lens tabs, flat in a pale tint of the accent color. */
 @Composable
 fun lensAccountButtonColors(): IconButtonColors =
     IconButtonDefaults.iconButtonColors(

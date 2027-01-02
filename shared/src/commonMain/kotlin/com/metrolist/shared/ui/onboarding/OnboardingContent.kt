@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -40,7 +39,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,11 +53,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -87,7 +87,16 @@ import com.metrolist.shared.generated.resources.onboarding_sentry_private
 import com.metrolist.shared.generated.resources.onboarding_step_of
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.GroupedListItem
+import com.metrolist.shared.ui.components.PageBarButton
+import com.metrolist.shared.ui.components.controls.Button
+import com.metrolist.shared.ui.components.controls.TextButton
+import com.metrolist.shared.ui.components.controls.lensGroupRow
+import com.metrolist.shared.ui.components.pageBackIcon
+import com.metrolist.shared.ui.design.lens.LensIconTile
+import com.metrolist.shared.ui.design.lens.LensTileColors
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.PredictiveNavigationContent
@@ -189,7 +198,11 @@ private fun OnboardingPageLayout(
         },
     ) {
         AnimatedVisibility(visible = welcome, enter = fadeIn(tween(320)), exit = fadeOut(tween(320))) {
-            WelcomeBackdrop(paused, onFinished = { onPausedChange(true) })
+            if (usesLensLook()) {
+                LensWelcomeBackdrop(paused, onFinished = { onPausedChange(true) })
+            } else {
+                WelcomeBackdrop(paused, onFinished = { onPausedChange(true) })
+            }
         }
         BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             val wide = maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED && maxWidth > maxHeight
@@ -232,12 +245,16 @@ private fun OnboardingPageLayout(
                                 verticalArrangement = if (pageWelcome) Arrangement.Bottom else Arrangement.Top,
                             ) {
                                 if (!pageWelcome) {
-                                    Icon(
-                                        pageContent.icon,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(32.dp),
-                                    )
+                                    if (usesLensLook()) {
+                                        OnboardingIcon(pageContent.page, pageContent.icon)
+                                    } else {
+                                        Icon(
+                                            pageContent.icon,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(32.dp),
+                                        )
+                                    }
                                     Spacer(Modifier.height(24.dp))
                                 }
                                 Text(
@@ -249,8 +266,8 @@ private fun OnboardingPageLayout(
                                 Text(
                                     pageContent.title,
                                     style = MaterialTheme.typography.headlineLarge,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 32.sp,
+                                    fontWeight = if (usesLensLook()) FontWeight.Bold else FontWeight.Normal,
+                                    fontSize = if (usesLensLook()) 34.sp else 32.sp,
                                     lineHeight = 40.sp,
                                     modifier = Modifier.widthIn(max = 540.dp).semantics { heading() },
                                 )
@@ -286,7 +303,7 @@ private fun OnboardingPageLayout(
                                 if (details.isNotEmpty()) {
                                     Column(Modifier.fillMaxWidth().padding(top = 32.dp)) {
                                         details.forEachIndexed { index, (icon, label) ->
-                                            GroupedListItem(index = index, count = details.size) {
+                                            OnboardingDetail(index, details.size) {
                                                 Row(
                                                     Modifier.fillMaxWidth().padding(16.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
@@ -330,6 +347,37 @@ private fun OnboardingPageLayout(
 }
 
 @Composable
+private fun OnboardingDetail(
+    index: Int,
+    count: Int,
+    content: @Composable () -> Unit,
+) {
+    if (usesLensLook()) {
+        Box(Modifier.lensGroupRow(first = index == 0, last = index == count - 1, dividerInset = 56.dp)) { content() }
+    } else {
+        GroupedListItem(index = index, count = count, content = content)
+    }
+}
+
+/** A large tile with the color of what the page is about. */
+@Composable
+private fun OnboardingIcon(
+    page: OnboardingPage,
+    icon: ImageVector,
+) {
+    val color =
+        when (page) {
+            OnboardingPage.MIGRATION, OnboardingPage.MIGRATION_COMPLETE -> LensTileColors.Teal
+            OnboardingPage.CRASH_REPORTS -> LensTileColors.Indigo
+            OnboardingPage.NOTIFICATIONS -> LensTileColors.Red
+            OnboardingPage.LANGUAGE_LYRICS -> LensTileColors.Orange
+            OnboardingPage.PLAYBACK -> LensTileColors.Pink
+            OnboardingPage.WELCOME, OnboardingPage.FINISH -> LensTileColors.Green
+        }
+    LensIconTile(color, size = 64.dp) { Icon(icon, null, Modifier.size(36.dp), Color.White) }
+}
+
+@Composable
 private fun PrivacyLink() {
     val uriHandler = LocalUriHandler.current
     val privacyUrl = "https://metrolist.cc/privacy"
@@ -365,8 +413,12 @@ private fun OnboardingBottomActions(
     )
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         content.onBack?.let { back ->
-            IconButton(onClick = back, enabled = !content.isWorking, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = content.backLabel)
+            if (usesLensLook()) {
+                PageBarButton(pageBackIcon(), content.backLabel, onClick = { if (!content.isWorking) back() })
+            } else {
+                IconButton(onClick = back, enabled = !content.isWorking, shapes = IconButtonDefaults.shapes()) {
+                    Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = content.backLabel)
+                }
             }
         }
         if (content.page != OnboardingPage.WELCOME) {
@@ -396,6 +448,47 @@ private fun OnboardingBottomActions(
                 Icon(MetrolistIcons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
             }
         }
+    }
+}
+
+/** Slow clouds of color, as if covers were shining through the page. They come to rest by themselves. */
+@Composable
+fun LensWelcomeBackdrop(
+    paused: Boolean = false,
+    onFinished: () -> Unit = {},
+) {
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val running = !paused && lifecycleState == Lifecycle.State.RESUMED
+    val motion = remember { Animatable(0f) }
+    val still = rememberReducedMotion() || Settings.shared.usesCompatibilityMode
+    val surface = MaterialTheme.colorScheme.surface
+    val strength = if (surface.luminance() < 0.5f) 0.75f else 0.5f
+    LaunchedEffect(running, still) {
+        if (!running) return@LaunchedEffect
+        if (!still) {
+            motion.animateTo(0f, tween((9000 * motion.value).toInt(), easing = FastOutSlowInEasing))
+            motion.animateTo(1f, repeatable(2, tween(9000, easing = FastOutSlowInEasing), RepeatMode.Reverse))
+        }
+        onFinished()
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        val progress = motion.value
+
+        fun cloud(
+            color: Color,
+            x: Float,
+            y: Float,
+            radius: Float,
+        ) {
+            val center = Offset(size.width * x, size.height * y)
+            val reach = maxOf(size.width, size.height * 0.55f) * radius
+            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = strength), color.copy(alpha = 0f)), center, reach), reach, center)
+        }
+        cloud(LensTileColors.Indigo, 0.1f + 0.25f * progress, 0.1f + 0.08f * progress, 0.95f)
+        cloud(LensTileColors.Pink, 0.95f - 0.3f * progress, 0.2f + 0.1f * progress, 0.8f)
+        cloud(LensTileColors.Orange, 0.35f + 0.35f * progress, 0.45f - 0.12f * progress, 0.6f)
+        cloud(LensTileColors.Blue, 0.9f - 0.2f * progress, 0.5f - 0.05f * progress, 0.6f)
+        drawRect(Brush.verticalGradient(0.3f to surface.copy(alpha = 0f), 0.68f to surface))
     }
 }
 

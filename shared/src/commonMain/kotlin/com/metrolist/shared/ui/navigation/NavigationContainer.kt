@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
-import com.metrolist.shared.ui.design.lens.lensTvBackdrop
 
 class NavigationContainerState {
     val input = NavigationInputState()
@@ -144,7 +143,7 @@ fun NavigationDestination(
         Box(
             Modifier
                 .fillMaxSize()
-                .then(if (animating) Modifier.background(MaterialTheme.colorScheme.surface).lensTvBackdrop() else Modifier)
+                .then(if (animating) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
                 .blockInput(!(input?.acceptsInput(settled) ?: settled)),
         ) { content() }
     }

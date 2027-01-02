@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -122,6 +123,9 @@ fun SectionTitle(
                             .widenBy(focusRingGap)
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(
+                                interactionSource = null,
+                                // A box around the heading would stand out on the plain pages of the Lens look.
+                                indication = LocalIndication.current.takeUnless { lens && !lensTv },
                                 role = Role.Button,
                                 onClickLabel = seeAllLabel ?: stringResource(Res.string.see_all),
                                 onClick = onClick,

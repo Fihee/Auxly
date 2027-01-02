@@ -36,10 +36,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -183,6 +181,7 @@ import com.metrolist.desktop.window.findRenderApi
 import com.metrolist.desktop.window.findSkiaLayer
 import com.metrolist.desktop.window.jna.User32Extend
 import com.metrolist.desktop.window.jna.primaryDisplayAdapterName
+import com.metrolist.desktop.window.jna.structure.isWindows11OrLater
 import com.metrolist.desktop.window.restoreWindowPosition
 import com.metrolist.desktop.window.runOnDesktopUiThread
 import com.metrolist.desktop.window.setWindowPlacement
@@ -257,6 +256,8 @@ import com.metrolist.shared.ui.components.PlaylistCollaborationDialogs
 import com.metrolist.shared.ui.components.PlaylistSaveFeedback
 import com.metrolist.shared.ui.components.PlaylistSnackbarHost
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.controls.Snackbar
+import com.metrolist.shared.ui.components.controls.TextButton
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.LocalNavigator
 import com.metrolist.shared.ui.navigation.NavigationContentProvider
@@ -454,7 +455,8 @@ private fun DesktopWindowScope.AppContent(
                         )
                     }
                 } else {
-                    if (UiState.isWindowFocused) colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent
+                    // Windows 11 rounds the window and draws its edge itself. A square line would be cut off at the corners.
+                    if (UiState.isWindowFocused && !isWindows11OrLater()) colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent
                 }
             } else {
                 Color.Transparent
@@ -719,8 +721,6 @@ private fun DesktopWindowScope.AppContent(
                     containerColor = scheme.inverseSurface,
                     contentColor = scheme.inverseOnSurface,
                     actionColor = scheme.inversePrimary,
-                    actionContentColor = scheme.inversePrimary,
-                    dismissActionContentColor = scheme.inverseOnSurface,
                 )
             }
         }

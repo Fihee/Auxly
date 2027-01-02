@@ -71,8 +71,6 @@ import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.theme.faded
-import com.metrolist.shared.ui.theme.opaqueSurface
 import com.metrolist.shared.ui.utils.ContentBlurAvailability
 import com.metrolist.shared.ui.utils.LocalContentBackdrop
 import com.metrolist.shared.ui.utils.contentBackdropSource
@@ -271,11 +269,11 @@ private fun MiniPlayerPreviewPane(
     Surface(
         modifier.clearAndSetSemantics { contentDescription = description }.inert(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.opaqueSurface,
+        color = MaterialTheme.colorScheme.surface,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val screenWidth = maxWidth + PreviewPageMargin * 2
-            PreviewPage(Modifier.fillMaxSize().contentBackdropSource(backdrop).background(MaterialTheme.colorScheme.opaqueSurface))
+            PreviewPage(Modifier.fillMaxSize().contentBackdropSource(backdrop).background(MaterialTheme.colorScheme.surface))
             CompositionLocalProvider(LocalContentBackdrop provides backdrop) {
                 Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
                     // At the width it has outside the preview, the player fits the same buttons and title.
@@ -464,7 +462,7 @@ private fun MiniPlayerButtonsSetting(
             key(button) {
                 ReorderableItem {
                     Column(Modifier.background(MaterialTheme.colorScheme.settingsRowContainerColor())) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         MiniPlayerButtonRow(
                             button = button,
                             checked = true,
@@ -486,7 +484,7 @@ private fun MiniPlayerButtonsSetting(
         }
         hidden.forEach { button ->
             key(button) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.faded(0.5f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 MiniPlayerButtonRow(
                     button = button,
                     checked = false,

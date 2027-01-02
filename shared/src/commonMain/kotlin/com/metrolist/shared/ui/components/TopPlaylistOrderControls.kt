@@ -22,6 +22,7 @@ import com.metrolist.shared.generated.resources.top_period_past_week
 import com.metrolist.shared.generated.resources.top_period_past_year
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.model.TopPlaylistPeriod
+import com.metrolist.shared.ui.design.lens.usesLensLook
 import org.jetbrains.compose.resources.stringResource
 
 data class TopPlaylistOrderControlsText(
@@ -53,7 +54,7 @@ fun TopPlaylistOrderControls(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = SplitButtonDefaults.MediumContainerHeight),
+        modifier = modifier.fillMaxWidth().heightIn(min = if (usesLensLook()) 44.dp else SplitButtonDefaults.MediumContainerHeight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
