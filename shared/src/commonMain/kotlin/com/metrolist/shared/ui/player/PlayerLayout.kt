@@ -221,6 +221,9 @@ private val TabletPlayerChromeHeight = 574.dp
 private val TabletPlayerCompactChromeHeight = 460.dp
 private val TabletPlayerShortChromeHeight = 416.dp
 
+/** The round buttons below the lyrics with the space around them. */
+private val LensLyricsButtonsHeight = 68.dp
+
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal fun TabletPlayerContent(
@@ -2324,6 +2327,13 @@ internal fun LyricsViewWithPosition(
             songId = uiState.currentSong?.id,
             isCasting = isCasting,
             isBuffering = isBuffering,
+            // The lines end above the buttons.
+            modifier =
+                if (onShowLyricsMenu != null || onToggleExpanded != null || showKaraoke) {
+                    Modifier.padding(bottom = LensLyricsButtonsHeight)
+                } else {
+                    Modifier
+                },
         )
         if (onShowLyricsMenu != null || onToggleExpanded != null) {
             Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomStart) {

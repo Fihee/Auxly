@@ -774,7 +774,7 @@ fun LibraryContent(
                         }
                         if (searchedItems.isEmpty() && (searchedAutoPlaylists.isEmpty() || showsLensRoot) && !error) {
                             item(key = "library_empty", contentType = "status", span = { GridItemSpan(maxLineSpan) }) {
-                                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.fillMaxWidth().padding(if (lens) 20.dp else 48.dp), contentAlignment = Alignment.Center) {
                                     if (isLoading) {
                                         Column(
                                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

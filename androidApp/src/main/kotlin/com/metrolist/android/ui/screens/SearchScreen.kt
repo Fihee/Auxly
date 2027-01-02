@@ -21,6 +21,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -42,6 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -250,6 +252,16 @@ fun SearchScreen(
     val isPlayerExpanded = LocalPlayerExpanded.current
     val usesLensTvLook = usesLensTvLook()
     var showFloatingAction by remember { mutableStateOf(true) }
+    val titleActions =
+        LocalLensTabActions.current?.takeIf { usesLensLook() }?.let { tabActions ->
+            val recognizeMusic: @Composable RowScope.() -> Unit = {
+                IconButton(onClick = { navigator.openRecognition() }) {
+                    Icon(MetrolistIcons.Outlined.AudioCapture, contentDescription = stringResource(Res.string.recognize_music))
+                }
+                tabActions()
+            }
+            recognizeMusic
+        }
 
     val dismissKeyboardAndFocus = {
         keyboardController?.hide()
@@ -597,7 +609,7 @@ fun SearchScreen(
                         onMicrophoneClick = launchVoiceSearch.takeIf { voiceSearchEnabled },
                         focusRequester = focusRequester,
                         searchBarEndPadding = searchBarEndPadding,
-                        titleActions = LocalLensTabActions.current.takeIf { !isResultsPage },
+                        titleActions = titleActions.takeIf { !isResultsPage },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -621,7 +633,7 @@ fun SearchScreen(
                 }
             }
             AnimatedVisibility(
-                visible = !usesLensTvLook && !isQuerySubmitted && (isTv || showFloatingAction) && !isImeVisible,
+                visible = !usesLensTvLook && titleActions == null && !isQuerySubmitted && (isTv || showFloatingAction) && !isImeVisible,
                 enter = fadeIn() + slideInVertically(slideMotion()) { it / 2 },
                 exit = fadeOut() + slideOutVertically(slideMotion()) { it / 2 },
                 modifier =

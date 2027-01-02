@@ -98,8 +98,8 @@ private fun RowScope.QueueChip(
                 .background(container)
                 .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
                 .then(modifier)
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 4.dp, vertical = 8.dp),
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 4.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
